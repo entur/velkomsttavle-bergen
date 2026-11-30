@@ -224,3 +224,13 @@ export function adventWindow(year, door) {
         closesAt: osloMidnight(year, 11, door + 1),
     };
 }
+
+/**
+ * Om alternativene til en luke er låst: fra det øyeblikket luka åpner.
+ *
+ * Svarene lagrer bare en indeks. Byttes rekkefølgen etter at noen har svart,
+ * endrer det hva svarene deres betyr. Fasiten kan fortsatt rettes.
+ */
+export function isDoorLocked(year, door, now) {
+    return now.getTime() >= adventWindow(year, door).opensAt.getTime();
+}

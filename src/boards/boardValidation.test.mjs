@@ -240,3 +240,45 @@ describe('flater og plassering av været', () => {
         }
     });
 });
+
+describe('julekalenderen', () => {
+    const tekst = (text = '') => ({ text, options: [], correct: null });
+    function adventDraft(door3, overrides = {}) {
+        const doors = Array.from({ length: 24 }, () => tekst());
+        doors[2] = door3;
+        return validDraft({ adventEnabled: true, adventYear: '2026', adventDoors: doors, ...overrides });
+    }
+
+    it('godtar tekstluker og en fullstendig quizluke', () => {
+        assert.deepEqual(validateBoardInput(adventDraft({ text: 'Q', options: ['a', 'b'], correct: 0 })), {});
+    });
+
+    it('krever minst to alternativer, eller ingen', () => {
+        assert.equal(validateBoardInput(adventDraft({ text: 'Q', options: ['a'], correct: 0 })).advent,
+            'Luke 3: legg inn minst 2 alternativer, eller fjern alle');
+    });
+
+    it('avviser tomme alternativer', () => {
+        assert.equal(validateBoardInput(adventDraft({ text: 'Q', options: ['a', ' ', 'c'], correct: 0 })).advent,
+            'Luke 3: alternativ 2 er tomt');
+    });
+
+    it('krever at riktig svar er valgt', () => {
+        assert.equal(validateBoardInput(adventDraft({ text: 'Q', options: ['a', 'b'], correct: null })).advent,
+            'Luke 3: velg riktig svar');
+        assert.equal(validateBoardInput(adventDraft({ text: 'Q', options: ['a', 'b'], correct: 2 })).advent,
+            'Luke 3: velg riktig svar');
+    });
+
+    it('avviser for lange alternativer', () => {
+        assert.equal(validateBoardInput(adventDraft({ text: 'Q', options: ['x'.repeat(41), 'b'], correct: 0 })).advent,
+            'Luke 3: alternativ 1 kan være maks 40 tegn');
+    });
+
+    it('krever et rimelig årstall', () => {
+        for (const adventYear of ['', '26', '2026.5', 'i år']) {
+            assert.equal(validateBoardInput(adventDraft(tekst(), { adventYear })).adventYear,
+                'Skriv et årstall, for eksempel 2026');
+        }
+    });
+});

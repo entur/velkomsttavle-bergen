@@ -187,7 +187,11 @@ service cloud.firestore {
       allow create, update: if isMember(request.resource.data.boardId)
         && isValidAdventKey(keyId, request.resource.data);
 
-      allow delete: if isMember(resource.data.boardId);
+      // Tavla leses ut av ID-en, ikke av dokumentet: admin-skjemaet sletter
+      // fasiten for alle luker som ikke er quiz, også dem som aldri har hatt
+      // en, og et dokument som ikke finnes har ingen resource.data. Tavle-ID-er
+      // kan ikke inneholde understrek (se boardId.js), så første ledd er tavla.
+      allow delete: if isMember(keyId.split('_')[0]);
     }
 
     // Svar på julekalenderen: ett dokument per person per luke,

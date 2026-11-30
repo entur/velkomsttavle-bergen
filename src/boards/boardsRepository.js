@@ -1,7 +1,8 @@
-import { collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
 
 import { db } from '../alerts/firebase.js';
 import { normalizeBoardConfig, toFirestoreBoard } from './boardConfig.js';
+import { adventKeyId } from '../quiz/quizModel.js';
 
 const COLLECTION = 'boards';
 
@@ -78,4 +79,33 @@ export async function saveBoardConfig(config, userEmail) {
         { ...toFirestoreBoard(config, userEmail), updatedAt: serverTimestamp() },
         { merge: true },
     );
+}
+
+/**
+ * Lagrer oppsettet sammen med julekalenderens fasiter, i én batch.
+ *
+ * Én batch fordi de to hører sammen: et spørsmål med nye alternativer og en
+ * fasit som peker på de gamle er verre enn at ingenting lagres. Fasiten skrives
+ * aldri til tavle-dokumentet — det er offentlig lesbart.
+ */
+export async function saveBoardConfigWithAdventKeys(config, userEmail, { keys, removedDates }) {
+    const batch = writeBatch(db);
+    batch.set(
+        doc(db, COLLECTION, config.id),
+        { ...toFirestoreBoard(config, userEmail), updatedAt: serverTimestamp() },
+        { merge: true },
+    );
+    for (const key of keys) {
+        batch.set(doc(db, 'adventKeys', adventKeyId(config.id, key.date)), {
+            boardId: config.id,
+            date: key.date,
+            correct: key.correct,
+            opensAt: key.opensAt,
+            closesAt: key.closesAt,
+        });
+    }
+    for (const date of removedDates) {
+        batch.delete(doc(db, 'adventKeys', adventKeyId(config.id, date)));
+    }
+    await batch.commit();
 }

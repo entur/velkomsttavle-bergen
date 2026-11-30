@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 
 import {
     addCarouselModule,
+    adventKeysFrom,
     availableCarouselTypes,
     bottomModule,
     carouselCards,
@@ -289,5 +290,21 @@ describe('bottomModule og setBottomModule', () => {
         const draft = setBottomModule(draftFrom(fullBoard()), null);
         assert.equal(draft.weatherPlacement, 'karusell');
         assert.deepEqual(carouselCards(draft), ['weather', 'floorplan', 'departures', 'advent']);
+    });
+});
+
+describe('adventKeysFrom', () => {
+    it('lager én fasit per quizluke, med vindu, og sletter resten', () => {
+        const doors = Array.from({ length: 24 }, () => ({ text: '', options: [], correct: null }));
+        doors[13] = { text: 'Q', options: ['a', 'b'], correct: 1 };
+        const { keys, removedDates } = adventKeysFrom({ adventYear: '2026', adventDoors: doors });
+        assert.equal(keys.length, 1);
+        assert.equal(keys[0].date, '2026-12-14');
+        assert.equal(keys[0].correct, 1);
+        assert.equal(keys[0].opensAt.toISOString(), '2026-12-13T23:00:00.000Z');
+        assert.equal(keys[0].closesAt.toISOString(), '2026-12-14T23:00:00.000Z');
+        assert.equal(removedDates.length, 23);
+        assert.ok(!removedDates.includes('2026-12-14'));
+        assert.ok(removedDates.includes('2026-12-01'));
     });
 });

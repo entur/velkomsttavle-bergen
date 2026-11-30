@@ -11,6 +11,7 @@ import {
     adventState,
     adventWindow,
     featuredDoor,
+    isDoorLocked,
     isQuizDoor,
     normalizeAdventYear,
     normalizeDoors,
@@ -164,5 +165,12 @@ describe('dato og vindu per luke', () => {
         assert.equal(normalizeAdventYear('2026'), null);
         assert.equal(normalizeAdventYear(1899), null);
         assert.equal(normalizeAdventYear(2026.5), null);
+    });
+});
+
+describe('isDoorLocked', () => {
+    it('låser alternativene i det luka åpner', () => {
+        assert.equal(isDoorLocked(2026, 14, new Date('2026-12-13T23:00:00Z')), true);
+        assert.equal(isDoorLocked(2026, 14, new Date('2026-12-13T22:59:59.999Z')), false);
     });
 });

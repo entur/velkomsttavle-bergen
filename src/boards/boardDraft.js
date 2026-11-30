@@ -12,7 +12,7 @@ import {
     GREETING_AUTO,
     findModule,
 } from './boardConfig.js';
-import { normalizeDoors } from './advent.js';
+import { adventDate, adventWindow, isQuizDoor, normalizeDoors } from './advent.js';
 import { normalizeDays } from './openingHours.js';
 
 /** Config → den flate formen skjemafeltene jobber med. */
@@ -219,4 +219,28 @@ function hasCarouselModule(draft, type) {
         return draft.adventEnabled;
     }
     return draft.departuresEnabled;
+}
+
+/**
+ * Fasitene som skal skrives til `adventKeys` når skjemaet lagres, og datoene
+ * hvis fasit skal slettes fordi luka ikke lenger er en quizluke.
+ *
+ * Alle de andre lukene slettes, ikke bare de som var quiz før: en sletting av
+ * et dokument som ikke finnes er gratis og ufarlig, og da trenger ikke
+ * skjemaet å huske hva som lå der.
+ */
+export function adventKeysFrom(draft) {
+    const year = Number(draft.adventYear);
+    const keys = [];
+    const removedDates = [];
+    draft.adventDoors.forEach((door, index) => {
+        const number = index + 1;
+        const date = adventDate(year, number);
+        if (isQuizDoor(door) && door.correct !== null) {
+            keys.push({ date, correct: door.correct, ...adventWindow(year, number) });
+        } else {
+            removedDates.push(date);
+        }
+    });
+    return { keys, removedDates };
 }

@@ -17,7 +17,7 @@ import {
     assertSucceeds,
     initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore';
 import { normalizeBoardConfig, toFirestoreBoard } from './src/boards/boardConfig.js';
 import { configFrom, draftFrom } from './src/boards/boardDraft.js';
 
@@ -521,6 +521,23 @@ describe('adventKeys', () => {
         await seedKey();
         await assertFails(deleteDoc(doc(as('kari@entur.org'), `adventKeys/${KEY_ID}`)));
         await assertSucceeds(deleteDoc(doc(as('ola@entur.org'), `adventKeys/${KEY_ID}`)));
+    });
+
+    // Admin-skjemaet sletter fasiten for alle luker som ikke er quiz, også de
+    // som aldri har hatt en. Et dokument som ikke finnes, har ingen
+    // resource.data å slå opp tavla i.
+    it('lar medlem slette en fasit som ikke finnes', async () => {
+        await assertSucceeds(deleteDoc(doc(as('ola@entur.org'), 'adventKeys/bergen-3_2026-12-01')));
+        await assertFails(deleteDoc(doc(as('kari@entur.org'), 'adventKeys/bergen-3_2026-12-01')));
+    });
+
+    it('godtar admin-skjemaets lagring: tavle, fasit og slettinger i én batch', async () => {
+        const db = as('ola@entur.org');
+        const batch = writeBatch(db);
+        batch.set(doc(db, 'boards/bergen-3'), board(), { merge: true });
+        batch.set(doc(db, `adventKeys/${KEY_ID}`), adventKey());
+        batch.delete(doc(db, 'adventKeys/bergen-3_2026-12-01'));
+        await assertSucceeds(batch.commit());
     });
 
     it('avviser feil ID, ugyldig fasit og ekstra felt', async () => {

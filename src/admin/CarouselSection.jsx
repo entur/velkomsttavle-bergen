@@ -1,15 +1,14 @@
 import { SmallAlertBox } from '@entur/alert';
 import { SecondaryButton } from '@entur/button';
-import { TextField } from '@entur/form';
 import { Paragraph } from '@entur/typography';
 
 import FormSection from './FormSection';
+import AdventDoorsField from './AdventDoorsField';
 import ModuleCard from './ModuleCard';
 import StopPlaceField from './StopPlaceField';
 import SurfacePicker from './SurfacePicker';
 import WeatherFields from './WeatherFields';
 import { MODULE_LABELS } from '../boards/boardConfig';
-import { ADVENT_TEXT_MAX_LENGTH } from '../boards/advent';
 import { availableCarouselTypes, carouselCards } from '../boards/boardDraft';
 
 /**
@@ -70,27 +69,7 @@ function CarouselSection({ draft, errors, update, onAdd, onRemove, onStopPlaceCh
 
             {cards.includes('advent') && (
                 <ModuleCard title={MODULE_LABELS.advent} onRemove={() => onRemove('advent')}>
-                    <Paragraph>
-                        Én luke åpnes hver dag fra 1. til 24. desember, etter
-                        datoen. Teksten bak dagens luke står stort ved siden av
-                        kalenderen. En tom luke viser bare tallet.
-                    </Paragraph>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(18rem, 1fr))', gap: '0.75rem' }}>
-                        {draft.adventDoors.map((door, index) => (
-                            <TextField
-                                // Lukene har fast plass og flytter seg aldri, så
-                                // indeksen er en stabil nøkkel.
-                                key={index}
-                                label={`Luke ${index + 1}`}
-                                value={door.text}
-                                maxLength={ADVENT_TEXT_MAX_LENGTH}
-                                onChange={(event) => onDoorChange(index, { text: event.target.value })}
-                            />
-                        ))}
-                    </div>
-                    {errors.advent && (
-                        <SmallAlertBox variant="negative">{errors.advent}</SmallAlertBox>
-                    )}
+                    <AdventDoorsField draft={draft} errors={errors} update={update} onDoorChange={onDoorChange} />
                 </ModuleCard>
             )}
 
