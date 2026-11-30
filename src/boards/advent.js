@@ -40,35 +40,50 @@ export function featuredDoor(state) {
 }
 
 const GRID_GAP = 10;
-const FEATURED_SPAN = 3;
+const FEATURED_SPAN = 4;
+
+/**
+ * Formene rutenettet kan ha. Alle går opp: 23 små luker + 4 × 4 for den store
+ * + noen ruter pynt = kolonner × rader.
+ */
+const GRID_SHAPES = [
+    { cols: 10, rows: 4 },
+    { cols: 8, rows: 5 },
+    { cols: 6, rows: 7 },
+];
 
 /**
  * Rutenettet kalenderen tegnes i, regnet ut fra plassen den har.
  *
- * Lukene er kvadratiske, og den store luka dekker 3 × 3 ruter. Det gir
- * 23 + 9 = 32 ruter, som går opp i 8 × 4 på en liggende skjerm. På høykant
- * (skjermen i Bergen) er 8 kolonner for smalt, så der er det 6 × 6 — og de fire
- * rutene som blir til overs, får pynt i stedet for luker.
+ * Lukene er kvadratiske, og den store luka dekker 4 × 4 ruter — stor nok til
+ * spørsmålet, alternativene og en QR-kode som kan skannes fra en meter unna.
+ * Av formene over velges den som gir størst luke: 10 × 4 på en bred, lav
+ * karusell, 8 × 5 på høykant (skjermen i Bergen). Rutene som blir til overs,
+ * får pynt i stedet for luker.
  *
  * Rutestørrelsen regnes i piksler her og ikke med CSS `aspect-ratio`: den kom
  * i Chromium 88, og Tizen-skjermen kjører 85.
  */
 export function adventGrid(width, height) {
-    const landscape = width >= height * 1.3;
-    const cols = landscape ? 8 : 6;
-    const rows = landscape ? 4 : 6;
-    const cell = Math.max(0, Math.floor(Math.min(
-        (width - (cols - 1) * GRID_GAP) / cols,
-        (height - (rows - 1) * GRID_GAP) / rows,
-    )));
+    let best = null;
+    for (const shape of GRID_SHAPES) {
+        const cell = Math.max(0, Math.floor(Math.min(
+            (width - (shape.cols - 1) * GRID_GAP) / shape.cols,
+            (height - (shape.rows - 1) * GRID_GAP) / shape.rows,
+        )));
+        if (!best || cell > best.cell) {
+            best = { ...shape, cell };
+        }
+    }
+    const { cols, rows, cell } = best;
     return {
         cols,
         rows,
         cell,
         gap: GRID_GAP,
         span: FEATURED_SPAN,
-        featuredColumn: landscape ? 3 : 2,
-        featuredRow: landscape ? 1 : 2,
+        featuredColumn: Math.floor((cols - FEATURED_SPAN) / 2) + 1,
+        featuredRow: Math.floor((rows - FEATURED_SPAN) / 2) + 1,
         ornaments: cols * rows - (ADVENT_DOOR_COUNT - 1) - FEATURED_SPAN * FEATURED_SPAN,
     };
 }
@@ -233,4 +248,16 @@ export function adventWindow(year, door) {
  */
 export function isDoorLocked(year, door, now) {
     return now.getTime() >= adventWindow(year, door).opensAt.getTime();
+}
+
+/**
+ * Luka fra i går, hvis det fantes en: fra 2. desember til og med 1. juledag.
+ * Det er den skjermen viser fasiten til. Lokal tid, som `adventState`.
+ */
+export function yesterdayDoor(date) {
+    const day = date.getDate();
+    if (date.getMonth() !== 11 || day < 2 || day > ADVENT_DOOR_COUNT + 1) {
+        return null;
+    }
+    return day - 1;
 }

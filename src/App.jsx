@@ -13,6 +13,7 @@ import { startWeatherPolling } from './weather/metForecast';
 import { startDeparturePolling } from './departures/enturDepartures';
 import { networkNow, startClockSync } from './time/networkClock';
 import { isChristmasSeason } from './boards/season';
+import { osloDateParts } from './boards/advent';
 import { subscribeToBoard } from './boards/boardsRepository';
 import { GREETING_AUTO, boardHeading, findModule } from './boards/boardConfig';
 import { DEFAULT_BOARD_ID } from './routing/parseRoute';
@@ -134,7 +135,17 @@ function App({ boardId = DEFAULT_BOARD_ID }) {
         }
         if (module.type === 'advent') {
             return {
-                node: <ErrorBoundary><AdventCalendar doors={module.doors} palette={carouselPalette} /></ErrorBoundary>,
+                node: (
+                    <ErrorBoundary>
+                        <AdventCalendar
+                            boardId={boardId}
+                            // Fase 0-tavler har ikke lagret noe år: da gjelder i år.
+                            year={module.year ?? osloDateParts(networkNow()).year}
+                            doors={module.doors}
+                            palette={carouselPalette}
+                        />
+                    </ErrorBoundary>
+                ),
             };
         }
         return null;
