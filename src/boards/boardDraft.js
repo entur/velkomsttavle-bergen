@@ -12,6 +12,7 @@ import {
     GREETING_AUTO,
     findModule,
 } from './boardConfig.js';
+import { normalizeDoors } from './advent.js';
 import { normalizeDays } from './openingHours.js';
 
 /** Config → den flate formen skjemafeltene jobber med. */
@@ -23,6 +24,7 @@ export function draftFrom(board) {
     const weatherModule = bottomWeather ?? weather;
     const floorplan = findModule(board.carousel, 'floorplan');
     const departures = findModule(board.carousel, 'departures');
+    const advent = findModule(board.carousel, 'advent');
     return {
         id: board.id,
         name: board.name,
@@ -31,6 +33,7 @@ export function draftFrom(board) {
         topSurface: board.topSurface,
         middleSurface: board.middleSurface,
         staffImage: board.staffImage,
+        christmas: board.christmas,
         greetingEnabled: Boolean(greeting),
         greetingAuto: !greeting || greeting.text === GREETING_AUTO,
         greetingText: greeting && greeting.text !== GREETING_AUTO ? greeting.text : '',
@@ -50,6 +53,8 @@ export function draftFrom(board) {
         departuresEnabled: Boolean(departures),
         stopPlaceId: departures ? departures.stopPlaceId : '',
         stopPlaceName: departures ? departures.stopPlaceName : '',
+        adventEnabled: Boolean(advent),
+        adventDoors: normalizeDoors(advent ? advent.doors : []),
         carouselSurface: board.carouselSurface,
         bottomSurface: board.bottomSurface,
     };
@@ -92,6 +97,9 @@ export function configFrom(draft) {
             stopPlaceName: draft.stopPlaceName.trim(),
         });
     }
+    if (draft.adventEnabled) {
+        carousel.push({ type: 'advent', doors: draft.adventDoors.map((text) => text.trim()) });
+    }
 
     const bottom = draft.weatherPlacement === 'stripe' ? [weatherModule] : [];
 
@@ -102,6 +110,7 @@ export function configFrom(draft) {
         topSurface: draft.topSurface,
         middleSurface: draft.middleSurface,
         staffImage: draft.staffImage,
+        christmas: draft.christmas,
         top: { kind: draft.topKind },
         carouselSurface: draft.carouselSurface,
         bottomSurface: draft.bottomSurface,
@@ -144,6 +153,9 @@ export function addCarouselModule(draft, type) {
         // scripts/sync-floorplan.mjs er hardkodet mot den.
         return { ...draft, floorplanEnabled: true, floorplanPlan: FLOORPLAN_PLANS[0] };
     }
+    if (type === 'advent') {
+        return { ...draft, adventEnabled: true };
+    }
     return { ...draft, departuresEnabled: true };
 }
 
@@ -157,6 +169,9 @@ export function removeCarouselModule(draft, type) {
     }
     if (type === 'floorplan') {
         return { ...draft, floorplanEnabled: false };
+    }
+    if (type === 'advent') {
+        return { ...draft, adventEnabled: false };
     }
     return { ...draft, departuresEnabled: false };
 }
@@ -181,6 +196,9 @@ function hasCarouselModule(draft, type) {
     }
     if (type === 'floorplan') {
         return draft.floorplanEnabled;
+    }
+    if (type === 'advent') {
+        return draft.adventEnabled;
     }
     return draft.departuresEnabled;
 }

@@ -11,9 +11,9 @@ import {
 import { contrast } from '../testing/contrast.mjs';
 
 describe('surfacePalette', () => {
-    it('kjenner de seks flatene, med standarder som skiller stripa fra karusellen', () => {
+    it('kjenner de sju flatene, med standarder som skiller stripa fra karusellen', () => {
         assert.deepEqual(SURFACES, [
-            'morkebla', 'morkebla-lys', 'lavendel', 'lys-lavendel', 'hvit', 'fersken',
+            'morkebla', 'morkebla-lys', 'lavendel', 'lys-lavendel', 'hvit', 'fersken', 'dyp-rod',
         ]);
         assert.equal(DEFAULT_CAROUSEL_SURFACE, 'lys-lavendel');
         assert.equal(DEFAULT_BOTTOM_SURFACE, 'morkebla');

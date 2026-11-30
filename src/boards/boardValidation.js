@@ -15,6 +15,7 @@ import {
     isValidStopPlaceId,
 } from './boardConfig.js';
 import { SURFACES } from './surfaces.js';
+import { ADVENT_TEXT_MAX_LENGTH } from './advent.js';
 import { DAY_LABELS, isTimeOfDay } from './openingHours.js';
 
 /**
@@ -85,6 +86,14 @@ export function validateBoardInput(draft) {
 
     if (draft.departuresEnabled && !isValidStopPlaceId(draft.stopPlaceId)) {
         errors.stopPlace = 'Søk opp og velg et stoppested';
+    }
+
+    if (draft.adventEnabled) {
+        const doors = Array.isArray(draft.adventDoors) ? draft.adventDoors : [];
+        const tooLong = doors.findIndex((text) => trimmed(text).length > ADVENT_TEXT_MAX_LENGTH);
+        if (tooLong !== -1) {
+            errors.advent = `Luke ${tooLong + 1}: teksten kan være maks ${ADVENT_TEXT_MAX_LENGTH} tegn`;
+        }
     }
 
     for (const [field, message] of SURFACE_FIELDS) {

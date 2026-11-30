@@ -105,6 +105,10 @@ function BoardConfigForm({ board, userEmail }) {
                     stopPlaceId: valgt.id,
                     stopPlaceName: valgt.name,
                 }))}
+                onDoorChange={(index, text) => apply((current) => ({
+                    ...current,
+                    adventDoors: current.adventDoors.map((door, i) => (i === index ? text : door)),
+                }))}
             />
 
             <BottomSection

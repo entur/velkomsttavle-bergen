@@ -4,6 +4,7 @@ import { Heading2, LeadParagraph } from '@entur/typography';
 import AlertBanner from './AlertBanner';
 import ErrorBoundary from './ErrorBoundary';
 import OpeningHours from './OpeningHours';
+import Snowfall from './Snowfall';
 
 /**
  * Feltet under toppen: varsler øverst i full bredde, og under dem
@@ -28,8 +29,12 @@ import OpeningHours from './OpeningHours';
  *
  * Uten karusell-moduler får feltet plassen karusellen ellers hadde
  * hatt (flex: 1 i stedet for maxHeight), men klippes fortsatt nedenfra.
+ *
+ * Med juletema daler snø bak innholdet. Snøen ligger absolutt posisjonert i
+ * feltet, og innholdet står i en egen posisjonert boks over den — uten den
+ * boksen ville snøen lagt seg oppå teksten.
  */
-function MiddleBand({ palette, boardId, heading, greetingText, openingHoursDays, staffImageSrc, hasCarousel, hasBottom }) {
+function MiddleBand({ palette, boardId, heading, greetingText, openingHoursDays, staffImageSrc, christmas, hasCarousel, hasBottom }) {
     const style = {
         width: '100vw',
         display: 'flex',
@@ -40,32 +45,36 @@ function MiddleBand({ palette, boardId, heading, greetingText, openingHoursDays,
         flexDirection: 'column',
         padding: '1.5rem 0',
         overflow: 'hidden',
+        position: 'relative',
         ...middleHeight(hasCarousel, hasBottom),
     };
 
     const content = (
         <>
-            <ErrorBoundary>
-                <AlertBanner boardId={boardId} />
-            </ErrorBoundary>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%' }}>
-                {staffImageSrc && (
-                    // Dekorativ illustrasjon: tom alt, ikke «Staff». Ingen skjermleser
-                    // står foran denne skjermen, og et meningsløst alt er verre enn ingen.
-                    <img
-                        src={staffImageSrc}
-                        alt=""
-                        style={{ maxHeight: '18vh', maxWidth: '40%', width: 'auto', height: 'auto', objectFit: 'contain', display: 'block' }}
-                    />
-                )}
-                {/* Overskriften står der uansett hvilke moduler tavla har. */}
+            {christmas && <Snowfall palette={palette} />}
+            <div style={{ position: 'relative', zIndex: 1, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                 <ErrorBoundary>
-                    <div style={{ marginLeft: staffImageSrc ? '2rem' : 0 }}>
-                        <Heading2>{heading}</Heading2>
-                        {greetingText && <LeadParagraph>{greetingText}</LeadParagraph>}
-                        {openingHoursDays?.length > 0 && <OpeningHours days={openingHoursDays} />}
-                    </div>
+                    <AlertBanner boardId={boardId} />
                 </ErrorBoundary>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%' }}>
+                    {staffImageSrc && (
+                        // Dekorativ illustrasjon: tom alt, ikke «Staff». Ingen skjermleser
+                        // står foran denne skjermen, og et meningsløst alt er verre enn ingen.
+                        <img
+                            src={staffImageSrc}
+                            alt=""
+                            style={{ maxHeight: '18vh', maxWidth: '40%', width: 'auto', height: 'auto', objectFit: 'contain', display: 'block' }}
+                        />
+                    )}
+                    {/* Overskriften står der uansett hvilke moduler tavla har. */}
+                    <ErrorBoundary>
+                        <div style={{ marginLeft: staffImageSrc ? '2rem' : 0 }}>
+                            <Heading2>{heading}</Heading2>
+                            {greetingText && <LeadParagraph>{greetingText}</LeadParagraph>}
+                            {openingHoursDays?.length > 0 && <OpeningHours days={openingHoursDays} />}
+                        </div>
+                    </ErrorBoundary>
+                </div>
             </div>
         </>
     );

@@ -113,11 +113,11 @@ function Chip({ label, tone, theme }) {
  * til 10.25, og 6.48 på morkebla-lys, og en gjennomsiktighet på 0.85 ville
  * spist av den uten å gi noe.
  */
-function Avviksmelding({ text, theme }) {
+function Avviksmelding({ text, theme, surface }) {
     return (
         <span style={{ display: 'block', marginTop: '0.35rem' }}>
             <span style={{
-                ...warningStyle(theme),
+                ...warningStyle(theme, surface),
                 display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
                 borderRadius: '8px', padding: '0.1rem 0.6rem',
                 fontSize: '1.25rem', lineHeight: 1.4,
@@ -137,7 +137,7 @@ function Avviksmelding({ text, theme }) {
  * Pilleformen er den samme `Chip` bruker, slik at et endret spor leses som en
  * markering og ikke som en annen skrifttype.
  */
-function Spor({ platform, changed, theme }) {
+function Spor({ platform, changed, theme, surface }) {
     if (!platform) {
         return <span />;
     }
@@ -146,7 +146,7 @@ function Spor({ platform, changed, theme }) {
     }
     return (
         <span style={{
-            ...warningStyle(theme),
+            ...warningStyle(theme, surface),
             whiteSpace: 'nowrap', borderRadius: '999px',
             padding: '0.15rem 0.75rem', fontWeight: 700,
         }}>
@@ -198,13 +198,14 @@ function Departures({ departures, stopPlaceName, palette }) {
                             <span>
                                 {departure.destination}
                                 {departure.situation && (
-                                    <Avviksmelding text={departure.situation} theme={palette.mode} />
+                                    <Avviksmelding text={departure.situation} theme={palette.mode} surface={palette.name} />
                                 )}
                             </span>
                             <Spor
                                 platform={departure.platform}
                                 changed={departure.platformChanged}
                                 theme={palette.mode}
+                                surface={palette.name}
                             />
                             <span style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', justifyContent: 'flex-end', whiteSpace: 'nowrap' }}>
                                 {departure.cancelled && <Chip label="Innstilt" tone="cancelled" theme={palette.mode} />}

@@ -21,6 +21,7 @@ function fullBoard() {
         topSurface: 'fersken',
         middleSurface: 'lavendel',
         staffImage: true,
+        christmas: true,
         top: { kind: 'logo' },
         carouselSurface: 'hvit',
         bottomSurface: 'morkebla-lys',
@@ -32,6 +33,7 @@ function fullBoard() {
             { type: 'weather', name: 'Bergen', lat: 60.39299, lng: 5.32415 },
             { type: 'floorplan', plan: 'bergen-3' },
             { type: 'departures', stopPlaceId: 'NSR:StopPlace:548', stopPlaceName: 'Bergen busstasjon' },
+            { type: 'advent', doors: ['Gløgg på kjøkkenet', '', 'Quiz'] },
         ],
     });
 }
@@ -53,6 +55,17 @@ describe('draftFrom', () => {
         assert.equal(draft.floorplanEnabled, true);
         assert.equal(draft.departuresEnabled, true);
         assert.equal(draft.stopPlaceId, 'NSR:StopPlace:548');
+        assert.equal(draft.christmas, true);
+        assert.equal(draft.adventEnabled, true);
+        assert.equal(draft.adventDoors.length, 24);
+        assert.equal(draft.adventDoors[0], 'Gløgg på kjøkkenet');
+    });
+
+    it('gir 24 tomme luker og juletema av når tavla ikke har dem', () => {
+        const draft = draftFrom(normalizeBoardConfig('x', { name: 'X', placeName: 'X' }));
+        assert.equal(draft.christmas, false);
+        assert.equal(draft.adventEnabled, false);
+        assert.deepEqual(draft.adventDoors, Array(24).fill(''));
     });
 
     // Koordinatene er strenger i skjemaet: et halvskrevet «60.» er ikke et
@@ -108,7 +121,7 @@ describe('configFrom', () => {
     it('setter været i bunnstripa når plasseringen er stripe', () => {
         const draft = { ...draftFrom(fullBoard()), weatherPlacement: 'stripe' };
         const config = configFrom(draft);
-        assert.deepEqual(config.carousel.map((m) => m.type), ['floorplan', 'departures']);
+        assert.deepEqual(config.carousel.map((m) => m.type), ['floorplan', 'departures', 'advent']);
         assert.equal(config.bottom.length, 1);
         assert.equal(config.bottom[0].name, 'Bergen');
     });
@@ -156,7 +169,7 @@ function tomDraft() {
 
 describe('carouselCards', () => {
     it('gir kortene i katalogens rekkefølge, ikke i draftens', () => {
-        assert.deepEqual(carouselCards(draftFrom(fullBoard())), ['weather', 'floorplan', 'departures']);
+        assert.deepEqual(carouselCards(draftFrom(fullBoard())), ['weather', 'floorplan', 'departures', 'advent']);
     });
 
     it('gir tom liste når karusellen er tom', () => {
@@ -165,13 +178,13 @@ describe('carouselCards', () => {
 
     it('gir ikke vær-kort når været står i bunnstripa', () => {
         const draft = { ...draftFrom(fullBoard()), weatherPlacement: 'stripe' };
-        assert.deepEqual(carouselCards(draft), ['floorplan', 'departures']);
+        assert.deepEqual(carouselCards(draft), ['floorplan', 'departures', 'advent']);
     });
 });
 
 describe('availableCarouselTypes', () => {
     it('tilbyr alt på en tom karusell', () => {
-        assert.deepEqual(availableCarouselTypes(tomDraft()), ['weather', 'floorplan', 'departures']);
+        assert.deepEqual(availableCarouselTypes(tomDraft()), ['weather', 'floorplan', 'departures', 'advent']);
     });
 
     it('tilbyr ingenting når alt er lagt til', () => {
@@ -182,11 +195,21 @@ describe('availableCarouselTypes', () => {
     // til i karusellen også. Ellers ville tavla pollet api.met.no to ganger.
     it('tilbyr ikke været når det står i bunnstripa', () => {
         const draft = { ...tomDraft(), weatherPlacement: 'stripe' };
-        assert.deepEqual(availableCarouselTypes(draft), ['floorplan', 'departures']);
+        assert.deepEqual(availableCarouselTypes(draft), ['floorplan', 'departures', 'advent']);
     });
 });
 
 describe('addCarouselModule og removeCarouselModule', () => {
+    it('legger til og fjerner julekalenderen, og beholder tekstene', () => {
+        const withTexts = { ...tomDraft(), adventDoors: ['a', ...Array(23).fill('')] };
+        const added = addCarouselModule(withTexts, 'advent');
+        assert.equal(added.adventEnabled, true);
+        assert.deepEqual(carouselCards(added), ['advent']);
+        const removed = removeCarouselModule(added, 'advent');
+        assert.equal(removed.adventEnabled, false);
+        assert.equal(removed.adventDoors[0], 'a');
+    });
+
     it('legger til og fjerner været', () => {
         const lagtTil = addCarouselModule(tomDraft(), 'weather');
         assert.equal(lagtTil.weatherPlacement, 'karusell');
@@ -234,7 +257,7 @@ describe('bottomModule og setBottomModule', () => {
     it('tar været fra karusellen når stripa velger det', () => {
         const draft = setBottomModule(draftFrom(fullBoard()), 'weather');
         assert.equal(draft.weatherPlacement, 'stripe');
-        assert.deepEqual(carouselCards(draft), ['floorplan', 'departures']);
+        assert.deepEqual(carouselCards(draft), ['floorplan', 'departures', 'advent']);
     });
 
     it('gjør været tilgjengelig i karusellen igjen når stripa settes til ingen', () => {
@@ -249,6 +272,6 @@ describe('bottomModule og setBottomModule', () => {
     it('rører ikke et vær-kort i karusellen når stripa settes til ingen', () => {
         const draft = setBottomModule(draftFrom(fullBoard()), null);
         assert.equal(draft.weatherPlacement, 'karusell');
-        assert.deepEqual(carouselCards(draft), ['weather', 'floorplan', 'departures']);
+        assert.deepEqual(carouselCards(draft), ['weather', 'floorplan', 'departures', 'advent']);
     });
 });

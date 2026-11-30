@@ -15,12 +15,18 @@
  * kontrastkravet kan testes ett sted.
  *
  * Ukjent modus gir den lyse varianten. Fyll med mørk tekst er lesbart mot
- * enhver flate; gul tekst er det bare mot to av seks. Den trygge er standarden.
+ * enhver flate; gul tekst er det bare mot de to mørkeblå. Den trygge er
+ * standarden.
+ *
+ * Den dype røde julefargen er mørk, men gul tekst er bare 3.48 mot den. Den får
+ * derfor fyll-varianten, og flatenavnet må med som andre argument.
  */
 import { colors } from '@entur/tokens';
 
-export function warningStyle(theme) {
-    if (theme === 'dark') {
+const NO_YELLOW_TEXT = ['dyp-rod'];
+
+export function warningStyle(theme, surface) {
+    if (theme === 'dark' && !NO_YELLOW_TEXT.includes(surface)) {
         return {
             color: colors.validation.canary,
             backgroundColor: 'transparent',
