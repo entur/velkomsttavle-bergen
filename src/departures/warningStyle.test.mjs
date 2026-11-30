@@ -7,12 +7,12 @@ import { contrast } from '../testing/contrast.mjs';
 import { warningStyle } from './warningStyle.js';
 
 describe('warningStyle', () => {
-    it('er lesbar på alle seks flatene tavla kan ha', () => {
+    it('er lesbar på alle flatene tavla kan ha', () => {
         // Dette er hele poenget med modulen. Gul tekst er 1.10 mot lys
         // lavendel; uten denne testen kommer den feilen tilbake.
         for (const name of SURFACES) {
             const palette = surfacePalette(name);
-            const style = warningStyle(palette.mode);
+            const style = warningStyle(palette.mode, palette.name);
             const bak = style.backgroundColor === 'transparent'
                 ? palette.background
                 : style.backgroundColor;

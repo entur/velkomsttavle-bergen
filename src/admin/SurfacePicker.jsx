@@ -6,7 +6,7 @@ import { SURFACES, SURFACE_LABELS, surfacePalette } from '../boards/surfaces';
 const UNSELECTED_BORDER = base.light.baseColors.stroke.subdued;
 
 /**
- * Fargevalget for én flate, som seks fargeprøver.
+ * Fargevalget for én flate, som sju fargeprøver.
  *
  * Hvert kort har flatens egen bakgrunn, og navnet skrevet på i flatens egen
  * tekstfarge. Kortet viser dermed alle tre tingene i én figur: navnet, fargen,
@@ -24,7 +24,7 @@ const UNSELECTED_BORDER = base.light.baseColors.stroke.subdued;
  * Valgt kant bruker flatens egen tekstfarge, ikke en fast farge: en fast
  * mørkeblå kant er usynlig på nettopp den mørkeblå flaten, siden det er samme
  * verdi som bakgrunnen. Tekstfargen har alltid minst 4.5 i kontrast mot sin
- * egen bakgrunn — det garanterer surfaces.test.mjs for alle seks flatene — så
+ * egen bakgrunn — det garanterer surfaces.test.mjs for alle sju flatene — så
  * kanten er alltid synlig, uansett hvilken flate som er valgt.
  */
 function SurfacePicker({ name, label, value, onChange, error }) {

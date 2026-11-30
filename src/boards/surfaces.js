@@ -4,7 +4,7 @@
  * Uten JSX og uten Firebase-import, slik at fargene kan kontrastmåles med
  * `node --test`. Det er ikke pynt: karusellens inaktive ikon var en gang hvitt
  * på lavendel, kontrast 1.39, altså usynlig. Testen holder den feilen borte for
- * alle seks flatene på én gang.
+ * alle sju flatene på én gang.
  *
  * Navnene er ASCII-slugs uten æøå fordi de lagres som verdier i Firestore og
  * gjentas som literal liste i firestore.rules — regler kan ikke importere.
@@ -28,6 +28,7 @@ export const SURFACES = [
     'lys-lavendel',
     'hvit',
     'fersken',
+    'dyp-rod',
 ];
 
 export const SURFACE_LABELS = {
@@ -37,6 +38,7 @@ export const SURFACE_LABELS = {
     'lys-lavendel': 'Lys lavendel',
     'hvit': 'Hvit',
     'fersken': 'Fersken',
+    'dyp-rod': 'Dyp rød (jul)',
 };
 
 /**
@@ -74,6 +76,13 @@ const TABLE = {
     'fersken': {
         mode: 'light',
         background: colors.brand.peach,
+    },
+    // Julefargen. Lagt til for julekalenderen, men en flate som alle andre: den
+    // gjelder hele feltet, også været og kartet om de står i samme karusell.
+    // Hvit tekst er 5.33 mot den, og korall-accent 1.73.
+    'dyp-rod': {
+        mode: 'dark',
+        background: semantic.fill.negative.deep,
     },
 };
 

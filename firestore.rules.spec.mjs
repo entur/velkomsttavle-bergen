@@ -145,6 +145,20 @@ describe('boards', () => {
         await assertFails(setDoc(doc(as('ola@entur.org'), 'boards/bergen-3'), board({ staffImage: 'ja' })));
     });
 
+    it('godtar den dype røde julefargen som flate', async () => {
+        await assertSucceeds(setDoc(doc(as('ola@entur.org'), 'boards/bergen-3'), board({ carouselSurface: 'dyp-rod' })));
+    });
+
+    it('godtar juletema av og på, og en tavle uten feltet', async () => {
+        await assertSucceeds(setDoc(doc(as('ola@entur.org'), 'boards/bergen-3'), board({ christmas: true })));
+        await assertSucceeds(setDoc(doc(as('ola@entur.org'), 'boards/bergen-3'), board({ christmas: false })));
+        await assertSucceeds(setDoc(doc(as('ola@entur.org'), 'boards/bergen-3'), board()));
+    });
+
+    it('avviser et juletema som ikke er en boolean', async () => {
+        await assertFails(setDoc(doc(as('ola@entur.org'), 'boards/bergen-3'), board({ christmas: 'ja' })));
+    });
+
     it('godtar det lyse temaet', async () => {
         await assertSucceeds(setDoc(doc(as('ola@entur.org'), 'boards/bergen-3'), board({ theme: 'light' })));
     });

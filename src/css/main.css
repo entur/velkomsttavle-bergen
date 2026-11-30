@@ -80,3 +80,54 @@
 .avgangstavle-traveltag.eds-travel-tag--icon-and-text > .eds-icon {
     margin-right: 1rem;
 }
+/**
+ * Snøen i midtfeltet når tavla har juletema. Se `Snowfall.jsx`.
+ *
+ * `.snowfall__fall` er like høyt som feltet, så `translateY(100%)` er
+ * feltets høyde, uansett hvor høyt midtfeltet er på en gitt tavle.
+ * Fnugget sitter øverst i det, og -10 % starter det like over kanten.
+ */
+.snowfall {
+    /* Ikke `inset: 0`: den kom i Chromium 87, og Tizen-skjermen kjører 85. */
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.snowfall__fall {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    animation-name: snowfall-fall;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    will-change: transform;
+}
+
+.snowfall__sway {
+    animation-name: snowfall-sway;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
+}
+
+.snowfall__dot {
+    display: block;
+    border-radius: 50%;
+    background-color: currentColor;
+}
+
+@keyframes snowfall-fall {
+    from { transform: translateY(-10%); }
+    to { transform: translateY(100%); }
+}
+
+@keyframes snowfall-sway {
+    from { transform: translateX(-12px); }
+    to { transform: translateX(12px); }
+}

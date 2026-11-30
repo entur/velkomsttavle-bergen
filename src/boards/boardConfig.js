@@ -10,6 +10,7 @@
  * `bottom`; et dokument skrevet for hånd i konsollet kan altså inneholde tull.
  * Alt som ikke går an å rendre blir derfor kastet her, ikke i komponentene.
  */
+import { normalizeDoors } from './advent.js';
 import { normalizeDays } from './openingHours.js';
 import {
     DEFAULT_BOTTOM_SURFACE,
@@ -26,6 +27,7 @@ export const MODULE_LABELS = {
     weather: 'Været',
     floorplan: 'Plantegning',
     departures: 'Avgangstider',
+    advent: 'Julekalender',
 };
 
 /**
@@ -35,7 +37,7 @@ export const MODULE_LABELS = {
 export const MIDDLE_TYPES = ['greeting', 'openingHours'];
 
 /** Rekkefølgen her er rekkefølgen på skjermen. */
-export const CAROUSEL_TYPES = ['weather', 'floorplan', 'departures'];
+export const CAROUSEL_TYPES = ['weather', 'floorplan', 'departures', 'advent'];
 
 /**
  * Bunnstripa rendrer disse typene eksplisitt i `BottomBand.jsx`, ikke ved å
@@ -71,6 +73,9 @@ export function normalizeBoardConfig(id, data = {}) {
         topSurface: bandSurfaceFrom(source, 'topSurface'),
         middleSurface: bandSurfaceFrom(source, 'middleSurface'),
         staffImage: staffImageFrom(source),
+        // Juletemaet er av med mindre det er slått på: en tavle skrevet før
+        // feltet fantes, skal ikke begynne å snø.
+        christmas: source.christmas === true,
         top: { kind: TOP_KINDS.includes(source.top?.kind) ? source.top.kind : DEFAULT_TOP_KIND },
         carouselSurface: carouselSurfaceFrom(source),
         bottomSurface: SURFACES.includes(source.bottomSurface)
@@ -164,6 +169,7 @@ export function toFirestoreBoard(config, userEmail) {
         topSurface: config.topSurface,
         middleSurface: config.middleSurface,
         staffImage: config.staffImage,
+        christmas: config.christmas,
         top: { kind: config.top.kind },
         carouselSurface: config.carouselSurface,
         bottomSurface: config.bottomSurface,
@@ -216,6 +222,9 @@ const MODULE_NORMALIZERS = {
             }
             : null
     ),
+    // Tomme luker er lovlige: kalenderen kan stå med bare tall og pynt, og
+    // tekstene kan fylles inn underveis i desember.
+    advent: (module) => ({ type: 'advent', doors: normalizeDoors(module.doors) }),
 };
 
 /**

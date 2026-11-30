@@ -199,6 +199,30 @@ describe('normalizeBoardConfig', () => {
     });
 });
 
+describe('jul', () => {
+    it('har juletema av når feltet mangler eller ikke er true', () => {
+        assert.equal(normalizeBoardConfig('x', bergenDocument()).christmas, false);
+        assert.equal(normalizeBoardConfig('x', { ...bergenDocument(), christmas: 'ja' }).christmas, false);
+        assert.equal(normalizeBoardConfig('x', { ...bergenDocument(), christmas: true }).christmas, true);
+    });
+
+    it('normaliserer julekalenderen til 24 luker, sist i karusellen', () => {
+        const config = normalizeBoardConfig('x', {
+            ...bergenDocument(),
+            carousel: [{ type: 'advent', doors: ['  Gløgg  '] }, { type: 'floorplan', plan: 'bergen-3' }],
+        });
+        assert.deepEqual(config.carousel.map((module) => module.type), ['floorplan', 'advent']);
+        const advent = findModule(config.carousel, 'advent');
+        assert.equal(advent.doors.length, 24);
+        assert.equal(advent.doors[0], 'Gløgg');
+    });
+
+    it('godtar en julekalender uten luker', () => {
+        const config = normalizeBoardConfig('x', { ...bergenDocument(), carousel: [{ type: 'advent' }] });
+        assert.deepEqual(findModule(config.carousel, 'advent').doors, Array(24).fill(''));
+    });
+});
+
 describe('findModule', () => {
     it('finner modulen med riktig type', () => {
         const config = normalizeBoardConfig('x', bergenDocument());
@@ -223,6 +247,7 @@ describe('toFirestoreBoard', () => {
         assert.equal(data.carousel.length, 2);
         assert.equal(data.topSurface, 'morkebla');
         assert.equal(data.staffImage, true);
+        assert.equal(data.christmas, false);
         assert.equal('id' in data, false);
     });
 });

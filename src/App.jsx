@@ -8,6 +8,7 @@ import TopBand from './components/TopBand';
 import MiddleBand from './components/MiddleBand';
 import BoardMissing from './components/BoardMissing';
 import Departures from './components/Departures';
+import AdventCalendar from './components/AdventCalendar';
 import { startWeatherPolling } from './weather/metForecast';
 import { startDeparturePolling } from './departures/enturDepartures';
 import { startClockSync } from './time/networkClock';
@@ -17,13 +18,16 @@ import { DEFAULT_BOARD_ID } from './routing/parseRoute';
 import { surfacePalette } from './boards/surfaces';
 
 const STAFF_IMAGES = ['/staff_woman.svg', '/staff_man.svg'];
+// Samme rekkefølge som STAFF_IMAGES: tilstanden lagrer indeksen, så
+// illustrasjonen beholder samme person når juletemaet slås av eller på.
+const CHRISTMAS_STAFF_IMAGES = ['/staff_woman_christmas.svg', '/staff_man_christmas.svg'];
 const GREETING_REFRESH_MS = 15 * 60 * 1000;
 
 function App({ boardId = DEFAULT_BOARD_ID }) {
     const [board, setBoard] = useState({ status: 'loading' });
     const [weather, setWeather] = useState(null);
     const [departures, setDepartures] = useState(null);
-    const [staffImage, setStaffImage] = useState(STAFF_IMAGES[0]);
+    const [staffIndex, setStaffIndex] = useState(0);
     const [autoGreeting, setAutoGreeting] = useState(() => getGreetingText(new Date()));
 
     // Klokka på skjermen går ikke riktig, og nedtellinga i avgangsvisninga
@@ -43,7 +47,7 @@ function App({ boardId = DEFAULT_BOARD_ID }) {
     // Illustrasjon og hilsen byttes hvert 15. minutt, uavhengig av configen.
     useEffect(() => {
         function updateAll() {
-            setStaffImage(STAFF_IMAGES[Math.floor(Math.random() * STAFF_IMAGES.length)]);
+            setStaffIndex(Math.floor(Math.random() * STAFF_IMAGES.length));
             setAutoGreeting(getGreetingText(new Date()));
         }
         updateAll();
@@ -127,6 +131,11 @@ function App({ boardId = DEFAULT_BOARD_ID }) {
                 ),
             };
         }
+        if (module.type === 'advent') {
+            return {
+                node: <ErrorBoundary><AdventCalendar doors={module.doors} palette={carouselPalette} /></ErrorBoundary>,
+            };
+        }
         return null;
     }).filter(Boolean);
 
@@ -144,7 +153,10 @@ function App({ boardId = DEFAULT_BOARD_ID }) {
                 heading={boardHeading(config.placeName)}
                 greetingText={greetingTextFrom(greeting, autoGreeting)}
                 openingHoursDays={openingHours ? openingHours.days : null}
-                staffImageSrc={config.staffImage ? staffImage : null}
+                staffImageSrc={config.staffImage
+                    ? (config.christmas ? CHRISTMAS_STAFF_IMAGES : STAFF_IMAGES)[staffIndex]
+                    : null}
+                christmas={config.christmas}
                 hasCarousel={hasCarousel}
                 hasBottom={hasBottom}
             />

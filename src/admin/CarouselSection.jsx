@@ -1,5 +1,6 @@
 import { SmallAlertBox } from '@entur/alert';
 import { SecondaryButton } from '@entur/button';
+import { TextField } from '@entur/form';
 import { Paragraph } from '@entur/typography';
 
 import FormSection from './FormSection';
@@ -8,6 +9,7 @@ import StopPlaceField from './StopPlaceField';
 import SurfacePicker from './SurfacePicker';
 import WeatherFields from './WeatherFields';
 import { MODULE_LABELS } from '../boards/boardConfig';
+import { ADVENT_TEXT_MAX_LENGTH } from '../boards/advent';
 import { availableCarouselTypes, carouselCards } from '../boards/boardDraft';
 
 /**
@@ -20,7 +22,7 @@ import { availableCarouselTypes, carouselCards } from '../boards/boardDraft';
  * Været mangler i raden når det står i bunnstripa. Det er ikke en sperre, det
  * er `availableCarouselTypes` som ikke tilbyr det: været bor ett sted.
  */
-function CarouselSection({ draft, errors, update, onAdd, onRemove, onStopPlaceChange }) {
+function CarouselSection({ draft, errors, update, onAdd, onRemove, onStopPlaceChange, onDoorChange }) {
     const cards = carouselCards(draft);
     const available = availableCarouselTypes(draft);
 
@@ -63,6 +65,32 @@ function CarouselSection({ draft, errors, update, onAdd, onRemove, onStopPlaceCh
                             error={errors.stopPlace}
                         />
                     </div>
+                </ModuleCard>
+            )}
+
+            {cards.includes('advent') && (
+                <ModuleCard title={MODULE_LABELS.advent} onRemove={() => onRemove('advent')}>
+                    <Paragraph>
+                        Én luke åpnes hver dag fra 1. til 24. desember, etter
+                        datoen. Teksten bak dagens luke står stort ved siden av
+                        kalenderen. En tom luke viser bare tallet.
+                    </Paragraph>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(18rem, 1fr))', gap: '0.75rem' }}>
+                        {draft.adventDoors.map((text, index) => (
+                            <TextField
+                                // Lukene har fast plass og flytter seg aldri, så
+                                // indeksen er en stabil nøkkel.
+                                key={index}
+                                label={`Luke ${index + 1}`}
+                                value={text}
+                                maxLength={ADVENT_TEXT_MAX_LENGTH}
+                                onChange={(event) => onDoorChange(index, event.target.value)}
+                            />
+                        ))}
+                    </div>
+                    {errors.advent && (
+                        <SmallAlertBox variant="negative">{errors.advent}</SmallAlertBox>
+                    )}
                 </ModuleCard>
             )}
 

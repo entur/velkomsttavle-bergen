@@ -54,7 +54,7 @@ service cloud.firestore {
     // begge samtidig. Samme duplisering som top.kind allerede har. Uten denne
     // funksjonen sto lista fire ganger i isValidBoard.
     function isSurface(v) {
-      return v in ['morkebla', 'morkebla-lys', 'lavendel', 'lys-lavendel', 'hvit', 'fersken'];
+      return v in ['morkebla', 'morkebla-lys', 'lavendel', 'lys-lavendel', 'hvit', 'fersken', 'dyp-rod'];
     }
 
     function isValidBoard(d) {
@@ -66,6 +66,8 @@ service cloud.firestore {
         // hver lagring på en tavle som har feltet fra før.
         && (!d.keys().hasAny(['theme']) || d.theme in ['dark', 'light'])
         && d.staffImage is bool
+        // Valgfri: tavler lagret før juletemaet fantes, har ikke feltet.
+        && (!d.keys().hasAny(['christmas']) || d.christmas is bool)
         && d.top is map && d.top.kind in ['video', 'logo']
         && (!d.keys().hasAny(['carouselTheme']) || d.carouselTheme in ['light', 'dark'])
         && (!d.keys().hasAny(['topSurface']) || isSurface(d.topSurface))
