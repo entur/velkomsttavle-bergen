@@ -73,11 +73,14 @@ Modulene i detalj:
    venstre for innholdet i midtfeltet, uansett om tavla har hilsen,
    åpningstider eller bare overskriften.
 
-   **Juletema** (`christmas`) er også et eget valg på tavla, av som standard: snø
-   daler over bakgrunnen i midtfeltet, og ansatt-illustrasjonen byttes til
-   `staff_man_christmas.svg` / `staff_woman_christmas.svg` med nisselue. Snøen
-   er ren CSS-animasjon på `transform` (`Snowfall.jsx`), hvit på mørke flater
-   og i tekstfargen med lav opasitet på lyse.
+   **Juletema** slås på av seg selv i desember, på alle tavler: snø daler
+   over bakgrunnen i midtfeltet, og ansatt-illustrasjonen byttes til
+   `staff_man_christmas.svg` / `staff_woman_christmas.svg` med nisselue. Det er
+   ingen bryter — datoen (`isChristmasSeason` i `src/boards/season.js`)
+   avgjør. Tavler lagret mens det var en bryter, kan ha et `christmas`-felt;
+   det leses ikke. Snøen er ren CSS-animasjon på `transform`
+   (`Snowfall.jsx`), hvit på mørke flater og i tekstfargen med lav opasitet
+   på lyse.
 
    **Åpningstider** (`openingHours`) er den andre modulen i midtfeltet. Sju dager
    med åpner/stenger eller «Stengt», lagt inn i et skjema. Tavla slår sammen

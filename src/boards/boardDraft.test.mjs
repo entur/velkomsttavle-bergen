@@ -21,7 +21,6 @@ function fullBoard() {
         topSurface: 'fersken',
         middleSurface: 'lavendel',
         staffImage: true,
-        christmas: true,
         top: { kind: 'logo' },
         carouselSurface: 'hvit',
         bottomSurface: 'morkebla-lys',
@@ -55,15 +54,13 @@ describe('draftFrom', () => {
         assert.equal(draft.floorplanEnabled, true);
         assert.equal(draft.departuresEnabled, true);
         assert.equal(draft.stopPlaceId, 'NSR:StopPlace:548');
-        assert.equal(draft.christmas, true);
         assert.equal(draft.adventEnabled, true);
         assert.equal(draft.adventDoors.length, 24);
         assert.equal(draft.adventDoors[0], 'Gløgg på kjøkkenet');
     });
 
-    it('gir 24 tomme luker og juletema av når tavla ikke har dem', () => {
+    it('gir 24 tomme luker når tavla ikke har kalender', () => {
         const draft = draftFrom(normalizeBoardConfig('x', { name: 'X', placeName: 'X' }));
-        assert.equal(draft.christmas, false);
         assert.equal(draft.adventEnabled, false);
         assert.deepEqual(draft.adventDoors, Array(24).fill(''));
     });

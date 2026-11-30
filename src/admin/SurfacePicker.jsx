@@ -31,7 +31,10 @@ function SurfacePicker({ name, label, value, onChange, error }) {
     return (
         <fieldset style={{ border: 0, margin: 0, padding: 0 }}>
             <legend style={{ marginBottom: '0.5rem', fontWeight: 600 }}>{label}</legend>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+            {/* Rutenett, ikke flex-wrap: med flex vokste den sjuende fargen til
+                full bredde alene på andre rad. Her er alle like brede, og de
+                som brytes ned på en smal skjerm, beholder bredden. */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(7.5rem, 1fr))', gap: '0.5rem' }}>
                 {SURFACES.map((surface) => {
                     const palette = surfacePalette(surface);
                     const selected = value === surface;
@@ -40,7 +43,6 @@ function SurfacePicker({ name, label, value, onChange, error }) {
                             key={surface}
                             className="surface-option"
                             style={{
-                                flex: '1 1 8rem',
                                 cursor: 'pointer',
                                 borderRadius: '0.25rem',
                                 padding: '0.75rem 0.5rem',

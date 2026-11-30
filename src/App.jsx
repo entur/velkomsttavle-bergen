@@ -11,7 +11,8 @@ import Departures from './components/Departures';
 import AdventCalendar from './components/AdventCalendar';
 import { startWeatherPolling } from './weather/metForecast';
 import { startDeparturePolling } from './departures/enturDepartures';
-import { startClockSync } from './time/networkClock';
+import { networkNow, startClockSync } from './time/networkClock';
+import { isChristmasSeason } from './boards/season';
 import { subscribeToBoard } from './boards/boardsRepository';
 import { GREETING_AUTO, boardHeading, findModule } from './boards/boardConfig';
 import { DEFAULT_BOARD_ID } from './routing/parseRoute';
@@ -142,6 +143,9 @@ function App({ boardId = DEFAULT_BOARD_ID }) {
     const hasCarousel = slides.length > 0;
     const hasBottom = config.bottom.length > 0;
     const greeting = findModule(config.middle, 'greeting');
+    // Juletemaet følger datoen, ikke et valg på tavla. Regnes ved hver
+    // rendring; App rendrer minst hvert 15. minutt når hilsenen byttes.
+    const christmas = isChristmasSeason(networkNow());
     const openingHours = findModule(config.middle, 'openingHours');
 
     return (
@@ -154,9 +158,9 @@ function App({ boardId = DEFAULT_BOARD_ID }) {
                 greetingText={greetingTextFrom(greeting, autoGreeting)}
                 openingHoursDays={openingHours ? openingHours.days : null}
                 staffImageSrc={config.staffImage
-                    ? (config.christmas ? CHRISTMAS_STAFF_IMAGES : STAFF_IMAGES)[staffIndex]
+                    ? (christmas ? CHRISTMAS_STAFF_IMAGES : STAFF_IMAGES)[staffIndex]
                     : null}
-                christmas={config.christmas}
+                christmas={christmas}
                 hasCarousel={hasCarousel}
                 hasBottom={hasBottom}
             />
