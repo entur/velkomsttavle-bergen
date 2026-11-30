@@ -163,6 +163,71 @@ service cloud.firestore {
         && resource.data.boardIds.hasOnly(myBoards());
     }
 
+    // Julekalenderens fasit: ett dokument per quizluke, `{tavle}_{YYYY-MM-DD}`.
+    //
+    // Tidslåst lesing er hele poenget. Medlemmer av tavla kan lese når som
+    // helst — admin-skjemaet må kunne vise fasiten de har lagt inn. Alle andre,
+    // også den uinnloggede kiosken, først når luka er stengt. Slik kan skjermen
+    // vise gårsdagens svar uten at dagens fasit kan leses mens luka er åpen.
+    function isValidAdventKey(keyId, d) {
+      return d.keys().hasOnly(['boardId', 'date', 'correct', 'opensAt', 'closesAt'])
+        && d.boardId is string
+        && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && keyId == d.boardId + '_' + d.date
+        && d.correct is int && d.correct >= 0 && d.correct < 4
+        && d.opensAt is timestamp
+        && d.closesAt is timestamp
+        && d.closesAt > d.opensAt;
+    }
+
+    match /adventKeys/{keyId} {
+      allow read: if isMember(resource.data.boardId)
+        || request.time >= resource.data.closesAt;
+
+      allow create, update: if isMember(request.resource.data.boardId)
+        && isValidAdventKey(keyId, request.resource.data);
+
+      allow delete: if isMember(resource.data.boardId);
+    }
+
+    // Svar på julekalenderen: ett dokument per person per luke,
+    // `{tavle}_{YYYY-MM-DD}_{e-post}`.
+    //
+    // «Bare ett svar» følger av ID-en: man kan bare opprette, og et andre svar
+    // på samme luke er en update, som aldri er lov. Vinduet hentes fra fasiten
+    // med get() — som ikke er underlagt fasitens leseregel — så det er reglene,
+    // ikke klienten, som avgjør om luka er åpen. `answeredAt` må være
+    // serverens tid, slik at ingen kan påstå å ha svart før midnatt.
+    function adventKeyFor(d) {
+      return /databases/$(database)/documents/adventKeys/$(d.boardId + '_' + d.date);
+    }
+
+    function isValidAdventAnswer(answerId, d) {
+      return d.keys().hasOnly(['boardId', 'date', 'email', 'name', 'choice', 'answeredAt'])
+        && d.boardId is string
+        && d.date is string
+        && d.email == callerEmail()
+        && answerId == d.boardId + '_' + d.date + '_' + callerEmail()
+        && d.name is string && d.name.size() <= 100
+        && d.choice is int && d.choice >= 0 && d.choice < 4
+        && d.answeredAt == request.time
+        && exists(adventKeyFor(d))
+        && request.time >= get(adventKeyFor(d)).data.opensAt
+        && request.time < get(adventKeyFor(d)).data.closesAt;
+    }
+
+    match /adventAnswers/{answerId} {
+      // Svarene inneholder navn og e-post til ansatte: bare eieren og
+      // medlemmer av tavla (de som trekker vinneren) kan lese dem.
+      allow read: if isEnturUser()
+        && (resource.data.email == callerEmail() || isMember(resource.data.boardId));
+
+      allow create: if isEnturUser()
+        && isValidAdventAnswer(answerId, request.resource.data);
+
+      allow update, delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
