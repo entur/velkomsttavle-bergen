@@ -1,0 +1,58 @@
+name: CI
+
+# Kjører på hver PR mot main, også Dependabot sine. Freyja merger en
+# Dependabot-PR når alle checks som har rapportert er grønne, så disse må
+# faktisk bygge og teste koden. Ingen paths-filter og ingen dependabot-skip:
+# en required check som aldri rapporterer, blokkerer merge for alltid.
+# Ingen concurrency-gruppe: en kansellert required check blokkerer også.
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22      # samme som deploy.yml
+          cache: yarn
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Unit tests
+        run: yarn test
+
+      - name: Set up Java (Firestore-emulatoren krever JVM)
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Test Firestore rules
+        run: yarn test:rules
+
+  build:
+    name: Build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: yarn
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Build
+        run: yarn build
