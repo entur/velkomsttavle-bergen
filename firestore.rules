@@ -54,7 +54,8 @@ service cloud.firestore {
     // begge samtidig. Samme duplisering som top.kind allerede har. Uten denne
     // funksjonen sto lista fire ganger i isValidBoard.
     function isSurface(v) {
-      return v in ['morkebla', 'morkebla-lys', 'lavendel', 'lys-lavendel', 'hvit', 'fersken', 'dyp-rod'];
+      return v in ['morkebla', 'morkebla-lys', 'graabla', 'dyp-rod', 'lavendel',
+        'lys-lavendel', 'hvit', 'fersken', 'mint', 'lys-gul'];
     }
 
     function isValidBoard(d) {

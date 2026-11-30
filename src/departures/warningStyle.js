@@ -18,12 +18,12 @@
  * enhver flate; gul tekst er det bare mot de to mørkeblå. Den trygge er
  * standarden.
  *
- * Den dype røde julefargen er mørk, men gul tekst er bare 3.48 mot den. Den får
- * derfor fyll-varianten, og flatenavnet må med som andre argument.
+ * Dyp rød og gråblå er mørke, men gul tekst er bare 3.48 og 3.65 mot dem. De
+ * får derfor fyll-varianten, og flatenavnet må med som andre argument.
  */
 import { colors } from '@entur/tokens';
 
-const NO_YELLOW_TEXT = ['dyp-rod'];
+const NO_YELLOW_TEXT = ['dyp-rod', 'graabla'];
 
 export function warningStyle(theme, surface) {
     if (theme === 'dark' && !NO_YELLOW_TEXT.includes(surface)) {

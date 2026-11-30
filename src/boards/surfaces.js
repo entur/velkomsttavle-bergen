@@ -4,13 +4,13 @@
  * Uten JSX og uten Firebase-import, slik at fargene kan kontrastmåles med
  * `node --test`. Det er ikke pynt: karusellens inaktive ikon var en gang hvitt
  * på lavendel, kontrast 1.39, altså usynlig. Testen holder den feilen borte for
- * alle sju flatene på én gang.
+ * alle ti flatene på én gang.
  *
  * Navnene er ASCII-slugs uten æøå fordi de lagres som verdier i Firestore og
  * gjentas som literal liste i firestore.rules — regler kan ikke importere.
  * Endrer du listen her, endre den der også.
  *
- * `mode` er nøkkelen til at seks farger ble billig: Weather, Departures og
+ * `mode` er nøkkelen til at mange farger ble billig: Weather, Departures og
  * OfficeMap forgrener seg allerede på lys/mørk, og de forgreningene overlever
  * uendret når hver flate bærer sin egen modus.
  *
@@ -20,15 +20,21 @@
  */
 import { base, colors, semantic } from '@entur/tokens';
 
-/** Rekkefølgen her er rekkefølgen i nedtrekkslistene i admin. */
+/**
+ * Rekkefølgen her er rekkefølgen i fargevelgeren i admin: fem og fem, de
+ * mørke først.
+ */
 export const SURFACES = [
     'morkebla',
     'morkebla-lys',
+    'graabla',
+    'dyp-rod',
     'lavendel',
     'lys-lavendel',
     'hvit',
     'fersken',
-    'dyp-rod',
+    'mint',
+    'lys-gul',
 ];
 
 export const SURFACE_LABELS = {
@@ -38,7 +44,10 @@ export const SURFACE_LABELS = {
     'lys-lavendel': 'Lys lavendel',
     'hvit': 'Hvit',
     'fersken': 'Fersken',
-    'dyp-rod': 'Dyp rød (jul)',
+    'dyp-rod': 'Dyp rød',
+    'graabla': 'Gråblå',
+    'mint': 'Mintgrønn',
+    'lys-gul': 'Lys gul',
 };
 
 /**
@@ -83,6 +92,23 @@ const TABLE = {
     'dyp-rod': {
         mode: 'dark',
         background: semantic.fill.negative.deep,
+    },
+    // Samme farge som strekene i ansatt-illustrasjonene. Hvit tekst 5.58,
+    // korall-accent 1.81. Gul avvikstekst er bare 3.65 mot den, så den står i
+    // NO_YELLOW_TEXT i warningStyle.js.
+    'graabla': {
+        mode: 'dark',
+        background: semantic.fill.secondary.hover.contrast,
+    },
+    // Mørkeblå tekst 8.67, korall-accent 1.70.
+    'mint': {
+        mode: 'light',
+        background: colors.transport.contrast.mobility,
+    },
+    // Mørkeblå tekst 12.12, korall-accent 2.38.
+    'lys-gul': {
+        mode: 'light',
+        background: colors.validation.canaryContrast,
     },
 };
 
