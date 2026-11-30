@@ -90,7 +90,7 @@ export function validateBoardInput(draft) {
 
     if (draft.adventEnabled) {
         const doors = Array.isArray(draft.adventDoors) ? draft.adventDoors : [];
-        const tooLong = doors.findIndex((text) => trimmed(text).length > ADVENT_TEXT_MAX_LENGTH);
+        const tooLong = doors.findIndex((door) => trimmed(door.text).length > ADVENT_TEXT_MAX_LENGTH);
         if (tooLong !== -1) {
             errors.advent = `Luke ${tooLong + 1}: teksten kan være maks ${ADVENT_TEXT_MAX_LENGTH} tegn`;
         }

@@ -53,7 +53,10 @@ export function draftFrom(board) {
         stopPlaceId: departures ? departures.stopPlaceId : '',
         stopPlaceName: departures ? departures.stopPlaceName : '',
         adventEnabled: Boolean(advent),
-        adventDoors: normalizeDoors(advent ? advent.doors : []),
+        // `correct` er fasiten. Den ligger aldri i tavle-dokumentet, så her er
+        // den alltid null; skjemaet fyller den inn fra `adventKeys` etterpå.
+        adventDoors: normalizeDoors(advent ? advent.doors : []).map((door) => ({ ...door, correct: null })),
+        adventYear: advent && advent.year !== null ? String(advent.year) : '',
         carouselSurface: board.carouselSurface,
         bottomSurface: board.bottomSurface,
     };
@@ -97,7 +100,16 @@ export function configFrom(draft) {
         });
     }
     if (draft.adventEnabled) {
-        carousel.push({ type: 'advent', doors: draft.adventDoors.map((text) => text.trim()) });
+        carousel.push({
+            type: 'advent',
+            year: Number(draft.adventYear),
+            // Bare tekst og alternativer: fasiten skrives til `adventKeys`,
+            // aldri hit — tavle-dokumentet er offentlig lesbart.
+            doors: draft.adventDoors.map((door) => ({
+                text: door.text.trim(),
+                options: door.options.map((option) => option.trim()),
+            })),
+        });
     }
 
     const bottom = draft.weatherPlacement === 'stripe' ? [weatherModule] : [];
@@ -142,7 +154,11 @@ export function availableCarouselTypes(draft) {
     ));
 }
 
-export function addCarouselModule(draft, type) {
+/**
+ * `year` brukes bare for kalenderen, og kommer utenfra fordi denne fila ikke
+ * skal kjenne klokka. Et årstall som står fra før, beholdes.
+ */
+export function addCarouselModule(draft, type, { year } = {}) {
     if (type === 'weather') {
         return { ...draft, weatherPlacement: 'karusell' };
     }
@@ -152,7 +168,11 @@ export function addCarouselModule(draft, type) {
         return { ...draft, floorplanEnabled: true, floorplanPlan: FLOORPLAN_PLANS[0] };
     }
     if (type === 'advent') {
-        return { ...draft, adventEnabled: true };
+        return {
+            ...draft,
+            adventEnabled: true,
+            adventYear: draft.adventYear || (year === undefined ? '' : String(year)),
+        };
     }
     return { ...draft, departuresEnabled: true };
 }

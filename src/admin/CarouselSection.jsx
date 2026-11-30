@@ -76,15 +76,15 @@ function CarouselSection({ draft, errors, update, onAdd, onRemove, onStopPlaceCh
                         kalenderen. En tom luke viser bare tallet.
                     </Paragraph>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(18rem, 1fr))', gap: '0.75rem' }}>
-                        {draft.adventDoors.map((text, index) => (
+                        {draft.adventDoors.map((door, index) => (
                             <TextField
                                 // Lukene har fast plass og flytter seg aldri, så
                                 // indeksen er en stabil nøkkel.
                                 key={index}
                                 label={`Luke ${index + 1}`}
-                                value={text}
+                                value={door.text}
                                 maxLength={ADVENT_TEXT_MAX_LENGTH}
-                                onChange={(event) => onDoorChange(index, event.target.value)}
+                                onChange={(event) => onDoorChange(index, { text: event.target.value })}
                             />
                         ))}
                     </div>

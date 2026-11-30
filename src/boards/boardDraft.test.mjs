@@ -32,7 +32,7 @@ function fullBoard() {
             { type: 'weather', name: 'Bergen', lat: 60.39299, lng: 5.32415 },
             { type: 'floorplan', plan: 'bergen-3' },
             { type: 'departures', stopPlaceId: 'NSR:StopPlace:548', stopPlaceName: 'Bergen busstasjon' },
-            { type: 'advent', doors: ['Gløgg på kjøkkenet', '', 'Quiz'] },
+            { type: 'advent', year: 2026, doors: ['Gløgg på kjøkkenet', '', { text: 'Quiz', options: ['a', 'b'] }] },
         ],
     });
 }
@@ -56,13 +56,17 @@ describe('draftFrom', () => {
         assert.equal(draft.stopPlaceId, 'NSR:StopPlace:548');
         assert.equal(draft.adventEnabled, true);
         assert.equal(draft.adventDoors.length, 24);
-        assert.equal(draft.adventDoors[0], 'Gløgg på kjøkkenet');
+        assert.deepEqual(draft.adventDoors[0], { text: 'Gløgg på kjøkkenet', options: [], correct: null });
+        assert.deepEqual(draft.adventDoors[2], { text: 'Quiz', options: ['a', 'b'], correct: null });
+        assert.equal(draft.adventYear, '2026');
     });
 
     it('gir 24 tomme luker når tavla ikke har kalender', () => {
         const draft = draftFrom(normalizeBoardConfig('x', { name: 'X', placeName: 'X' }));
         assert.equal(draft.adventEnabled, false);
-        assert.deepEqual(draft.adventDoors, Array(24).fill(''));
+        assert.equal(draft.adventDoors.length, 24);
+        assert.deepEqual(draft.adventDoors[0], { text: '', options: [], correct: null });
+        assert.equal(draft.adventYear, '');
     });
 
     // Koordinatene er strenger i skjemaet: et halvskrevet «60.» er ikke et
@@ -198,13 +202,28 @@ describe('availableCarouselTypes', () => {
 
 describe('addCarouselModule og removeCarouselModule', () => {
     it('legger til og fjerner julekalenderen, og beholder tekstene', () => {
-        const withTexts = { ...tomDraft(), adventDoors: ['a', ...Array(23).fill('')] };
-        const added = addCarouselModule(withTexts, 'advent');
+        const door = (text) => ({ text, options: [], correct: null });
+        const withTexts = { ...tomDraft(), adventDoors: [door('a'), ...Array(23).fill(door(''))] };
+        const added = addCarouselModule(withTexts, 'advent', { year: 2026 });
         assert.equal(added.adventEnabled, true);
         assert.deepEqual(carouselCards(added), ['advent']);
         const removed = removeCarouselModule(added, 'advent');
         assert.equal(removed.adventEnabled, false);
-        assert.equal(removed.adventDoors[0], 'a');
+        assert.equal(removed.adventDoors[0].text, 'a');
+    });
+
+    it('setter årstallet når kalenderen legges til, men overskriver ikke et som finnes', () => {
+        assert.equal(addCarouselModule(tomDraft(), 'advent', { year: 2026 }).adventYear, '2026');
+        assert.equal(addCarouselModule({ ...tomDraft(), adventYear: '2025' }, 'advent', { year: 2026 }).adventYear, '2025');
+    });
+
+    it('skriver aldri fasiten til tavla, men skriver årstallet', () => {
+        const draft = draftFrom(fullBoard());
+        const withCorrect = { ...draft, adventDoors: draft.adventDoors.map((d) => ({ ...d, correct: 1 })) };
+        const advent = configFrom(withCorrect).carousel.find((m) => m.type === 'advent');
+        assert.equal('correct' in advent.doors[2], false);
+        assert.deepEqual(advent.doors[2], { text: 'Quiz', options: ['a', 'b'] });
+        assert.equal(advent.year, 2026);
     });
 
     it('legger til og fjerner været', () => {

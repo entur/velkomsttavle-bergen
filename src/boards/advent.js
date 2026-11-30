@@ -10,6 +10,9 @@
 
 export const ADVENT_DOOR_COUNT = 24;
 export const ADVENT_TEXT_MAX_LENGTH = 140;
+export const ADVENT_OPTION_MAX_LENGTH = 40;
+export const ADVENT_MIN_OPTIONS = 2;
+export const ADVENT_MAX_OPTIONS = 4;
 
 /**
  * Rekkefølgen lukene står i på skjermen, lest rad for rad. Den store luka tas
@@ -94,30 +97,38 @@ export function adventState(date) {
 }
 
 /**
- * Lukene som en liste med nøyaktig 24 tekster, der indeks 0 er luke 1.
+ * Lukene som en liste med nøyaktig 24 `{ text, options }`, der indeks 0 er luke 1.
  *
  * Firestore-reglene kan ikke iterere over en liste, så dette er vernet mot et
  * dokument skrevet for hånd: for kort fylles ut, for langt kappes, og alt som
  * ikke er tekst blir tomt.
+ *
+ * Fase 0 lagret lukene som strenger; de blir tekstluker uten alternativer.
+ * En luke med færre enn to brukbare alternativer er heller ikke en quiz — et
+ * spørsmål med ett svar er ikke et spørsmål — så da faller alternativene bort.
  */
 export function normalizeDoors(value) {
     const list = Array.isArray(value) ? value : [];
     const doors = [];
     for (let index = 0; index < ADVENT_DOOR_COUNT; index += 1) {
-        const text = doorText(list[index]);
-        doors.push(text.trim().slice(0, ADVENT_TEXT_MAX_LENGTH));
+        doors.push(normalizeDoor(list[index]));
     }
     return doors;
 }
 
+function normalizeDoor(door) {
+    const text = doorText(door).trim().slice(0, ADVENT_TEXT_MAX_LENGTH);
+    const options = (door && Array.isArray(door.options) ? door.options : [])
+        .filter((option) => typeof option === 'string')
+        .map((option) => option.trim().slice(0, ADVENT_OPTION_MAX_LENGTH))
+        .filter((option) => option !== '')
+        .slice(0, ADVENT_MAX_OPTIONS);
+    return { text, options: options.length >= ADVENT_MIN_OPTIONS ? options : [] };
+}
+
 /**
- * Teksten i én luke, enten den er lagret som streng eller som `{ text, ... }`.
- *
- * Objektformen er quizens (se docs/superpowers/specs/2026-11-30-julekalender-
- * quiz-design.md), som ikke er bygd ennå. Den leses allerede her fordi
- * skjermen i resepsjonen aldri laster seg på nytt av seg selv: en tavle som
- * kjører denne versjonen, må vise teksten — ikke en tom kalender — den dagen
- * noen lagrer luker i den nye formen.
+ * Teksten i én luke, enten den er lagret som streng (fase 0) eller som
+ * `{ text, options }`.
  */
 function doorText(door) {
     if (typeof door === 'string') {
@@ -127,4 +138,89 @@ function doorText(door) {
         return door.text;
     }
     return '';
+}
+
+/** En luke med svaralternativer er en quizluke; uten er den en tekstluke. */
+export function isQuizDoor(door) {
+    return Boolean(door) && Array.isArray(door.options) && door.options.length >= ADVENT_MIN_OPTIONS;
+}
+
+/** Heltall 2000–2100, ellers `null` (og da gjelder inneværende år). */
+export function normalizeAdventYear(value) {
+    return Number.isInteger(value) && value >= 2000 && value <= 2100 ? value : null;
+}
+
+const OSLO = 'Europe/Oslo';
+
+/**
+ * Én formatter, laget første gang den trengs. `hourCycle: 'h23'` fordi
+ * `hour12: false` gir «24» ved midnatt i enkelte motorer.
+ */
+let osloFormatter = null;
+
+function osloParts(date) {
+    if (!osloFormatter) {
+        osloFormatter = new Intl.DateTimeFormat('en-US', {
+            timeZone: OSLO,
+            hourCycle: 'h23',
+            year: 'numeric',
+            month: 'numeric',
+            day: 'numeric',
+            hour: 'numeric',
+            minute: 'numeric',
+        });
+    }
+    const parts = {};
+    for (const part of osloFormatter.formatToParts(date)) {
+        if (part.type !== 'literal') {
+            parts[part.type] = Number(part.value);
+        }
+    }
+    return parts;
+}
+
+/**
+ * Datoen i Norge, uansett hvilken tidssone enheten står i. Svarsiden kjører på
+ * telefoner, og en telefon på reise skal ikke svare på feil luke.
+ */
+export function osloDateParts(date) {
+    const { year, month, day } = osloParts(date);
+    return { year, month, day };
+}
+
+/** Hvor mange millisekunder Norge ligger foran UTC i et gitt øyeblikk. */
+function osloOffsetMs(utcMs) {
+    const p = osloParts(new Date(utcMs));
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - Math.floor(utcMs / 60000) * 60000;
+}
+
+/**
+ * Midnatt norsk tid for en dato. Avviket måles to ganger fordi det kan være
+ * et annet på selve midnatt enn i gjetningen, rundt sommertidsskiftet.
+ * Desember har ikke sommertid, men funksjonen skal ikke vite det.
+ */
+function osloMidnight(year, monthIndex, day) {
+    const guess = Date.UTC(year, monthIndex, day);
+    const first = guess - osloOffsetMs(guess);
+    return new Date(guess - osloOffsetMs(first));
+}
+
+function pad(number) {
+    return number < 10 ? `0${number}` : String(number);
+}
+
+/** `YYYY-MM-DD` for en luke i desember. Brukes i dokument-ID-ene. */
+export function adventDate(year, door) {
+    return `${year}-12-${pad(door)}`;
+}
+
+/**
+ * Når en luke kan besvares: fra midnatt til midnatt norsk tid. Reglene
+ * håndhever vinduet; her regnes det ut når admin lagrer fasiten.
+ */
+export function adventWindow(year, door) {
+    return {
+        opensAt: osloMidnight(year, 11, door),
+        closesAt: osloMidnight(year, 11, door + 1),
+    };
 }

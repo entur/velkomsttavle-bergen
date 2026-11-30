@@ -4,11 +4,17 @@ import { describe, it } from 'node:test';
 import {
     ADVENT_DOOR_COUNT,
     ADVENT_DOOR_LAYOUT,
+    ADVENT_OPTION_MAX_LENGTH,
     ADVENT_TEXT_MAX_LENGTH,
+    adventDate,
     adventGrid,
     adventState,
+    adventWindow,
     featuredDoor,
+    isQuizDoor,
+    normalizeAdventYear,
     normalizeDoors,
+    osloDateParts,
 } from './advent.js';
 
 /** Lokal tid, som skjermen: måned er 1-basert her for lesbarhetens skyld. */
@@ -51,7 +57,7 @@ describe('ADVENT_DOOR_LAYOUT', () => {
 });
 
 describe('normalizeDoors', () => {
-    it('gir alltid 24 tekster', () => {
+    it('gir alltid 24 luker', () => {
         assert.equal(normalizeDoors(undefined).length, 24);
         assert.equal(normalizeDoors(['a']).length, 24);
         assert.equal(normalizeDoors(Array(30).fill('x')).length, 24);
@@ -59,16 +65,35 @@ describe('normalizeDoors', () => {
 
     it('leser teksten ut av quizens objektform, så en gammel skjerm ikke blir tom', () => {
         const doors = normalizeDoors([{ text: ' Hvilket år åpnet Bybanen? ', options: ['2006', '2010'] }, { options: [] }]);
-        assert.equal(doors[0], 'Hvilket år åpnet Bybanen?');
-        assert.equal(doors[1], '');
+        assert.equal(doors[0].text, 'Hvilket år åpnet Bybanen?');
+        assert.equal(doors[1].text, '');
+    });
+
+    it('gjør gamle strenger om til tekstluker', () => {
+        assert.deepEqual(normalizeDoors(['Gløgg'])[0], { text: 'Gløgg', options: [] });
+    });
+
+    it('beholder 2–4 alternativer, trimmet og kappet', () => {
+        const [door] = normalizeDoors([{ text: 'Q', options: [' 2006 ', '2010', '', 'x'.repeat(50), 'e', 'f'] }]);
+        assert.deepEqual(door.options, ['2006', '2010', 'x'.repeat(ADVENT_OPTION_MAX_LENGTH), 'e']);
+    });
+
+    it('gjør en luke med bare ett alternativ til tekstluke', () => {
+        const [door] = normalizeDoors([{ text: 'Q', options: ['a', ''] }]);
+        assert.deepEqual(door.options, []);
+        assert.equal(isQuizDoor(door), false);
+    });
+
+    it('kjenner igjen en quizluke', () => {
+        assert.equal(isQuizDoor({ text: 'Q', options: ['a', 'b'] }), true);
     });
 
     it('trimmer, kapper og tømmer det som ikke er tekst', () => {
         const doors = normalizeDoors(['  hei  ', 42, 'x'.repeat(ADVENT_TEXT_MAX_LENGTH + 10)]);
-        assert.equal(doors[0], 'hei');
-        assert.equal(doors[1], '');
-        assert.equal(doors[2].length, ADVENT_TEXT_MAX_LENGTH);
-        assert.equal(doors[3], '');
+        assert.equal(doors[0].text, 'hei');
+        assert.equal(doors[1].text, '');
+        assert.equal(doors[2].text.length, ADVENT_TEXT_MAX_LENGTH);
+        assert.equal(doors[3].text, '');
     });
 });
 
@@ -108,5 +133,36 @@ describe('adventGrid', () => {
 
     it('gir aldri negative ruter når plassen er null', () => {
         assert.equal(adventGrid(0, 0).cell, 0);
+    });
+});
+
+describe('dato og vindu per luke', () => {
+    it('regner vinduet fra midnatt til midnatt norsk tid', () => {
+        const { opensAt, closesAt } = adventWindow(2026, 14);
+        assert.equal(opensAt.toISOString(), '2026-12-13T23:00:00.000Z');
+        assert.equal(closesAt.toISOString(), '2026-12-14T23:00:00.000Z');
+    });
+
+    it('lar luke 24 stenge ved midnatt til 1. juledag', () => {
+        assert.equal(adventWindow(2026, 24).closesAt.toISOString(), '2026-12-24T23:00:00.000Z');
+    });
+
+    it('lager datoen med to sifre', () => {
+        assert.equal(adventDate(2026, 3), '2026-12-03');
+    });
+
+    it('leser datoen i norsk tid, ikke UTC', () => {
+        assert.deepEqual(osloDateParts(new Date('2026-12-13T23:30:00Z')), { year: 2026, month: 12, day: 14 });
+    });
+
+    it('leser datoen riktig om sommeren også', () => {
+        assert.deepEqual(osloDateParts(new Date('2026-06-30T22:30:00Z')), { year: 2026, month: 7, day: 1 });
+    });
+
+    it('godtar bare rimelige årstall', () => {
+        assert.equal(normalizeAdventYear(2026), 2026);
+        assert.equal(normalizeAdventYear('2026'), null);
+        assert.equal(normalizeAdventYear(1899), null);
+        assert.equal(normalizeAdventYear(2026.5), null);
     });
 });

@@ -17,6 +17,7 @@ import {
 } from '../boards/boardDraft';
 import { hasErrors, validateBoardInput } from '../boards/boardValidation';
 import { saveBoardConfig } from '../boards/boardsRepository';
+import { networkNow } from '../time/networkClock';
 
 /**
  * Oppsettet for én tavle, som fire seksjoner som speiler de fire feltene på
@@ -98,16 +99,16 @@ function BoardConfigForm({ board, userEmail }) {
                 draft={draft}
                 errors={errors}
                 update={update}
-                onAdd={(type) => apply((current) => addCarouselModule(current, type))}
+                onAdd={(type) => apply((current) => addCarouselModule(current, type, { year: networkNow().getFullYear() }))}
                 onRemove={(type) => apply((current) => removeCarouselModule(current, type))}
                 onStopPlaceChange={(valgt) => apply((current) => ({
                     ...current,
                     stopPlaceId: valgt.id,
                     stopPlaceName: valgt.name,
                 }))}
-                onDoorChange={(index, text) => apply((current) => ({
+                onDoorChange={(index, changes) => apply((current) => ({
                     ...current,
-                    adventDoors: current.adventDoors.map((door, i) => (i === index ? text : door)),
+                    adventDoors: current.adventDoors.map((door, i) => (i === index ? { ...door, ...changes } : door)),
                 }))}
             />
 

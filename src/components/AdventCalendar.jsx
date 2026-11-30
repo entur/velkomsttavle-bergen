@@ -93,7 +93,7 @@ function AdventCalendar({ doors, palette }) {
                         <FeaturedDoor
                             number={featured}
                             state={state}
-                            text={doors[featured - 1]}
+                            text={doors[featured - 1].text}
                             grid={grid}
                             palette={palette}
                         />
