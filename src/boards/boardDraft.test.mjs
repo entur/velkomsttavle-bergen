@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 import {
     addCarouselModule,
     adventKeysFrom,
+    canEditOption,
     availableCarouselTypes,
     bottomModule,
     carouselCards,
@@ -57,8 +58,8 @@ describe('draftFrom', () => {
         assert.equal(draft.stopPlaceId, 'NSR:StopPlace:548');
         assert.equal(draft.adventEnabled, true);
         assert.equal(draft.adventDoors.length, 24);
-        assert.deepEqual(draft.adventDoors[0], { text: 'Gløgg på kjøkkenet', options: [], correct: null });
-        assert.deepEqual(draft.adventDoors[2], { text: 'Quiz', options: ['a', 'b'], correct: null });
+        assert.deepEqual(draft.adventDoors[0], { text: 'Gløgg på kjøkkenet', options: [], correct: null, savedOptionCount: 0 });
+        assert.deepEqual(draft.adventDoors[2], { text: 'Quiz', options: ['a', 'b'], correct: null, savedOptionCount: 2 });
         assert.equal(draft.adventYear, '2026');
     });
 
@@ -66,7 +67,7 @@ describe('draftFrom', () => {
         const draft = draftFrom(normalizeBoardConfig('x', { name: 'X', placeName: 'X' }));
         assert.equal(draft.adventEnabled, false);
         assert.equal(draft.adventDoors.length, 24);
-        assert.deepEqual(draft.adventDoors[0], { text: '', options: [], correct: null });
+        assert.deepEqual(draft.adventDoors[0], { text: '', options: [], correct: null, savedOptionCount: 0 });
         assert.equal(draft.adventYear, '');
     });
 
@@ -297,7 +298,7 @@ describe('adventKeysFrom', () => {
     it('lager én fasit per quizluke, med vindu, og sletter resten', () => {
         const doors = Array.from({ length: 24 }, () => ({ text: '', options: [], correct: null }));
         doors[13] = { text: 'Q', options: ['a', 'b'], correct: 1 };
-        const { keys, removedDates } = adventKeysFrom({ adventYear: '2026', adventDoors: doors });
+        const { keys, removedDates } = adventKeysFrom({ adventYear: '2026', adventDoors: doors }, { now: new Date('2026-11-30T12:00:00Z') });
         assert.equal(keys.length, 1);
         assert.equal(keys[0].date, '2026-12-14');
         assert.equal(keys[0].correct, 1);
@@ -306,5 +307,42 @@ describe('adventKeysFrom', () => {
         assert.equal(removedDates.length, 23);
         assert.ok(!removedDates.includes('2026-12-14'));
         assert.ok(removedDates.includes('2026-12-01'));
+    });
+});
+
+describe('rettelser fra gjennomgangen', () => {
+    const empty = () => Array.from({ length: 24 }, () => ({ text: '', options: [], correct: null, savedOptionCount: 0 }));
+
+    it('sletter aldri fasiten til en luke som har åpnet', () => {
+        // Kalenderen fjernet og lagt til igjen midt i desember: alle luker er tomme.
+        const { removedDates } = adventKeysFrom({ adventYear: '2026', adventDoors: empty() }, { now: new Date('2026-12-14T10:00:00Z') });
+        assert.ok(!removedDates.includes('2026-12-01'));
+        assert.ok(!removedDates.includes('2026-12-14'));
+        assert.ok(removedDates.includes('2026-12-15'));
+        assert.equal(removedDates.length, 10);
+    });
+
+    it('husker hvor mange alternativer luka hadde da den ble lastet', () => {
+        const draft = draftFrom(fullBoard());
+        assert.equal(draft.adventDoors[2].savedOptionCount, 2);
+        assert.equal(draft.adventDoors[0].savedOptionCount, 0);
+    });
+
+    it('låser bare alternativene som fantes da luka åpnet', () => {
+        const door = { options: ['a', 'b', ''], savedOptionCount: 2 };
+        assert.equal(canEditOption(door, 1, true), false);
+        assert.equal(canEditOption(door, 2, true), true);
+        assert.equal(canEditOption(door, 1, false), true);
+    });
+
+    it('fyller inn året for en kalender som ikke har lagret noe', () => {
+        const board = normalizeBoardConfig('x', { carousel: [{ type: 'advent', doors: [] }] });
+        assert.equal(draftFrom(board, { year: 2026 }).adventYear, '2026');
+        assert.equal(draftFrom(fullBoard(), { year: 2030 }).adventYear, '2026');
+    });
+
+    it('skriver ikke hjelpefeltet til tavla', () => {
+        const advent = configFrom(draftFrom(fullBoard())).carousel.find((m) => m.type === 'advent');
+        assert.equal('savedOptionCount' in advent.doors[2], false);
     });
 });

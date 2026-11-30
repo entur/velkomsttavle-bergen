@@ -33,7 +33,7 @@ import { networkNow } from '../time/networkClock';
  * boardDraft.js — utenfor .jsx, slik at de kan testes.
  */
 function BoardConfigForm({ board, userEmail }) {
-    const [draft, setDraft] = useState(() => draftFrom(board));
+    const [draft, setDraft] = useState(() => draftFrom(board, { year: networkNow().getFullYear() }));
     const [errors, setErrors] = useState({});
     const [saveError, setSaveError] = useState(null);
     const [saved, setSaved] = useState(false);
@@ -95,7 +95,7 @@ function BoardConfigForm({ board, userEmail }) {
         setSaving(true);
         try {
             if (draft.adventEnabled) {
-                await saveBoardConfigWithAdventKeys(configFrom(draft), userEmail, adventKeysFrom(draft));
+                await saveBoardConfigWithAdventKeys(configFrom(draft), userEmail, adventKeysFrom(draft, { now: networkNow() }));
             } else {
                 await saveBoardConfig(configFrom(draft), userEmail);
             }

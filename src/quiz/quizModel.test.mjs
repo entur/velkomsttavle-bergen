@@ -5,6 +5,7 @@ import { normalizeBoardConfig } from '../boards/boardConfig.js';
 import {
     adventAnswerId,
     adventKeyId,
+    createExpiringCache,
     drawWinner,
     participantName,
     quizStatus,
@@ -126,5 +127,24 @@ describe('quizStatus', () => {
 
     it('bruker inneværende år når kalenderen ikke har lagret noe år', () => {
         assert.equal(quizStatus(boardWith(quizDoors, undefined), dec14).kind, 'open');
+    });
+});
+
+describe('createExpiringCache', () => {
+    it('gir verdien tilbake til den går ut', () => {
+        let now = 1000;
+        const cache = createExpiringCache(60, () => now);
+        cache.set('a', { correct: 1 });
+        assert.deepEqual(cache.get('a'), { hit: true, value: { correct: 1 } });
+        now = 1059;
+        assert.equal(cache.get('a').hit, true);
+        now = 1060;
+        assert.equal(cache.get('a').hit, false);
+    });
+
+    it('kan lagre null som et treff', () => {
+        const cache = createExpiringCache(60, () => 0);
+        cache.set('a', null);
+        assert.deepEqual(cache.get('a'), { hit: true, value: null });
     });
 });

@@ -10,6 +10,7 @@ import {
     isDoorLocked,
     normalizeAdventYear,
 } from '../boards/advent';
+import { canEditOption } from '../boards/boardDraft';
 import { networkNow } from '../time/networkClock';
 
 /**
@@ -21,9 +22,11 @@ import { networkNow } from '../time/networkClock';
  * En luke uten alternativer er en tekstluke. Med alternativer er den en quiz,
  * og da må riktig svar velges. Fasiten lagres i `adventKeys`, ikke i tavla.
  *
- * Når luka har åpnet, er alternativene låst: svarene lagrer bare en indeks,
- * så en endret rekkefølge ville endret hva tidligere svar betyr. Riktig svar
- * kan fortsatt rettes, og poengene regnes da om.
+ * Når luka har åpnet, er alternativene som var lagret låst: svarene lagrer
+ * bare en indeks, så en endret rekkefølge ville endret hva tidligere svar
+ * betyr. Nye alternativer bakerst går fint, og en tekstluke kan fortsatt gjøres
+ * til quiz — også samme dag som quizen deployes. Riktig svar kan alltid
+ * rettes, og poengene regnes da om.
  */
 function AdventDoorsField({ draft, errors, update, onDoorChange }) {
     const year = normalizeAdventYear(Number(draft.adventYear));
@@ -118,11 +121,11 @@ function Door({ number, door, locked, onChange }) {
                                         label={`Alternativ ${String.fromCharCode(65 + index)}`}
                                         value={option}
                                         maxLength={ADVENT_OPTION_MAX_LENGTH}
-                                        disabled={locked}
+                                        disabled={!canEditOption(door, index, locked)}
                                         onChange={(event) => setOption(index, event.target.value)}
                                     />
                                 </div>
-                                {!locked && (
+                                {canEditOption(door, index, locked) && (
                                     <TertiaryButton type="button" onClick={() => removeOption(index)}>Fjern</TertiaryButton>
                                 )}
                             </div>
@@ -130,13 +133,13 @@ function Door({ number, door, locked, onChange }) {
                     </RadioGroup>
                 )}
 
-                {locked && quiz && (
+                {locked && door.savedOptionCount > 0 && (
                     <Paragraph style={{ margin: 0 }}>
-                        Luka har åpnet — alternativene er låst. Riktig svar kan rettes.
+                        Luka har åpnet — de lagrede alternativene er låst. Riktig svar kan rettes.
                     </Paragraph>
                 )}
 
-                {!locked && door.options.length < ADVENT_MAX_OPTIONS && (
+                {door.options.length < ADVENT_MAX_OPTIONS && (
                     <div>
                         <SecondaryButton
                             type="button"

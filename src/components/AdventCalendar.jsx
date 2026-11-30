@@ -135,24 +135,29 @@ function useYesterdayAnswer(boardId, year, doors, now) {
     const quizDoor = door !== null && isQuizDoor(doors[door - 1]) ? doors[door - 1] : null;
     const date = quizDoor ? adventDate(year, door) : null;
     const [key, setKey] = useState(null);
+    // Prøv igjen hver time: en lesing som feilet rett over midnatt skal ikke
+    // gi en dag uten svar, og en rettet fasit skal slå gjennom. Selve lesingen
+    // er cachet i en time, så dette koster én lesing i timen.
+    const hour = Math.floor(now.getTime() / (60 * 60 * 1000));
 
     useEffect(() => {
-        setKey(null);
         if (!date || !boardId) {
             return undefined;
         }
         let current = true;
         fetchRevealedKey(boardId, date)
             .then((found) => {
-                if (current) setKey(found);
+                // Datoen lagres med, så en fasit fra forrige dag aldri vises
+                // under en ny dags luke mens den nye hentes.
+                if (current) setKey(found ? { ...found, date } : null);
             })
             .catch((error) => console.warn('Kunne ikke hente gårsdagens fasit', error));
         return () => {
             current = false;
         };
-    }, [boardId, date]);
+    }, [boardId, date, hour]);
 
-    if (!quizDoor || !key || key.correct >= quizDoor.options.length) {
+    if (!quizDoor || !key || key.date !== date || key.correct >= quizDoor.options.length) {
         return null;
     }
     return `${letter(key.correct)}) ${quizDoor.options[key.correct]}`;

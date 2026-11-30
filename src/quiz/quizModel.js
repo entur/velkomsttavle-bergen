@@ -101,6 +101,28 @@ export function secureRandomInt(n) {
 }
 
 /**
+ * En enkel cache der hver verdi går ut etter `ttlMs`. `get` gir `{ hit, value }`,
+ * slik at `null` («finnes ikke») kan caches som et treff.
+ *
+ * Klokka kommer utenfra slik at utløpet kan testes uten å vente.
+ */
+export function createExpiringCache(ttlMs, clock) {
+    const entries = new Map();
+    return {
+        get(id) {
+            const entry = entries.get(id);
+            if (!entry || clock() - entry.at >= ttlMs) {
+                return { hit: false, value: undefined };
+            }
+            return { hit: true, value: entry.value };
+        },
+        set(id, value) {
+            entries.set(id, { value, at: clock() });
+        },
+    };
+}
+
+/**
  * Hva svarsiden skal vise akkurat nå.
  *
  * Datoen leses i norsk tid: svarsiden kjører på telefoner, og en telefon som

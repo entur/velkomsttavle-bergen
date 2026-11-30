@@ -8,6 +8,7 @@ import { signInMessage } from '../admin/signInMessage';
 import { fetchBoard } from '../boards/boardsRepository';
 import { networkNow, startClockSync } from '../time/networkClock';
 import QuizBody from './QuizBody';
+import { quizStatus } from './quizModel';
 
 /**
  * Svarsiden til julekalender-quizen, `/q/<tavle>`. QR-koden på skjermen peker hit.
@@ -73,7 +74,11 @@ function QuizPage({ boardId }) {
             </>
         );
     } else {
-        content = <QuizBody board={board.config} user={user} now={now} />;
+        // Nøkkelen er dagens luke: ved midnatt monteres skjemaet på nytt, så et
+        // valg eller en feilmelding fra gårsdagens luke ikke blir stående
+        // under dagens spørsmål.
+        const status = quizStatus(board.config, now);
+        content = <QuizBody key={status.date ?? status.kind} board={board.config} user={user} now={now} />;
     }
 
     return (

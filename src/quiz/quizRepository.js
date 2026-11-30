@@ -6,7 +6,7 @@
 import { collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where } from 'firebase/firestore';
 
 import { db } from '../alerts/firebase.js';
-import { adventAnswerId, adventKeyId, participantName } from './quizModel.js';
+import { adventAnswerId, adventKeyId, createExpiringCache, participantName } from './quizModel.js';
 
 const KEYS = 'adventKeys';
 
@@ -30,11 +30,12 @@ export async function fetchAdventKeys(boardId) {
 }
 
 /**
- * Fasiter som allerede er hentet, per ID. Bare treff og «finnes ikke» caches:
- * en stengt luke endrer seg sjelden, og karusellen remonterer kalenderen hvert
- * bytte. En feil caches ikke — den prøves igjen neste gang.
+ * Fasiter som allerede er hentet, per ID, i en time. Karusellen remonterer
+ * kalenderen hvert bytte, så uten cache ville skjermen lest fasiten hvert
+ * minutt. Etter en time leses den på nytt, slik at en fasit admin har rettet
+ * slår gjennom på skjermen samme dag. En feil caches ikke.
  */
-const revealedKeys = new Map();
+const revealedKeys = createExpiringCache(60 * 60 * 1000, () => Date.now());
 
 /**
  * Fasiten for en stengt luke, eller `null`.
@@ -45,8 +46,9 @@ const revealedKeys = new Map();
  */
 export async function fetchRevealedKey(boardId, date) {
     const id = adventKeyId(boardId, date);
-    if (revealedKeys.has(id)) {
-        return revealedKeys.get(id);
+    const cached = revealedKeys.get(id);
+    if (cached.hit) {
+        return cached.value;
     }
     try {
         const snapshot = await getDoc(doc(db, KEYS, id));
