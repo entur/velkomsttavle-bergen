@@ -104,14 +104,44 @@ Modulene i detalj:
      [Synk av plantegning](#synk-av-plantegning)). Det finnes bare én
      plantegning, `bergen-3`, så `plan`-parameteren har én lovlig verdi i dag.
    - **Julekalender** – 24 kvadratiske, hvite luker med røde tall i stokket
-     rekkefølge. Dagens luke står stort (3 × 3 ruter) med teksten inne i seg.
-     Rutenettet er 8 × 4, eller 6 × 6 med fire snøfnugg som pynt når plassen
-     er nesten kvadratisk. Tidligere luker står åpne med stiplet ramme. Den
-     dype røde flatefargen «Dyp rød» er laget for kalenderen. Før
-     1. desember er alle lukket; fra 25. desember og ut januar er alle åpne.
-     Datoen kommer fra nettverksklokka, ikke skjermens. Tekstene (maks 140
-     tegn per luke) skrives i admin, og en tom luke viser bare tallet.
-     Datologikken ligger i `src/boards/advent.js`.
+     rekkefølge. Dagens luke står stort (4 × 4 ruter) med innholdet inne i
+     seg; rutenettet er 10 × 4, 8 × 5 eller 6 × 7, alt etter hva som gir størst
+     luke, og rutene som blir til overs får et snøfnugg. Tidligere luker står
+     åpne med stiplet ramme. Før 1. desember er alle lukket; fra 25. desember og
+     ut januar er alle åpne. Datoen kommer fra nettverksklokka, ikke skjermens.
+     Den dype røde flatefargen «Dyp rød» er laget for kalenderen.
+
+     En luke er enten en **tekstluke** (bare tekst, maks 140 tegn) eller et
+     **quizspørsmål** med 2–4 svaralternativer (maks 40 tegn hver) og ett
+     riktig svar. Dagens quizluke viser alternativene og en QR-kode til
+     svarsiden `/q/<tavle-id>`, og under står gårsdagens riktige svar. Alt
+     legges inn i admin; når en luke har åpnet, er alternativene låst, men
+     riktig svar kan rettes.
+
+     Ansatte logger inn med Entur-kontoen på mobilen og kan svare én gang på
+     dagens luke, fra midnatt til midnatt norsk tid. Hvert riktige svar på en
+     stengt luke gir ett poeng. Under tavlas admin-side står en poengliste og
+     knappen «Trekk vinner», som trekker med ett lodd per poeng
+     (`crypto.getRandomValues`). Trekningen lagres ikke.
+
+     Spørsmålene ligger i tavle-dokumentet, som er offentlig lesbart. Fasiten
+     og svarene ligger i hver sin samling:
+
+     | Samling | Dokument-ID | Hvem kan lese |
+     |---|---|---|
+     | `adventKeys` | `{tavle}_{YYYY-MM-DD}` | medlemmer av tavla alltid; alle (også kiosken) først når luka er stengt |
+     | `adventAnswers` | `{tavle}_{YYYY-MM-DD}_{e-post}` | eieren av svaret og medlemmer av tavla |
+
+     Reglene håndhever svarvinduet (hentet fra fasiten med `get()`), at man
+     bare svarer i eget navn, og at et svar aldri kan endres — et andre svar på
+     samme luke ville vært en `update`, som ikke er lov.
+
+     **Personvern:** svarene inneholder navn og e-post til ansatte. De er bare
+     lesbare for eieren og for admin av tavla, og slettes ikke automatisk —
+     slett samlingen `adventAnswers` i Firestore-konsollet etter trekningen.
+
+     Datologikken ligger i `src/boards/advent.js`, poeng og trekning i
+     `src/quiz/quizModel.js`, og Firestore-kallene i `src/quiz/quizRepository.js`.
 4. **Bunnstripe** (`bottom: weather`) – en lav stripe nederst med en kompakt
    værvisning (`WeatherStripe.jsx`). «Nå»-blokka står fast til venstre med
    symbol, temperatur, vind og nedbør; til høyre veksler feltet hvert 15.
@@ -135,6 +165,7 @@ Modulene i detalj:
 | `/` | default-tavla (`bergen-3`), og adressefeltet rettes til `/t/bergen-3` |
 | `/admin` | tavleoversikt og meldinger |
 | `/admin/t/<tavle-id>` | oppsettet for én tavle |
+| `/q/<tavle-id>` | svarsiden til julekalender-quizen (QR-koden på skjermen peker hit) |
 
 Rot-ruten finnes fordi skjermen i resepsjonen ble satt opp mot `/` før tavlene
 fikk hver sin id. Den bruker `history.replaceState`, ikke en redirect — tavla
