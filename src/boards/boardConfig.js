@@ -10,7 +10,7 @@
  * `bottom`; et dokument skrevet for hånd i konsollet kan altså inneholde tull.
  * Alt som ikke går an å rendre blir derfor kastet her, ikke i komponentene.
  */
-import { normalizeDoors } from './advent.js';
+import { normalizeAdventYear, normalizeDoors } from './advent.js';
 import { normalizeDays } from './openingHours.js';
 import {
     DEFAULT_BOTTOM_SURFACE,
@@ -220,7 +220,11 @@ const MODULE_NORMALIZERS = {
     ),
     // Tomme luker er lovlige: kalenderen kan stå med bare tall og pynt, og
     // tekstene kan fylles inn underveis i desember.
-    advent: (module) => ({ type: 'advent', doors: normalizeDoors(module.doors) }),
+    advent: (module) => ({
+        type: 'advent',
+        year: normalizeAdventYear(module.year),
+        doors: normalizeDoors(module.doors),
+    }),
 };
 
 /**

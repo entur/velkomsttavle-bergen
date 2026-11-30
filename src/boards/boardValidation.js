@@ -15,7 +15,12 @@ import {
     isValidStopPlaceId,
 } from './boardConfig.js';
 import { SURFACES } from './surfaces.js';
-import { ADVENT_TEXT_MAX_LENGTH } from './advent.js';
+import {
+    ADVENT_MIN_OPTIONS,
+    ADVENT_OPTION_MAX_LENGTH,
+    ADVENT_TEXT_MAX_LENGTH,
+    normalizeAdventYear,
+} from './advent.js';
 import { DAY_LABELS, isTimeOfDay } from './openingHours.js';
 
 /**
@@ -89,10 +94,12 @@ export function validateBoardInput(draft) {
     }
 
     if (draft.adventEnabled) {
-        const doors = Array.isArray(draft.adventDoors) ? draft.adventDoors : [];
-        const tooLong = doors.findIndex((text) => trimmed(text).length > ADVENT_TEXT_MAX_LENGTH);
-        if (tooLong !== -1) {
-            errors.advent = `Luke ${tooLong + 1}: teksten kan være maks ${ADVENT_TEXT_MAX_LENGTH} tegn`;
+        const doorError = firstAdventDoorError(draft.adventDoors);
+        if (doorError) {
+            errors.advent = doorError;
+        }
+        if (!/^[0-9]{4}$/.test(trimmed(draft.adventYear)) || normalizeAdventYear(Number(draft.adventYear)) === null) {
+            errors.adventYear = 'Skriv et årstall, for eksempel 2026';
         }
     }
 
@@ -103,6 +110,45 @@ export function validateBoardInput(draft) {
     }
 
     return errors;
+}
+
+/**
+ * Første feil i lukene, ikke 24. Samme grunn som åpningstidene: skjemaet har
+ * én feilrad for kalenderen.
+ *
+ * En luke uten alternativer er en tekstluke og helt i orden. Med alternativer
+ * må den være en fullstendig quiz — ellers ville lagringen enten slettet
+ * fasiten (luka blir tekst på skjermen) eller lagret et spørsmål ingen kan
+ * svare riktig på.
+ */
+function firstAdventDoorError(doors) {
+    const list = Array.isArray(doors) ? doors : [];
+    for (let index = 0; index < list.length; index += 1) {
+        const door = list[index];
+        const label = `Luke ${index + 1}`;
+        if (trimmed(door.text).length > ADVENT_TEXT_MAX_LENGTH) {
+            return `${label}: teksten kan være maks ${ADVENT_TEXT_MAX_LENGTH} tegn`;
+        }
+        const options = Array.isArray(door.options) ? door.options : [];
+        if (options.length === 0) {
+            continue;
+        }
+        if (options.length < ADVENT_MIN_OPTIONS) {
+            return `${label}: legg inn minst ${ADVENT_MIN_OPTIONS} alternativer, eller fjern alle`;
+        }
+        const empty = options.findIndex((option) => trimmed(option) === '');
+        if (empty !== -1) {
+            return `${label}: alternativ ${empty + 1} er tomt`;
+        }
+        const tooLong = options.findIndex((option) => trimmed(option).length > ADVENT_OPTION_MAX_LENGTH);
+        if (tooLong !== -1) {
+            return `${label}: alternativ ${tooLong + 1} kan være maks ${ADVENT_OPTION_MAX_LENGTH} tegn`;
+        }
+        if (!Number.isInteger(door.correct) || door.correct < 0 || door.correct >= options.length) {
+            return `${label}: velg riktig svar`;
+        }
+    }
+    return null;
 }
 
 export function hasErrors(errors) {

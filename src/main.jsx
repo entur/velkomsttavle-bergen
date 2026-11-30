@@ -9,6 +9,8 @@ import { parseRoute } from './routing/parseRoute.js';
 // datovelger den aldri bruker. Én router-avhengighet for fire statiske ruter er
 // ikke verdt vekten.
 const Admin = lazy(() => import('./admin/Admin.jsx'));
+// Svarsiden lastes på samme måte: kiosken skal ikke laste innlogging den aldri bruker.
+const QuizPage = lazy(() => import('./quiz/QuizPage.jsx'));
 
 const route = parseRoute(window.location.pathname);
 
@@ -30,6 +32,13 @@ function renderRoute(current) {
         return (
             <Suspense fallback={null}>
                 <Admin route={current} />
+            </Suspense>
+        );
+    }
+    if (current.kind === 'quiz') {
+        return (
+            <Suspense fallback={null}>
+                <QuizPage boardId={current.boardId} />
             </Suspense>
         );
     }

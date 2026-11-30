@@ -212,12 +212,18 @@ describe('jul', () => {
         assert.deepEqual(config.carousel.map((module) => module.type), ['floorplan', 'advent']);
         const advent = findModule(config.carousel, 'advent');
         assert.equal(advent.doors.length, 24);
-        assert.equal(advent.doors[0], 'Gløgg');
+        assert.deepEqual(advent.doors[0], { text: 'Gløgg', options: [] });
+        assert.equal(advent.year, null);
     });
 
     it('godtar en julekalender uten luker', () => {
         const config = normalizeBoardConfig('x', { ...bergenDocument(), carousel: [{ type: 'advent' }] });
-        assert.deepEqual(findModule(config.carousel, 'advent').doors, Array(24).fill(''));
+        assert.deepEqual(findModule(config.carousel, 'advent').doors[5], { text: '', options: [] });
+    });
+
+    it('beholder årstallet på julekalenderen', () => {
+        const config = normalizeBoardConfig('x', { ...bergenDocument(), carousel: [{ type: 'advent', year: 2026 }] });
+        assert.equal(findModule(config.carousel, 'advent').year, 2026);
     });
 });
 

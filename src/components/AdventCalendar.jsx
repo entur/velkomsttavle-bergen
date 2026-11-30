@@ -1,8 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { colors, semantic } from '@entur/tokens';
 
-import { ADVENT_DOOR_LAYOUT, adventGrid, adventState, featuredDoor } from '../boards/advent';
+import {
+    ADVENT_DOOR_LAYOUT,
+    adventDate,
+    adventGrid,
+    adventState,
+    featuredDoor,
+    isQuizDoor,
+    yesterdayDoor,
+} from '../boards/advent';
+import { fetchRevealedKey } from '../quiz/quizRepository';
 import { networkNow } from '../time/networkClock';
+import QrCode from './QrCode';
 import { FlakeIcon } from './Snowfall';
 
 /** Hvor ofte kalenderen ser på klokka. Nok til å bytte luke rett over midnatt. */
@@ -40,8 +50,12 @@ function doorEdge(palette) {
  *
  * Rutestørrelsen måles med ResizeObserver og regnes ut i `adventGrid`, fordi
  * CSS `aspect-ratio` er for nytt for Tizen-skjermen.
+ *
+ * En quizluke får alternativene og en QR-kode til svarsiden. Under står
+ * gårsdagens riktige svar, når gårsdagens luke var en quiz og fasiten kan
+ * leses (den kan det først når luka er stengt).
  */
-function AdventCalendar({ doors, palette }) {
+function AdventCalendar({ boardId, year, doors, palette }) {
     const [now, setNow] = useState(() => networkNow());
     const [size, setSize] = useState({ width: 0, height: 0 });
     const boxRef = useRef(null);
@@ -66,6 +80,7 @@ function AdventCalendar({ doors, palette }) {
     const state = adventState(now);
     const featured = featuredDoor(state);
     const grid = adventGrid(size.width, size.height);
+    const yesterday = useYesterdayAnswer(boardId, year, doors, now);
 
     const items = ADVENT_DOOR_LAYOUT.filter((number) => number !== featured).map((number) => (
         <Door key={number} number={number} open={number <= state.openedUpTo} cell={grid.cell} palette={palette} />
@@ -93,7 +108,9 @@ function AdventCalendar({ doors, palette }) {
                         <FeaturedDoor
                             number={featured}
                             state={state}
-                            text={doors[featured - 1]}
+                            door={doors[featured - 1]}
+                            answerUrl={`${window.location.origin}/q/${boardId}`}
+                            yesterday={yesterday}
                             grid={grid}
                             palette={palette}
                         />
@@ -103,6 +120,51 @@ function AdventCalendar({ doors, palette }) {
             </div>
         </div>
     );
+}
+
+/**
+ * Gårsdagens riktige svar som tekst («B) 2010»), eller `null`.
+ *
+ * Avhenger av datoen som streng, ikke av `doors`-objektet: tavla gir et nytt
+ * objekt ved hver lagring i admin, og fasiten skal hentes én gang per dag.
+ * Selve hentingen er cachet i `fetchRevealedKey`, så remonteringene karusellen
+ * gjør hvert bytte, koster ingenting.
+ */
+function useYesterdayAnswer(boardId, year, doors, now) {
+    const door = yesterdayDoor(now);
+    const quizDoor = door !== null && isQuizDoor(doors[door - 1]) ? doors[door - 1] : null;
+    const date = quizDoor ? adventDate(year, door) : null;
+    const [key, setKey] = useState(null);
+    // Prøv igjen hver time: en lesing som feilet rett over midnatt skal ikke
+    // gi en dag uten svar, og en rettet fasit skal slå gjennom. Selve lesingen
+    // er cachet i en time, så dette koster én lesing i timen.
+    const hour = Math.floor(now.getTime() / (60 * 60 * 1000));
+
+    useEffect(() => {
+        if (!date || !boardId) {
+            return undefined;
+        }
+        let current = true;
+        fetchRevealedKey(boardId, date)
+            .then((found) => {
+                // Datoen lagres med, så en fasit fra forrige dag aldri vises
+                // under en ny dags luke mens den nye hentes.
+                if (current) setKey(found ? { ...found, date } : null);
+            })
+            .catch((error) => console.warn('Kunne ikke hente gårsdagens fasit', error));
+        return () => {
+            current = false;
+        };
+    }, [boardId, date, hour]);
+
+    if (!quizDoor || !key || key.date !== date || key.correct >= quizDoor.options.length) {
+        return null;
+    }
+    return `${letter(key.correct)}) ${quizDoor.options[key.correct]}`;
+}
+
+function letter(index) {
+    return String.fromCharCode(65 + index);
 }
 
 const DOOR_BASE = {
@@ -160,7 +222,7 @@ function Ornament({ cell, palette }) {
  *
  * Teksten krymper når den er lang, så 140 tegn får plass uten å klippes.
  */
-function FeaturedDoor({ number, state, text, grid, palette }) {
+function FeaturedDoor({ number, state, door, answerUrl, yesterday, grid, palette }) {
     const side = grid.cell * grid.span + grid.gap * (grid.span - 1);
     const pad = Math.round(side * 0.06);
     const frame = {
@@ -183,27 +245,62 @@ function FeaturedDoor({ number, state, text, grid, palette }) {
 
     const heading = state.phase === 'after' ? 'God jul!' : `Luke ${number}`;
     const label = state.phase === 'after' ? 'Alle lukene er åpnet' : `${number}. desember`;
-    const bodySize = Math.round(side * (text && text.length > 70 ? 0.062 : 0.08));
+    // Bare dagens luke kan besvares; etter julaften er det ingen QR å vise.
+    const quiz = state.phase === 'during' && isQuizDoor(door);
+    const text = door.text;
+    const unit = side / 100;
+    const px = (n) => `${Math.round(n * unit)}px`;
 
     return (
         <div style={{ ...frame, color: BLUE, display: 'flex', flexDirection: 'column', padding: `0 ${pad}px` }}>
             <div style={{
-                color: RED, padding: `${Math.round(side * 0.045)}px 0 ${Math.round(side * 0.03)}px`,
+                color: RED, padding: `${px(4)} 0 ${px(2.5)}`,
                 borderBottom: `3px dashed ${RED}`,
                 display: 'flex', alignItems: 'baseline', justifyContent: 'space-between',
             }}>
-                <span style={{ fontSize: `${Math.round(side * 0.09)}px`, fontWeight: 700 }}>{heading}</span>
-                <span style={{ fontSize: `${Math.round(side * 0.045)}px`, fontWeight: 600 }}>{label}</span>
+                <span style={{ fontSize: px(7.5), fontWeight: 700 }}>{heading}</span>
+                <span style={{ fontSize: px(3.8), fontWeight: 600 }}>{label}</span>
             </div>
-            <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', padding: `${Math.round(side * 0.04)}px 0` }}>
-                {text
-                    ? <p style={{ margin: 0, fontSize: `${bodySize}px`, lineHeight: 1.3, fontWeight: 500 }}>{text}</p>
-                    : (
-                        <div style={{ width: '100%', display: 'flex', justifyContent: 'center', color: RED }}>
-                            <FlakeIcon size={Math.round(side * 0.35)} />
+
+            {quiz ? (
+                // Spørsmålet over hele bredden, alternativene til venstre for
+                // QR-koden. QR-koden får 42 % av luka — rundt 150 px på en
+                // 1080p-skjerm — så den kan skannes fra en meter unna.
+                <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: `${px(2.5)} 0` }}>
+                    <p style={{ margin: `0 0 ${px(2.5)}`, fontSize: px(text.length > 70 ? 4.4 : 5.2), lineHeight: 1.25, fontWeight: 600 }}>
+                        {text}
+                    </p>
+                    <div style={{ display: 'flex', alignItems: 'center' }}>
+                        <div style={{ flex: 1, minWidth: 0, marginRight: px(3) }}>
+                            {door.options.map((option, index) => (
+                                <div key={index} style={{ fontSize: px(4.6), lineHeight: 1.4 }}>
+                                    <span style={{ color: RED, fontWeight: 700 }}>{letter(index)})</span> {option}
+                                </div>
+                            ))}
                         </div>
-                    )}
-            </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                            <QrCode value={answerUrl} size={Math.round(42 * unit)} />
+                            <span style={{ fontSize: px(3.4), fontWeight: 600, marginTop: px(1), color: RED }}>Skann og svar</span>
+                        </div>
+                    </div>
+                </div>
+            ) : (
+                <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', padding: `${px(4)} 0` }}>
+                    {text
+                        ? <p style={{ margin: 0, fontSize: px(text.length > 70 ? 6.2 : 8), lineHeight: 1.3, fontWeight: 500 }}>{text}</p>
+                        : (
+                            <div style={{ width: '100%', display: 'flex', justifyContent: 'center', color: RED }}>
+                                <FlakeIcon size={Math.round(side * 0.35)} />
+                            </div>
+                        )}
+                </div>
+            )}
+
+            {yesterday && (
+                <div style={{ borderTop: `1px solid ${BLUE}22`, padding: `${px(2.2)} 0 ${px(3)}`, fontSize: px(3.6) }}>
+                    Gårsdagens svar: <strong>{yesterday}</strong>
+                </div>
+            )}
         </div>
     );
 }

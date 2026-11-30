@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { SmallAlertBox } from '@entur/alert';
 import { PrimaryButton } from '@entur/button';
 import { TextField } from '@entur/form';
@@ -10,13 +10,18 @@ import WelcomeSection from './WelcomeSection';
 import { NAME_MAX_LENGTH } from '../boards/boardConfig';
 import {
     addCarouselModule,
+    adventKeysFrom,
     configFrom,
     draftFrom,
     removeCarouselModule,
     setBottomModule,
 } from '../boards/boardDraft';
 import { hasErrors, validateBoardInput } from '../boards/boardValidation';
-import { saveBoardConfig } from '../boards/boardsRepository';
+import { saveBoardConfig, saveBoardConfigWithAdventKeys } from '../boards/boardsRepository';
+import { adventDate } from '../boards/advent';
+import { findModule } from '../boards/boardConfig';
+import { fetchAdventKeys } from '../quiz/quizRepository';
+import { networkNow } from '../time/networkClock';
 
 /**
  * Oppsettet for én tavle, som fire seksjoner som speiler de fire feltene på
@@ -28,11 +33,35 @@ import { saveBoardConfig } from '../boards/boardsRepository';
  * boardDraft.js — utenfor .jsx, slik at de kan testes.
  */
 function BoardConfigForm({ board, userEmail }) {
-    const [draft, setDraft] = useState(() => draftFrom(board));
+    const [draft, setDraft] = useState(() => draftFrom(board, { year: networkNow().getFullYear() }));
     const [errors, setErrors] = useState({});
     const [saveError, setSaveError] = useState(null);
     const [saved, setSaved] = useState(false);
     const [saving, setSaving] = useState(false);
+    // Fasitene ligger ikke i tavla, så de hentes for seg. Til de er hentet kan
+    // ikke skjemaet lagres: en lagring uten dem ville slettet alle fasitene.
+    const hasAdvent = Boolean(findModule(board.carousel, 'advent'));
+    const [keysStatus, setKeysStatus] = useState(hasAdvent ? 'laster' : 'ok');
+
+    useEffect(() => {
+        if (!hasAdvent) {
+            return undefined;
+        }
+        let current = true;
+        fetchAdventKeys(board.id)
+            .then((keys) => {
+                if (!current) return;
+                setDraft((existing) => withCorrectAnswers(existing, keys));
+                setKeysStatus('ok');
+            })
+            .catch((error) => {
+                console.error('Kunne ikke hente fasitene til julekalenderen', error);
+                if (current) setKeysStatus('feil');
+            });
+        return () => {
+            current = false;
+        };
+    }, [board.id, hasAdvent]);
 
     function update(field, value) {
         setSaved(false);
@@ -65,7 +94,11 @@ function BoardConfigForm({ board, userEmail }) {
 
         setSaving(true);
         try {
-            await saveBoardConfig(configFrom(draft), userEmail);
+            if (draft.adventEnabled) {
+                await saveBoardConfigWithAdventKeys(configFrom(draft), userEmail, adventKeysFrom(draft, { now: networkNow() }));
+            } else {
+                await saveBoardConfig(configFrom(draft), userEmail);
+            }
             setSaved(true);
         } catch (error) {
             console.error('Kunne ikke lagre oppsettet', error);
@@ -98,16 +131,16 @@ function BoardConfigForm({ board, userEmail }) {
                 draft={draft}
                 errors={errors}
                 update={update}
-                onAdd={(type) => apply((current) => addCarouselModule(current, type))}
+                onAdd={(type) => apply((current) => addCarouselModule(current, type, { year: networkNow().getFullYear() }))}
                 onRemove={(type) => apply((current) => removeCarouselModule(current, type))}
                 onStopPlaceChange={(valgt) => apply((current) => ({
                     ...current,
                     stopPlaceId: valgt.id,
                     stopPlaceName: valgt.name,
                 }))}
-                onDoorChange={(index, text) => apply((current) => ({
+                onDoorChange={(index, changes) => apply((current) => ({
                     ...current,
-                    adventDoors: current.adventDoors.map((door, i) => (i === index ? text : door)),
+                    adventDoors: current.adventDoors.map((door, i) => (i === index ? { ...door, ...changes } : door)),
                 }))}
             />
 
@@ -118,6 +151,11 @@ function BoardConfigForm({ board, userEmail }) {
                 onModuleChange={(type) => apply((current) => setBottomModule(current, type))}
             />
 
+            {keysStatus === 'feil' && (
+                <SmallAlertBox variant="negative">
+                    Kunne ikke hente fasitene til julekalenderen. Last siden på nytt før du lagrer.
+                </SmallAlertBox>
+            )}
             {saveError && <SmallAlertBox variant="negative">{saveError}</SmallAlertBox>}
             {saved && !saving && (
                 <SmallAlertBox variant="success">
@@ -126,12 +164,27 @@ function BoardConfigForm({ board, userEmail }) {
             )}
 
             <div>
-                <PrimaryButton type="submit" disabled={saving}>
+                <PrimaryButton type="submit" disabled={saving || keysStatus !== 'ok'}>
                     {saving ? 'Lagrer …' : 'Lagre oppsett'}
                 </PrimaryButton>
             </div>
         </form>
     );
+}
+
+/**
+ * Fletter fasitene fra `adventKeys` inn i draftens luker. En fasit fra et
+ * annet år enn kalenderens hører ikke til denne kalenderen og hoppes over.
+ */
+function withCorrectAnswers(draft, keys) {
+    const byDate = new Map(keys.map((key) => [key.date, key.correct]));
+    return {
+        ...draft,
+        adventDoors: draft.adventDoors.map((door, index) => {
+            const date = adventDate(Number(draft.adventYear), index + 1);
+            return byDate.has(date) ? { ...door, correct: byDate.get(date) } : door;
+        }),
+    };
 }
 
 export default BoardConfigForm;

@@ -12,11 +12,17 @@ import {
     GREETING_AUTO,
     findModule,
 } from './boardConfig.js';
-import { normalizeDoors } from './advent.js';
+import { adventDate, adventWindow, isDoorLocked, isQuizDoor, normalizeDoors } from './advent.js';
 import { normalizeDays } from './openingHours.js';
 
-/** Config → den flate formen skjemafeltene jobber med. */
-export function draftFrom(board) {
+/**
+ * Config → den flate formen skjemafeltene jobber med.
+ *
+ * `year` er inneværende år, og brukes bare når kalenderen ikke har lagret noe
+ * år (tavler fra før quizen). Uten den ville «År» stå tomt og stoppe all
+ * lagring — også av en hilsen som ikke har noe med kalenderen å gjøre.
+ */
+export function draftFrom(board, { year } = {}) {
     const greeting = findModule(board.middle, 'greeting');
     const openingHours = findModule(board.middle, 'openingHours');
     const weather = findModule(board.carousel, 'weather');
@@ -53,7 +59,18 @@ export function draftFrom(board) {
         stopPlaceId: departures ? departures.stopPlaceId : '',
         stopPlaceName: departures ? departures.stopPlaceName : '',
         adventEnabled: Boolean(advent),
-        adventDoors: normalizeDoors(advent ? advent.doors : []),
+        // `correct` er fasiten. Den ligger aldri i tavle-dokumentet, så her er
+        // den alltid null; skjemaet fyller den inn fra `adventKeys` etterpå.
+        //
+        // `savedOptionCount` er hvor mange alternativer luka hadde da skjemaet
+        // ble lastet. Bare de er låst når luka har åpnet: nye alternativer
+        // bakerst endrer ikke hva lagrede svar betyr.
+        adventDoors: normalizeDoors(advent ? advent.doors : []).map((door) => ({
+            ...door,
+            correct: null,
+            savedOptionCount: door.options.length,
+        })),
+        adventYear: adventYearFrom(advent, year),
         carouselSurface: board.carouselSurface,
         bottomSurface: board.bottomSurface,
     };
@@ -97,7 +114,16 @@ export function configFrom(draft) {
         });
     }
     if (draft.adventEnabled) {
-        carousel.push({ type: 'advent', doors: draft.adventDoors.map((text) => text.trim()) });
+        carousel.push({
+            type: 'advent',
+            year: Number(draft.adventYear),
+            // Bare tekst og alternativer: fasiten skrives til `adventKeys`,
+            // aldri hit — tavle-dokumentet er offentlig lesbart.
+            doors: draft.adventDoors.map((door) => ({
+                text: door.text.trim(),
+                options: door.options.map((option) => option.trim()),
+            })),
+        });
     }
 
     const bottom = draft.weatherPlacement === 'stripe' ? [weatherModule] : [];
@@ -142,7 +168,11 @@ export function availableCarouselTypes(draft) {
     ));
 }
 
-export function addCarouselModule(draft, type) {
+/**
+ * `year` brukes bare for kalenderen, og kommer utenfra fordi denne fila ikke
+ * skal kjenne klokka. Et årstall som står fra før, beholdes.
+ */
+export function addCarouselModule(draft, type, { year } = {}) {
     if (type === 'weather') {
         return { ...draft, weatherPlacement: 'karusell' };
     }
@@ -152,7 +182,11 @@ export function addCarouselModule(draft, type) {
         return { ...draft, floorplanEnabled: true, floorplanPlan: FLOORPLAN_PLANS[0] };
     }
     if (type === 'advent') {
-        return { ...draft, adventEnabled: true };
+        return {
+            ...draft,
+            adventEnabled: true,
+            adventYear: draft.adventYear || (year === undefined ? '' : String(year)),
+        };
     }
     return { ...draft, departuresEnabled: true };
 }
@@ -199,4 +233,47 @@ function hasCarouselModule(draft, type) {
         return draft.adventEnabled;
     }
     return draft.departuresEnabled;
+}
+
+/**
+ * Fasitene som skal skrives til `adventKeys` når skjemaet lagres, og datoene
+ * hvis fasit skal slettes fordi luka ikke lenger er en quizluke.
+ *
+ * Alle de andre lukene slettes, ikke bare de som var quiz før: en sletting av
+ * et dokument som ikke finnes er gratis og ufarlig, og da trenger ikke
+ * skjemaet å huske hva som lå der.
+ */
+export function adventKeysFrom(draft, { now }) {
+    const year = Number(draft.adventYear);
+    const keys = [];
+    const removedDates = [];
+    draft.adventDoors.forEach((door, index) => {
+        const number = index + 1;
+        const date = adventDate(year, number);
+        if (isQuizDoor(door) && door.correct !== null) {
+            keys.push({ date, correct: door.correct, ...adventWindow(year, number) });
+        } else if (!isDoorLocked(year, number, now)) {
+            // En luke som har åpnet, får aldri fasiten slettet herfra: svarene
+            // på den er avgitt, og poengene står på spill. Fjernes kalenderen
+            // og legges til igjen midt i desember, er alle lukene tomme i
+            // skjemaet — uten denne sperren ville lagringen slettet alt.
+            removedDates.push(date);
+        }
+    });
+    return { keys, removedDates };
+}
+
+/**
+ * Om et alternativ kan endres eller fjernes. Når luka har åpnet, er bare de
+ * alternativene som fantes da skjemaet ble lastet, låst.
+ */
+export function canEditOption(door, index, locked) {
+    return !locked || index >= door.savedOptionCount;
+}
+
+function adventYearFrom(advent, year) {
+    if (advent && advent.year !== null) {
+        return String(advent.year);
+    }
+    return advent && year !== undefined ? String(year) : '';
 }
