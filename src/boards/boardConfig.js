@@ -73,9 +73,6 @@ export function normalizeBoardConfig(id, data = {}) {
         topSurface: bandSurfaceFrom(source, 'topSurface'),
         middleSurface: bandSurfaceFrom(source, 'middleSurface'),
         staffImage: staffImageFrom(source),
-        // Juletemaet er av med mindre det er slått på: en tavle skrevet før
-        // feltet fantes, skal ikke begynne å snø.
-        christmas: source.christmas === true,
         top: { kind: TOP_KINDS.includes(source.top?.kind) ? source.top.kind : DEFAULT_TOP_KIND },
         carouselSurface: carouselSurfaceFrom(source),
         bottomSurface: SURFACES.includes(source.bottomSurface)
@@ -169,7 +166,6 @@ export function toFirestoreBoard(config, userEmail) {
         topSurface: config.topSurface,
         middleSurface: config.middleSurface,
         staffImage: config.staffImage,
-        christmas: config.christmas,
         top: { kind: config.top.kind },
         carouselSurface: config.carouselSurface,
         bottomSurface: config.bottomSurface,

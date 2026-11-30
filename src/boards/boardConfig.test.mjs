@@ -200,10 +200,8 @@ describe('normalizeBoardConfig', () => {
 });
 
 describe('jul', () => {
-    it('har juletema av når feltet mangler eller ikke er true', () => {
-        assert.equal(normalizeBoardConfig('x', bergenDocument()).christmas, false);
-        assert.equal(normalizeBoardConfig('x', { ...bergenDocument(), christmas: 'ja' }).christmas, false);
-        assert.equal(normalizeBoardConfig('x', { ...bergenDocument(), christmas: true }).christmas, true);
+    it('leser ikke lenger juletema-feltet — juletemaet følger datoen', () => {
+        assert.equal('christmas' in normalizeBoardConfig('x', { ...bergenDocument(), christmas: true }), false);
     });
 
     it('normaliserer julekalenderen til 24 luker, sist i karusellen', () => {
@@ -247,7 +245,7 @@ describe('toFirestoreBoard', () => {
         assert.equal(data.carousel.length, 2);
         assert.equal(data.topSurface, 'morkebla');
         assert.equal(data.staffImage, true);
-        assert.equal(data.christmas, false);
+        assert.equal('christmas' in data, false);
         assert.equal('id' in data, false);
     });
 });

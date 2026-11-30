@@ -16,7 +16,7 @@ i hvert felt velges per tavle:
 
 | Felt | Moduler |
 |---|---|
-| Farger | `topSurface`, `middleSurface`, `carouselSurface` og `bottomSurface` — hvert av de fire feltene velger sin egen flate fra en tabell med sju navngitte farger, se under |
+| Farger | `topSurface`, `middleSurface`, `carouselSurface` og `bottomSurface` — hvert av de fire feltene velger sin egen flate fra en tabell med ti navngitte farger, se under |
 | Toppen | `video` (intro-videoen) eller `logo` (Entur-logoen) |
 | Midten | `greeting` (hilsen, automatisk eller fast tekst) og `openingHours` (åpningstider lagt inn dag for dag). Ansatt-illustrasjonen (`staffImage`) er et eget valg, uavhengig av begge |
 | Karusellen | `weather` (værmelding for valgte koordinater), `floorplan` (plantegning), `departures` (avgangstider fra ett stoppested) og `advent` (julekalender) |
@@ -28,10 +28,10 @@ over, så en skjerm som ikke er lastet på nytt svartner ikke av at noen legger
 til en modul den ikke kjenner. Er karusellen tom, faller feltet bort og
 midtfeltet får plassen; er bunnstripa tom, faller den bort på samme måte.
 
-Alle fire feltene velger hver sin **flate** fra en lukket liste med sju
+Alle fire feltene velger hver sin **flate** fra en lukket liste med ti
 navngitte farger (`topSurface`, `middleSurface`, `carouselSurface` og
 `bottomSurface`) — ikke en fri fargevelger, slik at kontrasten kan måles for
-alle sju på én gang. Flaten gjelder hele feltet, ikke enkeltmoduler — et felt
+alle ti på én gang. Flaten gjelder hele feltet, ikke enkeltmoduler — et felt
 som skifter bakgrunn mellom slides er en feil, ikke et design. Tabellen ligger i
 [`src/boards/surfaces.js`](src/boards/surfaces.js), som har en test som
 kontrastmåler seg selv.
@@ -73,11 +73,14 @@ Modulene i detalj:
    venstre for innholdet i midtfeltet, uansett om tavla har hilsen,
    åpningstider eller bare overskriften.
 
-   **Juletema** (`christmas`) er også et eget valg på tavla, av som standard: snø
-   daler over bakgrunnen i midtfeltet, og ansatt-illustrasjonen byttes til
-   `staff_man_christmas.svg` / `staff_woman_christmas.svg` med nisselue. Snøen
-   er ren CSS-animasjon på `transform` (`Snowfall.jsx`), hvit på mørke flater
-   og i tekstfargen med lav opasitet på lyse.
+   **Juletema** slås på av seg selv i desember, på alle tavler: snø daler
+   over bakgrunnen i midtfeltet, og ansatt-illustrasjonen byttes til
+   `staff_man_christmas.svg` / `staff_woman_christmas.svg` med nisselue. Det er
+   ingen bryter — datoen (`isChristmasSeason` i `src/boards/season.js`)
+   avgjør. Tavler lagret mens det var en bryter, kan ha et `christmas`-felt;
+   det leses ikke. Snøen er ren CSS-animasjon på `transform`
+   (`Snowfall.jsx`), hvit på mørke flater og i tekstfargen med lav opasitet
+   på lyse.
 
    **Åpningstider** (`openingHours`) er den andre modulen i midtfeltet. Sju dager
    med åpner/stenger eller «Stengt», lagt inn i et skjema. Tavla slår sammen
@@ -104,7 +107,7 @@ Modulene i detalj:
      rekkefølge. Dagens luke står stort (3 × 3 ruter) med teksten inne i seg.
      Rutenettet er 8 × 4, eller 6 × 6 med fire snøfnugg som pynt når plassen
      er nesten kvadratisk. Tidligere luker står åpne med stiplet ramme. Den
-     dype røde flatefargen «Dyp rød (jul)» er laget for kalenderen. Før
+     dype røde flatefargen «Dyp rød» er laget for kalenderen. Før
      1. desember er alle lukket; fra 25. desember og ut januar er alle åpne.
      Datoen kommer fra nettverksklokka, ikke skjermens. Tekstene (maks 140
      tegn per luke) skrives i admin, og en tom luke viser bare tallet.
@@ -378,7 +381,7 @@ henting og polling (`enturDepartures.test.mjs`) og stoppestedssøket
 (`stopPlaceSearch.test.mjs`).
 
 Flatetabellen (`src/boards/surfaces.test.mjs`) kontrastmåler seg selv, for alle
-sju flatene på én gang. Vekslingen mellom flere
+ti flatene på én gang. Vekslingen mellom flere
 visninger — delt av karusellen og bunnstripa — er en ren funksjon
 (`src/components/rotation.test.mjs`), og det samme gjelder værutregningene
 begge værvisningene bygger på (`src/weather/forecastViews.test.mjs`).

@@ -39,13 +39,6 @@ function WelcomeSection({ draft, errors, update, updateDay }) {
                 </Checkbox>
 
                 <Checkbox
-                    checked={draft.christmas}
-                    onChange={(event) => update('christmas', event.target.checked)}
-                >
-                    Juletema: snø i bakgrunnen og nisselue på illustrasjonen
-                </Checkbox>
-
-                <Checkbox
                     checked={draft.greetingEnabled}
                     onChange={(event) => update('greetingEnabled', event.target.checked)}
                 >

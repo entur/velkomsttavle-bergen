@@ -145,8 +145,10 @@ describe('boards', () => {
         await assertFails(setDoc(doc(as('ola@entur.org'), 'boards/bergen-3'), board({ staffImage: 'ja' })));
     });
 
-    it('godtar den dype røde julefargen som flate', async () => {
-        await assertSucceeds(setDoc(doc(as('ola@entur.org'), 'boards/bergen-3'), board({ carouselSurface: 'dyp-rod' })));
+    it('godtar alle de nye flatene', async () => {
+        for (const surface of ['dyp-rod', 'graabla', 'mint', 'lys-gul']) {
+            await assertSucceeds(setDoc(doc(as('ola@entur.org'), 'boards/bergen-3'), board({ carouselSurface: surface })));
+        }
     });
 
     it('godtar juletema av og på, og en tavle uten feltet', async () => {

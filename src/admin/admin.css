@@ -11,3 +11,21 @@
     outline: 2px solid #181c56;
     outline-offset: 2px;
 }
+
+/*
+ * Fargevelgeren: ti flater i to rader à fem, like brede og like høye. Fast
+ * antall kolonner, ikke auto-fit — med auto-fit la alle ti seg på én rad på
+ * en bred skjerm, og den sjuende vokste til full bredde med flex-wrap. På en
+ * smal skjerm blir det to kolonner.
+ */
+.surface-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+@media (max-width: 40rem) {
+    .surface-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

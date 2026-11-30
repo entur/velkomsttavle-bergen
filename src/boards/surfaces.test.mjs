@@ -11,13 +11,18 @@ import {
 import { contrast } from '../testing/contrast.mjs';
 
 describe('surfacePalette', () => {
-    it('kjenner de sju flatene, med standarder som skiller stripa fra karusellen', () => {
+    it('kjenner de ti flatene, mørke først, med standarder som skiller stripa fra karusellen', () => {
         assert.deepEqual(SURFACES, [
-            'morkebla', 'morkebla-lys', 'lavendel', 'lys-lavendel', 'hvit', 'fersken', 'dyp-rod',
+            'morkebla', 'morkebla-lys', 'graabla', 'dyp-rod', 'lavendel',
+            'lys-lavendel', 'hvit', 'fersken', 'mint', 'lys-gul',
         ]);
         assert.equal(DEFAULT_CAROUSEL_SURFACE, 'lys-lavendel');
         assert.equal(DEFAULT_BOTTOM_SURFACE, 'morkebla');
         assert.notEqual(DEFAULT_CAROUSEL_SURFACE, DEFAULT_BOTTOM_SURFACE);
+    });
+
+    it('kaller den røde bare «Dyp rød»', () => {
+        assert.equal(SURFACE_LABELS['dyp-rod'], 'Dyp rød');
     });
 
     it('har en etikett for hver flate, og ingen til overs', () => {
