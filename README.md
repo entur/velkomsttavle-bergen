@@ -266,6 +266,13 @@ deploy-steget synlig på neste push til `main` — det er med vilje: reglene må
 nå produksjon for at varsler skal virke i det hele tatt, så det skal ikke
 feile stille.
 
+**Caching** (`headers` i `firebase.json`): sidene (`/`, `/t/**`, `/admin/**`,
+`/q/**`) sendes med `Cache-Control: no-cache`, så nettleseren alltid spør om
+det finnes en ny versjon. Uten dette cachet Firebase `index.html` i en time
+per adresse, og en skjerm eller admin-side som ble lastet på nytt rett etter en
+deploy, kunne fortsatt vise den gamle versjonen. Filene under `/assets/` har
+innholdshash i navnet og caches i et år (`immutable`), det samme gjør videoen.
+
 Manuell deploy fra egen maskin (krever `yarn firebase login`):
 
 ```bash
