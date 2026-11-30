@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+import {
+    adventAnswerId,
+    adventKeyId,
+    drawWinner,
+    participantName,
+    scoreParticipants,
+    secureRandomInt,
+} from './quizModel.js';
+
+const keys = [
+    { date: '2026-12-01', correct: 1, closesAt: new Date('2026-12-01T23:00:00Z') },
+    { date: '2026-12-02', correct: 0, closesAt: new Date('2026-12-02T23:00:00Z') },
+];
+
+describe('scoreParticipants', () => {
+    it('gir ett poeng per riktig svar på stengte luker', () => {
+        const answers = [
+            { email: 'a@entur.org', name: 'A', date: '2026-12-01', choice: 1 },
+            { email: 'a@entur.org', name: 'A', date: '2026-12-02', choice: 0 },
+            { email: 'b@entur.org', name: 'B', date: '2026-12-01', choice: 2 },
+        ];
+        const result = scoreParticipants(answers, keys, new Date('2026-12-03T12:00:00Z'));
+        assert.deepEqual(result.map((p) => [p.email, p.answered, p.points]), [['a@entur.org', 2, 2], ['b@entur.org', 1, 0]]);
+    });
+
+    it('teller ikke en luke som fortsatt er åpen', () => {
+        const answers = [{ email: 'a@entur.org', name: 'A', date: '2026-12-02', choice: 0 }];
+        const result = scoreParticipants(answers, keys, new Date('2026-12-02T12:00:00Z'));
+        assert.equal(result[0].points, 0);
+        assert.equal(result[0].answered, 1);
+    });
+
+    it('gir null poeng for svar på en dato uten fasit', () => {
+        const answers = [{ email: 'a@entur.org', name: 'A', date: '2026-12-05', choice: 0 }];
+        const result = scoreParticipants(answers, keys, new Date('2026-12-24T12:00:00Z'));
+        assert.deepEqual(result.map((p) => [p.answered, p.points]), [[1, 0]]);
+    });
+
+    it('sorterer på poeng og så navn', () => {
+        const answers = [
+            { email: 'c@entur.org', name: 'Åse', date: '2026-12-01', choice: 1 },
+            { email: 'b@entur.org', name: 'Bjørn', date: '2026-12-01', choice: 1 },
+            { email: 'a@entur.org', name: 'Anne', date: '2026-12-01', choice: 0 },
+        ];
+        const result = scoreParticipants(answers, keys, new Date('2026-12-24T12:00:00Z'));
+        assert.deepEqual(result.map((p) => p.name), ['Bjørn', 'Åse', 'Anne']);
+    });
+});
+
+describe('drawWinner', () => {
+    it('trekker med ett lodd per poeng', () => {
+        const people = [{ email: 'a', points: 1 }, { email: 'b', points: 3 }];
+        assert.equal(drawWinner(people, () => 0).email, 'a');
+        assert.equal(drawWinner(people, () => 1).email, 'b');
+        assert.equal(drawWinner(people, () => 3).email, 'b');
+    });
+
+    it('ber om et tall under antall lodd', () => {
+        let asked = null;
+        drawWinner([{ email: 'a', points: 2 }, { email: 'b', points: 0 }, { email: 'c', points: 5 }], (n) => { asked = n; return 0; });
+        assert.equal(asked, 7);
+    });
+
+    it('trekker ingen når ingen har poeng', () => {
+        assert.equal(drawWinner([{ email: 'a', points: 0 }], () => 0), null);
+        assert.equal(drawWinner([], () => 0), null);
+    });
+});
+
+describe('secureRandomInt', () => {
+    it('gir tall innenfor grensen', () => {
+        for (let i = 0; i < 200; i += 1) {
+            const n = secureRandomInt(7);
+            assert.ok(Number.isInteger(n) && n >= 0 && n < 7);
+        }
+    });
+});
+
+describe('ID-er og navn', () => {
+    it('lager ID-er med små bokstaver i e-posten', () => {
+        assert.equal(adventAnswerId('bergen-3', '2026-12-01', 'Ola@Entur.org'), 'bergen-3_2026-12-01_ola@entur.org');
+        assert.equal(adventKeyId('bergen-3', '2026-12-01'), 'bergen-3_2026-12-01');
+    });
+
+    it('bruker e-posten når navnet mangler', () => {
+        assert.equal(participantName({ email: 'ola@entur.org' }), 'ola@entur.org');
+        assert.equal(participantName({ displayName: '  ', email: 'ola@entur.org' }), 'ola@entur.org');
+        assert.equal(participantName({ displayName: ' Ola Nordmann ', email: 'ola@entur.org' }), 'Ola Nordmann');
+    });
+});
