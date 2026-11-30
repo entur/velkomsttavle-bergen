@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { normalizeBoardConfig } from '../boards/boardConfig.js';
 import {
     adventAnswerId,
     adventKeyId,
     drawWinner,
     participantName,
+    quizStatus,
     scoreParticipants,
     secureRandomInt,
 } from './quizModel.js';
@@ -89,5 +91,40 @@ describe('ID-er og navn', () => {
         assert.equal(participantName({ email: 'ola@entur.org' }), 'ola@entur.org');
         assert.equal(participantName({ displayName: '  ', email: 'ola@entur.org' }), 'ola@entur.org');
         assert.equal(participantName({ displayName: ' Ola Nordmann ', email: 'ola@entur.org' }), 'Ola Nordmann');
+    });
+});
+
+describe('quizStatus', () => {
+    function boardWith(doors, year = 2026) {
+        return normalizeBoardConfig('bergen-3', { carousel: [{ type: 'advent', year, doors }] });
+    }
+    const quizDoors = Array.from({ length: 24 }, () => '');
+    quizDoors[13] = { text: 'Q', options: ['a', 'b'] };
+    // Norsk tid: 13. desember 23:30 UTC er 14. desember i Norge.
+    const dec14 = new Date('2026-12-13T23:30:00Z');
+
+    it('er åpen på en quizluke, med luke og dato i norsk tid', () => {
+        assert.deepEqual(quizStatus(boardWith(quizDoors), dec14), { kind: 'open', door: 14, date: '2026-12-14' });
+    });
+
+    it('sier fra når dagens luke er en tekstluke', () => {
+        assert.deepEqual(quizStatus(boardWith(quizDoors), new Date('2026-12-15T10:00:00Z')), { kind: 'textDoor', door: 15 });
+    });
+
+    it('er før kalenderen 30. november', () => {
+        assert.deepEqual(quizStatus(boardWith(quizDoors), new Date('2026-11-30T10:00:00Z')), { kind: 'before' });
+    });
+
+    it('er over fra 1. juledag', () => {
+        assert.deepEqual(quizStatus(boardWith(quizDoors), new Date('2026-12-25T10:00:00Z')), { kind: 'after' });
+        assert.deepEqual(quizStatus(boardWith(quizDoors), new Date('2027-01-10T10:00:00Z')), { kind: 'after' });
+    });
+
+    it('sier fra når tavla ikke har kalender', () => {
+        assert.deepEqual(quizStatus(normalizeBoardConfig('x', {}), dec14), { kind: 'noCalendar' });
+    });
+
+    it('bruker inneværende år når kalenderen ikke har lagret noe år', () => {
+        assert.equal(quizStatus(boardWith(quizDoors, undefined), dec14).kind, 'open');
     });
 });

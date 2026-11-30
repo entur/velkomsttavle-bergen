@@ -41,6 +41,12 @@ describe('parseRoute', () => {
         assert.equal(parseRoute('/t/bergen_3').kind, 'notFound');
     });
 
+    it('kjenner igjen svarsiden til quizen', () => {
+        assert.deepEqual(parseRoute('/q/bergen-3'), { kind: 'quiz', boardId: 'bergen-3' });
+        assert.deepEqual(parseRoute('/q/bergen-3/'), { kind: 'quiz', boardId: 'bergen-3' });
+        assert.equal(parseRoute('/q/Bergen 3').kind, 'notFound');
+    });
+
     it('gir notFound for alt annet', () => {
         assert.deepEqual(parseRoute('/t/'), { kind: 'notFound', pathname: '/t/' });
         assert.deepEqual(parseRoute('/noe'), { kind: 'notFound', pathname: '/noe' });

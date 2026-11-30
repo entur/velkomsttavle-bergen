@@ -5,6 +5,8 @@
  * testes med `node --test`. Firestore-reglene håndhever hvem som kan svare og
  * når; her regnes det bare ut hva svarene er verdt.
  */
+import { adventDate, isQuizDoor, osloDateParts } from '../boards/advent.js';
+import { findModule } from '../boards/boardConfig.js';
 
 /** ID-en til fasiten for én luke: `{tavle}_{YYYY-MM-DD}`. Samme form som reglene krever. */
 export function adventKeyId(boardId, date) {
@@ -96,4 +98,30 @@ export function secureRandomInt(n) {
             return buffer[0] % n;
         }
     }
+}
+
+/**
+ * Hva svarsiden skal vise akkurat nå.
+ *
+ * Datoen leses i norsk tid: svarsiden kjører på telefoner, og en telefon som
+ * står i en annen tidssone skal ikke få feil luke. Reglene avgjør uansett om
+ * et svar godtas; dette er bare for å vise riktig side.
+ */
+export function quizStatus(board, now) {
+    const advent = findModule(board.carousel, 'advent');
+    if (!advent) {
+        return { kind: 'noCalendar' };
+    }
+    const today = osloDateParts(now);
+    const year = advent.year ?? today.year;
+    if (today.year === year && today.month === 12 && today.day <= advent.doors.length) {
+        const door = today.day;
+        return isQuizDoor(advent.doors[door - 1])
+            ? { kind: 'open', door, date: adventDate(year, door) }
+            : { kind: 'textDoor', door };
+    }
+    if (today.year > year || (today.year === year && today.month === 12)) {
+        return { kind: 'after' };
+    }
+    return { kind: 'before' };
 }

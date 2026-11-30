@@ -3,10 +3,10 @@
  * (`adventAnswers`). Reglene i firestore.rules avgjør hvem som får lese og
  * skrive hva; her er det bare spørringene.
  */
-import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where } from 'firebase/firestore';
 
 import { db } from '../alerts/firebase.js';
-import { adventKeyId } from './quizModel.js';
+import { adventAnswerId, adventKeyId, participantName } from './quizModel.js';
 
 const KEYS = 'adventKeys';
 
@@ -59,4 +59,43 @@ export async function fetchRevealedKey(boardId, date) {
         }
         throw error;
     }
+}
+
+const ANSWERS = 'adventAnswers';
+
+function answerFromDocument(data) {
+    return { email: data.email, name: data.name, date: data.date, choice: data.choice };
+}
+
+/**
+ * Sender et svar. Reglene avviser det om luka ikke er åpen, om man har svart
+ * før, eller om det er i en annens navn — da kaster `setDoc` med
+ * `permission-denied`, og svarsiden finner ut hvorfor.
+ *
+ * `answeredAt` er serverens tid; reglene godtar ikke klientens.
+ */
+export async function submitAnswer({ boardId, date, choice, user }) {
+    const email = user.email.toLowerCase();
+    await setDoc(doc(db, ANSWERS, adventAnswerId(boardId, date, email)), {
+        boardId,
+        date,
+        email,
+        name: participantName(user).slice(0, 100),
+        choice,
+        answeredAt: serverTimestamp(),
+    });
+}
+
+/** Egne svar på en tavle. Reglene slipper spørringen gjennom fordi den er filtrert på egen e-post. */
+export async function fetchMyAnswers(boardId, email) {
+    const snapshot = await getDocs(query(collection(db, ANSWERS), where('email', '==', email.toLowerCase())));
+    return snapshot.docs
+        .map((document) => ({ ...answerFromDocument(document.data()), boardId: document.data().boardId }))
+        .filter((answer) => answer.boardId === boardId);
+}
+
+/** Alle svar på en tavle, til poenglista i admin. Bare for medlemmer av tavla. */
+export async function fetchAnswers(boardId) {
+    const snapshot = await getDocs(query(collection(db, ANSWERS), where('boardId', '==', boardId)));
+    return snapshot.docs.map((document) => answerFromDocument(document.data()));
 }

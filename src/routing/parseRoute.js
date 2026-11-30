@@ -14,6 +14,8 @@ export const DEFAULT_BOARD_ID = 'bergen-3';
 const BOARD = /^\/t\/([a-z0-9-]+)\/?$/;
 const ADMIN_BOARD = /^\/admin\/t\/([a-z0-9-]+)\/?$/;
 const ADMIN = /^\/admin\/?$/;
+// Svarsiden til julekalender-quizen. QR-koden på skjermen peker hit.
+const QUIZ = /^\/q\/([a-z0-9-]+)\/?$/;
 
 export function parseRoute(pathname) {
     if (pathname === '/' || pathname === '') {
@@ -32,6 +34,11 @@ export function parseRoute(pathname) {
     }
     if (ADMIN.test(pathname)) {
         return { kind: 'admin' };
+    }
+
+    const quiz = QUIZ.exec(pathname);
+    if (quiz) {
+        return { kind: 'quiz', boardId: quiz[1] };
     }
 
     const board = BOARD.exec(pathname);
