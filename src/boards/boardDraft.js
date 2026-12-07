@@ -73,6 +73,7 @@ export function draftFrom(board, { year } = {}) {
         adventYear: adventYearFrom(advent, year),
         carouselSurface: board.carouselSurface,
         bottomSurface: board.bottomSurface,
+        vyDrakt: board.vyDrakt, // rampenisse
     };
 }
 
@@ -141,6 +142,7 @@ export function configFrom(draft) {
         middle,
         carousel,
         bottom,
+        vyDrakt: draft.vyDrakt, // rampenisse
     };
 }
 

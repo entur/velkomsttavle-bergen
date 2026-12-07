@@ -434,3 +434,25 @@ describe('MODULE_LABELS', () => {
         }
     });
 });
+
+// rampenisse: fjernes sammen med src/rampenisse/. Se README.md der.
+describe('vyDrakt', () => {
+    it('er av når feltet mangler', () => {
+        assert.equal(normalizeBoardConfig('x', {}).vyDrakt, false);
+    });
+
+    it('er av for alt annet enn true', () => {
+        for (const value of ['ja', 1, null, 'true']) {
+            assert.equal(normalizeBoardConfig('x', { vyDrakt: value }).vyDrakt, false, String(value));
+        }
+    });
+
+    it('er på når feltet er true', () => {
+        assert.equal(normalizeBoardConfig('x', { vyDrakt: true }).vyDrakt, true);
+    });
+
+    it('skrives av toFirestoreBoard', () => {
+        const config = normalizeBoardConfig('bergen-3', { ...bergenDocument(), vyDrakt: true });
+        assert.equal(toFirestoreBoard(config, 'ola@entur.org').vyDrakt, true);
+    });
+});
