@@ -38,8 +38,9 @@
     font-family: "Vy Sans", Nationale, Arial, sans-serif !important;
 }
 
-/* Overskriften i Vy Display, slik Vy gjør det. (0,2,0) slår regelen over. */
+/* Overskriftene i Vy Display, slik Vy gjør det. (0,2,0) slår regelen over. */
 .vy-drakt .eds-h2,
+.vy-drakt .eds-h3,
 .vy-drakt .vy-ordmerke {
     font-family: "Vy Display", "Vy Sans", Nationale, Arial, sans-serif !important;
     font-weight: 500;
@@ -50,6 +51,7 @@
  * typografien.
  */
 .vy-drakt .eds-h2,
+.vy-drakt .eds-h3,
 .vy-drakt .eds-lead-paragraph,
 .vy-drakt .eds-paragraph {
     color: inherit;
