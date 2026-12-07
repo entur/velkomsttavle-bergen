@@ -4,7 +4,8 @@ En spøk for én dag i desember 2026. Med «Vy-drakt (rampenisse)» krysset av i
 admin ser velkomsttavla ut som om Vy har laget den:
 
 - Vy-farger på alle fire feltene
-- «entur» i Vy Display på toppen, i stedet for videoen eller logoen
+- «entur» i Vy Display på hvit topp, i stedet for videoen eller logoen, satt
+  opp som Entur-logoen («en» oppe, «tur» nede) med et Vy-bånd som streken
 - «Velkommen om bord» som overskrift
 - Vy sin «Julenisse» fra design.vy.no i stedet for ansatt-illustrasjonen
 - Vy Sans som font overalt

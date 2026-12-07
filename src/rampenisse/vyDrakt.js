@@ -22,7 +22,9 @@ const DARK = { name: 'vy-morkegronn', mode: 'dark', background: MORKEGRONN, text
 
 export function vyPalettes() {
     return {
-        top: DARK,
+        // Hvit, som bakgrunnen i Vy-logoen: da står båndet mørkt med en klar
+        // grønn stripe, slik det gjør hos Vy.
+        top: { name: 'vy-hvit', mode: 'light', background: HVIT, text: MORKEGRA, accent: GRONN },
         middle: { name: 'vy-mint', mode: 'light', background: MINT, text: MORKEGRA, accent: GRONN },
         carousel: { name: 'vy-hvit', mode: 'light', background: HVIT, text: MORKEGRA, accent: GRONN },
         bottom: DARK,
