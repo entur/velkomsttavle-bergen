@@ -165,10 +165,8 @@ function App({ boardId = DEFAULT_BOARD_ID }) {
     const openingHours = findModule(config.middle, 'openingHours');
 
     return (
-        <div className={vy ? 'app vy-drakt' : 'app'} /* rampenisse */ style={{ minHeight: '100vh', minWidth: '100vw', width: '100vw', height: '100vh', boxSizing: 'border-box', margin: 0, padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-            {vy /* rampenisse */
-                ? <VyTopBand palette={topPalette} />
-                : <TopBand kind={config.top.kind} palette={topPalette} />}
+        <div className={vy ? 'app vy-drakt' : 'app'} /* rampenisse: drakt */ style={{ minHeight: '100vh', minWidth: '100vw', width: '100vw', height: '100vh', boxSizing: 'border-box', margin: 0, padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+            {vy ? <VyTopBand palette={topPalette} /> : <TopBand kind={config.top.kind} palette={topPalette} />}{/* rampenisse: drakt */}
             <MiddleBand
                 palette={middlePalette}
                 boardId={boardId}

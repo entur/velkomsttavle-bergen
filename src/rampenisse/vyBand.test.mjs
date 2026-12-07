@@ -1,7 +1,18 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { BAND_VIEWBOX, bandStripes } from './vyBand.js';
+import { BAND_VIEWBOX, WORDMARK_WIDTH_EM, bandStripes, wordmarkFontSizePx } from './vyBand.js';
+
+describe('ordmerket', () => {
+    // Skjermen i Bergen står på høykant.
+    it('får plass i bredden på en stående 1080×1920', () => {
+        assert.ok(wordmarkFontSizePx(1080, 1920) * WORDMARK_WIDTH_EM <= 1080);
+    });
+
+    it('har samme størrelse som før på en liggende 1920×1080', () => {
+        assert.equal(wordmarkFontSizePx(1920, 1080), 0.26 * 1080);
+    });
+});
 
 function points(stripe) {
     return stripe.points.split(' ').map((pair) => pair.split(',').map(Number));

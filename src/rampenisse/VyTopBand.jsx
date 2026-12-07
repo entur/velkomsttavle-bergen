@@ -1,4 +1,4 @@
-import { BAND_VIEWBOX, bandStripes } from './vyBand';
+import { BAND_VIEWBOX, WORDMARK_FONT_SIZE, bandStripes } from './vyBand';
 
 /**
  * Toppen av tavla i Vy-drakt, der intro-videoen eller Entur-logoen ellers
@@ -11,10 +11,10 @@ import { BAND_VIEWBOX, bandStripes } from './vyBand';
  *
  * Tekst, ikke et bilde: en SVG i <img> kan ikke laste webfonter.
  * Samme størrelse som TopBand, så resten av layouten ikke flytter seg.
+ *
+ * Alt i ordmerket er i em, så det skalerer med `WORDMARK_FONT_SIZE`.
  */
-const FONT_SIZE = '26vh';
-const BAND_HEIGHT = '13vh';
-const BAND_GAP = '0vh';
+const BAND_HEIGHT = '0.5em';
 
 /** Hvor langt til venstre for «en» båndet starter. Resten klippes av skjermkanten. */
 const BAND_REACH = '40vw';
@@ -28,7 +28,7 @@ function toneColor(tone, palette) {
 }
 
 function VyTopBand({ palette }) {
-    const word = { color: palette.text, fontSize: FONT_SIZE, lineHeight: 0.8, letterSpacing: '-0.02em' };
+    const word = { color: palette.text, lineHeight: 0.8, letterSpacing: '-0.02em' };
     return (
         <div
             style={{
@@ -41,8 +41,8 @@ function VyTopBand({ palette }) {
                 overflow: 'hidden',
             }}
         >
-            <div style={{ display: 'flex', alignItems: 'flex-end' }}>
-                <div style={{ position: 'relative', paddingBottom: `calc(${BAND_HEIGHT} + ${BAND_GAP})` }}>
+            <div style={{ display: 'flex', alignItems: 'flex-end', fontSize: WORDMARK_FONT_SIZE }}>
+                <div style={{ position: 'relative', paddingBottom: BAND_HEIGHT }}>
                     <span className="vy-ordmerke" style={{ ...word, display: 'block' }}>en</span>
                     <svg
                         viewBox={BAND_VIEWBOX}
@@ -61,7 +61,7 @@ function VyTopBand({ palette }) {
                         ))}
                     </svg>
                 </div>
-                <span className="vy-ordmerke" style={{ ...word, marginLeft: '1vh', marginBottom: '-1.2vh' }}>tur</span>
+                <span className="vy-ordmerke" style={{ ...word, marginLeft: '0.04em', marginBottom: '-0.046em' }}>tur</span>
             </div>
         </div>
     );

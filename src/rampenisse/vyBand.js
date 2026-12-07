@@ -99,3 +99,21 @@ export function bandStripes() {
         points: edge(stripe.from).concat(edge(stripe.to).reverse()).join(' '),
     }));
 }
+
+/** Bredden på «en» + «tur» i em, målt i nettleser med Vy Display. */
+export const WORDMARK_WIDTH_EM = 2.29;
+
+/**
+ * Skriftstørrelsen på ordmerket: 26vh, men aldri bredere enn skjermen. Skjermen
+ * i Bergen står på høykant, og der ville 26vh kuttet «e» og «r» i kantene.
+ * `min()` virker fra Chromium 79.
+ */
+const FONT_VH = 26;
+const FONT_MAX_VW = 38;
+
+export const WORDMARK_FONT_SIZE = `min(${FONT_VH}vh, ${FONT_MAX_VW}vw)`;
+
+/** Det samme som `WORDMARK_FONT_SIZE`, i piksler, for en gitt skjerm. */
+export function wordmarkFontSizePx(width, height) {
+    return Math.min((FONT_VH * height) / 100, (FONT_MAX_VW * width) / 100);
+}
