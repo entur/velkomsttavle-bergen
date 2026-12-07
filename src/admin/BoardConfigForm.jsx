@@ -7,6 +7,7 @@ import BottomSection from './BottomSection';
 import BrandingSection from './BrandingSection';
 import CarouselSection from './CarouselSection';
 import WelcomeSection from './WelcomeSection';
+import VyDraktField from '../rampenisse/VyDraktField'; // rampenisse
 import { NAME_MAX_LENGTH } from '../boards/boardConfig';
 import {
     addCarouselModule,
@@ -124,6 +125,8 @@ function BoardConfigForm({ board, userEmail }) {
             </div>
 
             <BrandingSection draft={draft} errors={errors} update={update} />
+
+            <VyDraktField draft={draft} update={update} />{/* rampenisse */}
 
             <WelcomeSection draft={draft} errors={errors} update={update} updateDay={updateDay} />
 

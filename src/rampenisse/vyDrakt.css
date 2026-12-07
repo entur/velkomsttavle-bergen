@@ -1,0 +1,58 @@
+/**
+ * Vy-drakta: fontene og tekstfargen. Del av rampenisse-spøken; se README.md.
+ *
+ * Fontene hentes rett fra vy.no, som svarer med
+ * `Access-Control-Allow-Origin: *`. Laster de ikke, faller teksten tilbake til
+ * Entur-fonten, og tavla ser fortsatt hel ut.
+ *
+ * `!important` fordi `@entur/typography` setter `font-family: Nationale` rett
+ * på sine egne klasser. Ingen `inset`, `:where()` eller `@layer`: Tizen-skjermen
+ * kjører Chromium 85.
+ */
+@font-face {
+    font-family: "Vy Sans";
+    src: url("https://www.vy.no/styles/font/VySans-Regular.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Vy Sans";
+    src: url("https://www.vy.no/styles/font/VySans-Bold.woff2") format("woff2");
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Vy Display";
+    src: url("https://www.vy.no/styles/font/VyDisplay-Medium.woff2") format("woff2");
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+}
+
+.vy-drakt,
+.vy-drakt * {
+    font-family: "Vy Sans", Nationale, Arial, sans-serif !important;
+}
+
+/* Overskriftene i Vy Display, slik Vy gjør det. (0,2,0) slår regelen over. */
+.vy-drakt .eds-h2,
+.vy-drakt .eds-h3,
+.vy-drakt .vy-ordmerke {
+    font-family: "Vy Display", "Vy Sans", Nationale, Arial, sans-serif !important;
+    font-weight: 500;
+}
+
+/*
+ * Teksten i midtfeltet arver mørkegrå fra paletten, ikke Entur-blå fra
+ * typografien.
+ */
+.vy-drakt .eds-h2,
+.vy-drakt .eds-h3,
+.vy-drakt .eds-lead-paragraph,
+.vy-drakt .eds-paragraph {
+    color: inherit;
+}

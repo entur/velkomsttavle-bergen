@@ -80,6 +80,7 @@ export function normalizeBoardConfig(id, data = {}) {
             : DEFAULT_BOTTOM_SURFACE,
         middle: normalizeModules(source.middle, MIDDLE_TYPES, MIDDLE_NORMALIZERS),
         ...screenModules(source),
+        vyDrakt: source.vyDrakt === true, // rampenisse
     };
 }
 
@@ -172,6 +173,7 @@ export function toFirestoreBoard(config, userEmail) {
         middle: config.middle,
         carousel: config.carousel,
         bottom: config.bottom,
+        vyDrakt: config.vyDrakt === true, // rampenisse
         updatedBy: userEmail,
     };
 }
