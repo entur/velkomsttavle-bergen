@@ -31,4 +31,5 @@ export function vyPalettes() {
 
 export const VY_HEADING = 'Velkommen om bord';
 
-export const VY_STAFF_IMAGE = '/rampenisse/konduktornisse.svg';
+/** «Julenisse» fra Vy sitt illustrasjonsbibliotek på design.vy.no, versjonen for lys bakgrunn. */
+export const VY_STAFF_IMAGE = '/rampenisse/julenisse.svg';

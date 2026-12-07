@@ -41,7 +41,7 @@ describe('konstantene', () => {
         assert.equal(VY_HEADING, 'Velkommen om bord');
     });
 
-    it('peker på konduktørnissen', () => {
-        assert.equal(VY_STAFF_IMAGE, '/rampenisse/konduktornisse.svg');
+    it('peker på Vy sin julenisse', () => {
+        assert.equal(VY_STAFF_IMAGE, '/rampenisse/julenisse.svg');
     });
 });
