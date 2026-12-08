@@ -1,0 +1,20 @@
+<!doctype html>
+<!--
+    Scenen til «rampenissen i skjermen». Brukes av lagVideo.mjs, som tegner den
+    bilde for bilde i en hodeløs nettleser. Kan også åpnes for hånd mens
+    `node src/rampenisse/skjerm/lagVideo.mjs --serve` kjører; da spiller den av.
+-->
+<html lang="no">
+<head>
+    <meta charset="utf-8">
+    <title>Rampenissen i skjermen</title>
+    <style>
+        html, body { margin: 0; background: #000; }
+        canvas { display: block; width: 100vw; height: auto; }
+    </style>
+</head>
+<body>
+    <canvas id="scene"></canvas>
+    <script type="module" src="./scene.js"></script>
+</body>
+</html>
