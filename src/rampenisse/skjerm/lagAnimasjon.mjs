@@ -1,13 +1,19 @@
 #!/usr/bin/env node
 /**
- * Lager public/rampenisse/fanget.mp4 fra scene.html. Del av rampenisse-spøken;
- * se README.md i mappa over.
+ * Lager public/rampenisse/fanget.webp fra scene.html: en animert WebP som
+ * looper. Del av rampenisse-spøken; se README.md i mappa over.
  *
- *   node src/rampenisse/skjerm/lagVideo.mjs            lager videoen
- *   node src/rampenisse/skjerm/lagVideo.mjs --frames D  beholder PNG-ene i D
- *   node src/rampenisse/skjerm/lagVideo.mjs --serve     serverer scenen for hånd
+ *   node src/rampenisse/skjerm/lagAnimasjon.mjs            lager animasjonen
+ *   node src/rampenisse/skjerm/lagAnimasjon.mjs --frames D  beholder PNG-ene i D
+ *   node src/rampenisse/skjerm/lagAnimasjon.mjs --serve     serverer scenen for hånd
  *
- * Trenger `ffmpeg` og en hodeløs Chromium. Chromium hentes fra CHROME_HEADLESS,
+ * Hvorfor ikke video: Samsung-skjermen i Bergen (Tizen 6.5, Chromium 85)
+ * sluttet rundt 7. desember 2026 å spille <video> i det hele tatt, også
+ * entur.mp4 på en tom testside (videotest.html: tidsavbrudd). En animert
+ * WebP tegnes av nettleseren selv og ikke av TV-ens mediaspiller.
+ *
+ * Trenger `ffmpeg` (stillbildet fra entur.mp4 som glitchen viser), `img2webp`
+ * fra libwebp (`brew install webp`) og en hodeløs Chromium. Chromium hentes fra CHROME_HEADLESS,
  * ellers fra Playwright sin cache (`npx playwright install chromium-headless-shell`).
  * Nettleseren styres over DevTools-protokollen med Nodes innebygde WebSocket,
  * så skriptet trenger ingen pakker.
@@ -21,7 +27,9 @@ import { extname, join, normalize } from 'node:path';
 import { FPS, LOOP_SECONDS } from './tidslinje.js';
 
 const ROOT = new URL('../../..', import.meta.url).pathname;
-const OUT = join(ROOT, 'public/rampenisse/fanget.mp4');
+const OUT = join(ROOT, 'public/rampenisse/fanget.webp');
+/** Kvalitet for de tapsbaserte bildene, 0–100. Holder fila på noen få MB. */
+const QUALITY = 60;
 const SCENE = '/src/rampenisse/skjerm/scene.html';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png' };
 
@@ -166,13 +174,13 @@ async function main() {
     }
 
     mkdirSync(join(ROOT, 'public/rampenisse'), { recursive: true });
-    run('ffmpeg', [
-        '-v', 'error', '-y',
-        '-framerate', String(FPS),
-        '-i', join(framesDir, '%04d.png'),
-        '-c:v', 'libx264', '-preset', 'slow', '-crf', '20',
-        '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an',
-        OUT,
+    const frames = readdirSync(framesDir).filter((f) => f.endsWith('.png')).sort().map((f) => join(framesDir, f));
+    run('img2webp', [
+        '-loop', '0', // for alltid
+        '-lossy', '-q', String(QUALITY), '-m', '6',
+        '-d', String(Math.round(1000 / FPS)),
+        ...frames,
+        '-o', OUT,
     ]);
     if (!flag('--frames')) rmSync(work, { recursive: true, force: true });
     console.log(`Laget ${OUT}`);

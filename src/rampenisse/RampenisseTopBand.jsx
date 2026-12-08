@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 
-import LoopingVideo from '../components/LoopingVideo';
 import { flimmerAt } from './skjerm/tidslinje';
 import './skjerm/flimmer.css';
 
@@ -8,14 +7,17 @@ import './skjerm/flimmer.css';
  * Toppen av tavla når rampenissen sitter fanget i skjermen. Del av
  * rampenisse-spøken; se README.md her.
  *
- * Spiller `fanget.mp4` der Entur-videoen ellers står, i samme størrelse, og
- * får resten av tavla til å flimre i takt med den: hvert bilde leses videoens
- * `currentTime`, og flimmeret fra tidslinja settes som CSS-variablene
- * `--flimmer` (0..1) og `--flimmer-dx` (px) på <html>. `flimmer.css` bruker dem
- * på alt i `.rampenisse-skjerm` unntatt toppfeltet.
+ * Viser `fanget.webp`, en animert WebP som looper, der Entur-videoen ellers
+ * står. Ikke en video: Samsung-skjermen i Bergen sluttet i desember 2026 å
+ * spille video i det hele tatt, mens bilder tegnes av nettleseren selv.
+ * Animasjonen er laget for toppfeltet på høykant (1080×768) og vises med
+ * `contain`, så den aldri beskjæres på en liggende skjerm.
  *
- * Står videoen stille eller ikke vises, er flimmeret 0, så tavla aldri blir
- * hengende halvt borte.
+ * Resten av tavla flimrer i takt: et bilde har ingen `currentTime`, så tida
+ * regnes fra bildet er lastet, og flimmeret fra tidslinja settes som
+ * CSS-variablene `--flimmer` (0..1) og `--flimmer-dx` (px) på <html>.
+ * `flimmer.css` bruker dem på alt i `.rampenisse-skjerm` unntatt toppfeltet.
+ * Før bildet er lastet er flimmeret 0.
  */
 const SIZE = { width: '100vw', height: '40vh' };
 
@@ -31,17 +33,16 @@ function setFlimmer(root, f, t) {
 }
 
 function RampenisseTopBand() {
-    const wrapper = useRef(null);
+    const startedAt = useRef(null);
 
     useEffect(() => {
         const root = document.documentElement;
         let frame = 0;
         let last = '';
         const tick = () => {
-            const video = wrapper.current ? wrapper.current.querySelector('video') : null;
-            const playing = video && !video.paused && video.readyState >= 2;
-            const t = playing ? video.currentTime : 0;
-            const f = playing ? flimmerAt(t) : 0;
+            const running = startedAt.current !== null;
+            const t = running ? (performance.now() - startedAt.current) / 1000 : 0;
+            const f = running ? flimmerAt(t) : 0;
             const key = `${Math.round(f / STEP)}:${f >= 0.25 ? Math.round(t * 25) : 0}`;
             if (key !== last) {
                 setFlimmer(root, f, t);
@@ -58,8 +59,13 @@ function RampenisseTopBand() {
     }, []);
 
     return (
-        <div ref={wrapper} style={{ ...SIZE, backgroundColor: '#05071a' }}>
-            <LoopingVideo src="/rampenisse/fanget.mp4" style={{ ...SIZE, display: 'block', objectFit: 'cover' }} />
+        <div style={{ ...SIZE, backgroundColor: '#05071a' }}>
+            <img
+                src="/rampenisse/fanget.webp"
+                alt=""
+                onLoad={() => { startedAt.current = performance.now(); }}
+                style={{ ...SIZE, display: 'block', objectFit: 'contain' }}
+            />
         </div>
     );
 }

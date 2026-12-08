@@ -25,8 +25,12 @@ import {
     sparkBursts,
 } from './tidslinje.js';
 
-const W = 1920;
-const H = 432;
+// Toppfeltet er 100vw × 40vh. Skjermen i Bergen står på høykant (1080×1920),
+// så feltet er 1080×768 der.
+const W = 1080;
+const H = 768;
+/** Overkanten av skjermrammen nederst, som nissen sitter på. */
+const LEDGE_Y = 736;
 const TAU = Math.PI * 2;
 const DEG = Math.PI / 180;
 
@@ -72,8 +76,8 @@ const PIVOT = { x: 376, y: 430 };
 const SHOULDER_RADIUS = 48;
 /** Spissen på skrutrekkeren, i bildekoordinater når armen henger rett ned. */
 const TIP = { x: 378, y: 945 };
-const DOLL_SCALE = 0.56;
-const DOLL_ORIGIN = { x: 549, y: 20 };
+const DOLL_SCALE = 0.72;
+const DOLL_ORIGIN = { x: 40, y: 40 };
 const REACH = Math.hypot(TIP.x - PIVOT.x, TIP.y - PIVOT.y) * DOLL_SCALE;
 const ARM_BASE_ANGLE = Math.atan2(TIP.y - PIVOT.y, TIP.x - PIVOT.x);
 
@@ -158,20 +162,25 @@ function splitDoll(doll) {
     const b = body.getContext('2d');
     b.drawImage(doll, 0, 0);
     b.globalCompositeOperation = 'destination-out';
-    b.fillRect(328, PIVOT.y, w - 328, h - PIVOT.y);
-    // Låret som skjules bak armen: filt fra venstre del av samme bein, i en
-    // skrå form som følger beinet ned mot kneet.
+    armPath(b);
+    b.fill();
+    // Låret som skjules bak votten: filt fra venstre del av samme bein, bare
+    // der armen lå over beinet. Beinets ytterkant går skrått inn bak votten,
+    // omtrent fra (325, 630) til (410, 840) i bildet.
     b.save();
+    armPath(b);
+    b.clip();
     b.beginPath();
-    b.moveTo(322, 645);
-    b.lineTo(345, 655);
-    b.lineTo(395, 760);
-    b.lineTo(405, 860);
-    b.lineTo(322, 860);
+    b.moveTo(300, 630);
+    b.lineTo(326, 630);
+    b.lineTo(337, 705);
+    b.lineTo(378, 782);
+    b.lineTo(410, 840);
+    b.lineTo(300, 840);
     b.closePath();
     b.clip();
     b.globalCompositeOperation = 'destination-over';
-    b.drawImage(doll, 245, 660, 85, 200, 322, 660, 85, 200);
+    b.drawImage(doll, 245, 640, 85, 200, 326, 640, 85, 200);
     b.restore();
 
     return { body, arm };
@@ -219,8 +228,8 @@ function drawScrewdriver(g, twist) {
 
 // ---------------------------------------------------------------- logoplata
 
-const HINGE = { x: 1502, y: 165 };
-const SCREW_SPAN = 460;
+const HINGE = { x: 1000, y: 72 };
+const SCREW_SPAN = 400;
 const PLATE = { left: -SCREW_SPAN - 55, top: -38, width: SCREW_SPAN + 110, height: 222 };
 
 function freeScrewAt(droopDeg) {
@@ -244,6 +253,18 @@ function drawScrew(g, x, y, r, angle) {
     g.moveTo(x + Math.cos(angle + Math.PI / 2) * r * 0.7, y + Math.sin(angle + Math.PI / 2) * r * 0.7);
     g.lineTo(x - Math.cos(angle + Math.PI / 2) * r * 0.7, y - Math.sin(angle + Math.PI / 2) * r * 0.7);
     g.stroke();
+}
+
+/**
+ * logo.svg har viewBox 800×400, men ingen width/height, så Chrome gir den en
+ * naturlig størrelse på 300×150. Den tegnes derfor opp på et eget lerret i
+ * kjent størrelse før vi skjærer ut av den.
+ */
+const LOGO_SCALE = 2;
+function rasterizeLogo(img) {
+    const c = layer(800 * LOGO_SCALE, 400 * LOGO_SCALE);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c;
 }
 
 function drawPlate(g, logo, droopDeg, freeScrewSize, screwTurn) {
@@ -270,12 +291,13 @@ function drawPlate(g, logo, droopDeg, freeScrewSize, screwTurn) {
     g.fillStyle = sheen;
     g.fill();
 
-    // Logoen: innholdet i logo.svg ligger omtrent i x 139–662, y 120–278 av 800×400.
-    const sx = 126;
-    const sy = 108;
-    const sw = 568;
-    const sh = 182;
-    const dw = 470;
+    // Logoen: innholdet i logo.svg ligger omtrent i x 139–680, y 120–278 av
+    // 800×400. `logo` er tegnet opp i LOGO_SCALE ganger den størrelsen.
+    const sx = 126 * LOGO_SCALE;
+    const sy = 108 * LOGO_SCALE;
+    const sw = 568 * LOGO_SCALE;
+    const sh = 182 * LOGO_SCALE;
+    const dw = 430;
     const dh = (dw * sh) / sw;
     g.drawImage(logo, sx, sy, sw, sh, PLATE.left + (PLATE.width - dw) / 2, 28, dw, dh);
 
@@ -343,10 +365,10 @@ function buildBoard() {
     }
 
     const chips = [
-        { x: 90, y: 60, w: 210, h: 120, label: 'TAVLE-CPU' },
-        { x: 330, y: 250, w: 150, h: 110, label: 'VIDEO' },
-        { x: 1660, y: 210, w: 190, h: 130, label: 'BRIKKE 404' },
-        { x: 1110, y: 300, w: 130, h: 90, label: 'JUL-RAM' },
+        { x: 860, y: 370, w: 180, h: 110, label: 'TAVLE-CPU' },
+        { x: 620, y: 480, w: 200, h: 120, label: 'BRIKKE 404' },
+        { x: 880, y: 570, w: 150, h: 100, label: 'VIDEO' },
+        { x: 420, y: 600, w: 130, h: 90, label: 'JUL-RAM' },
     ];
     for (const chip of chips) {
         g.fillStyle = 'rgba(160, 170, 210, 0.35)';
@@ -408,12 +430,12 @@ function drawPulses(g, traces, t) {
 }
 
 const LEDS = [
-    { x: 120, y: 220, color: [255, 89, 89], m: 7 },
-    { x: 150, y: 220, color: [80, 255, 160], m: 11 },
-    { x: 1700, y: 120, color: [255, 210, 63], m: 5 },
-    { x: 1730, y: 120, color: [80, 255, 160], m: 13 },
-    { x: 1760, y: 120, color: [255, 89, 89], m: 3 },
-    { x: 520, y: 380, color: [120, 180, 255], m: 9 },
+    { x: 660, y: 440, color: [255, 89, 89], m: 7 },
+    { x: 690, y: 440, color: [80, 255, 160], m: 11 },
+    { x: 1000, y: 530, color: [255, 210, 63], m: 5 },
+    { x: 1030, y: 530, color: [80, 255, 160], m: 13 },
+    { x: 450, y: 560, color: [255, 89, 89], m: 3 },
+    { x: 960, y: 700, color: [120, 180, 255], m: 9 },
 ];
 
 function drawLeds(g, t) {
@@ -433,10 +455,10 @@ function drawLeds(g, t) {
 }
 
 const CABLES = [
-    { x0: 40, x1: 260, sag: 150, color: '#c0392b', w: 9, phase: 0 },
-    { x0: 300, x1: 410, sag: 240, color: '#1f2a44', w: 12, phase: 1.3 },
-    { x0: 1250, x1: 1420, sag: 70, color: '#f1c40f', w: 7, phase: 2.1 },
-    { x0: 1800, x1: 1900, sag: 260, color: '#2c3e50', w: 14, phase: 0.6 },
+    { x0: 20, x1: 150, sag: 330, color: '#c0392b', w: 9, phase: 0 },
+    { x0: 400, x1: 520, sag: 240, color: '#1f2a44', w: 12, phase: 1.3 },
+    { x0: 560, x1: 680, sag: 60, color: '#f1c40f', w: 7, phase: 2.1 },
+    { x0: 1035, x1: 1075, sag: 460, color: '#2c3e50', w: 14, phase: 0.6 },
 ];
 
 function drawCables(g, t) {
@@ -458,6 +480,18 @@ function drawCables(g, t) {
         g.stroke();
     }
     g.restore();
+}
+
+/** Skjermrammen nederst, sett innenfra. Nissen sitter på den. */
+function drawLedge(g) {
+    const edge = g.createLinearGradient(0, LEDGE_Y, 0, H);
+    edge.addColorStop(0, '#2a2e4a');
+    edge.addColorStop(0.25, '#151831');
+    edge.addColorStop(1, '#07091a');
+    g.fillStyle = edge;
+    g.fillRect(0, LEDGE_Y, W, H - LEDGE_Y);
+    g.fillStyle = 'rgba(255,255,255,0.14)';
+    g.fillRect(0, LEDGE_Y, W, 2);
 }
 
 // ---------------------------------------------------------------- gnister
@@ -518,31 +552,37 @@ function drawSparks(g, t, at) {
 
 // ---------------------------------------------------------------- nissens bevegelser
 
-const REST_DIRECTION = 55 * DEG; // armen henger ned og ut, med skrutrekkeren synlig
+const REST_DIRECTION = 75 * DEG; // armen henger ned langs siden
 const CHEER_DIRECTION = -65 * DEG; // armen i været
 
 function trackingDirection(at, shoulder) {
     return Math.atan2(at.y - shoulder.y, at.x - shoulder.x);
 }
 
+/** Armen strekkes litt i stedet for at nissen flytter seg, så han blir sittende. */
+const clampStretch = (x) => Math.min(1.12, Math.max(0.9, x));
+
 /**
- * Hvor nissen står og hvor armen peker ved tiden t.
- * Gir skulderen på skjermen, retningen fra skulder til skrutrekkerspiss, og
- * hvor mye kroppen hopper og vipper.
+ * Hvor nissen er og hvor armen peker ved tiden t: retningen fra skulder til
+ * skrutrekkerspiss, hvor mye armen strekkes for å nå skruen, og hvor mye
+ * kroppen hopper og vipper.
  */
 function pose(t, droop) {
-    const target = freeScrewAt(droop);
-    const restShoulder = {
+    const shoulder = {
         x: DOLL_ORIGIN.x + PIVOT.x * DOLL_SCALE,
         y: DOLL_ORIGIN.y + PIVOT.y * DOLL_SCALE,
     };
+    const reachFor = (at) => ({
+        direction: trackingDirection(at, shoulder),
+        stretch: clampStretch(Math.hypot(at.x - shoulder.x, at.y - shoulder.y) / REACH),
+    });
 
-    // Lener seg fram eller tilbake så skrutrekkeren når skruen.
-    const lean = Math.hypot(target.x - restShoulder.x, target.y - restShoulder.y) - REACH;
-    let dx = lean;
+    const work = reachFor(freeScrewAt(droop));
+    let direction = work.direction;
+    let stretch = work.stretch;
+    let dx = 0;
     let dy = 0;
     let tilt = 0;
-    let direction = trackingDirection(target, { x: restShoulder.x + lean, y: restShoulder.y });
     let twist = 0;
 
     for (const burst of sparkBursts) {
@@ -556,12 +596,13 @@ function pose(t, droop) {
 
     if (t >= 5.0 && t < POP_AT) {
         // Jubel: armen opp, to små hopp, så slipper han.
-        const up = easeInOut((t - 5.15) / 0.3) * (1 - easeInOut((t - 6.25) / 0.3));
+        const raise = easeInOut((t - 5.15) / 0.3);
+        const up = raise * (1 - easeInOut((t - 6.25) / 0.3));
         const wave = Math.sin((t - 5.15) * 14) * 0.18 * up;
         direction = mix(direction, CHEER_DIRECTION + wave, up);
+        stretch = mix(stretch, 1, raise);
         const hop = t > 5.3 && t < 6.2 ? Math.abs(Math.sin(((t - 5.3) / 0.45) * Math.PI)) : 0;
-        dy -= hop * 14;
-        dx = mix(dx, 0, easeInOut((t - 5.15) / 0.3));
+        dy -= hop * 18;
         const down = easeInOut((t - 6.25) / 0.3);
         direction = mix(direction, REST_DIRECTION, down);
     } else if (t >= POP_AT) {
@@ -570,16 +611,14 @@ function pose(t, droop) {
         const startle = Math.exp(-since * 6) * Math.sin(since * 30);
         const slump = easeInOut((t - 7.0) / 0.6) * (1 - easeInOut((t - 8.6) / 0.7));
         const back = easeInOut((t - 8.6) / 1.0);
-        const startTarget = freeScrewAt(MAX_DROOP);
-        const startLean = Math.hypot(startTarget.x - restShoulder.x, startTarget.y - restShoulder.y) - REACH;
-        const startDirection = trackingDirection(startTarget, { x: restShoulder.x + startLean, y: restShoulder.y });
-        direction = mix(REST_DIRECTION - startle * 0.4, startDirection, back);
-        dx = mix(0, startLean, back);
-        dy = -Math.max(0, startle) * 12 + slump * 8;
+        const start = reachFor(freeScrewAt(MAX_DROOP));
+        direction = mix(REST_DIRECTION - startle * 0.4, start.direction, back);
+        stretch = mix(1, start.stretch, back);
+        dy = -Math.max(0, startle) * 16 + slump * 10;
         tilt = slump * 4 * DEG;
     }
 
-    return { dx, dy, tilt, direction, twist };
+    return { dx, dy, tilt, direction, twist, stretch };
 }
 
 // ---------------------------------------------------------------- glitch og glass
@@ -669,7 +708,7 @@ function drawDoll(t, droop) {
     const shoulderY = DOLL_ORIGIN.y + PIVOT.y * DOLL_SCALE + p.dy;
     // Kroppen vipper om hoftene, nede ved skjermkanten.
     const hipX = DOLL_ORIGIN.x + 213 * DOLL_SCALE + p.dx;
-    const hipY = H;
+    const hipY = LEDGE_Y;
     dl.translate(hipX, hipY);
     dl.rotate(p.tilt);
     dl.translate(-hipX, -hipY);
@@ -683,7 +722,7 @@ function drawDoll(t, droop) {
     dl.save();
     dl.translate(shoulderX, shoulderY);
     dl.rotate(p.direction - ARM_BASE_ANGLE);
-    dl.scale(DOLL_SCALE, DOLL_SCALE);
+    dl.scale(DOLL_SCALE, DOLL_SCALE * p.stretch);
     dl.translate(-PIVOT.x, -PIVOT.y);
     drawScrewdriver(dl, p.twist);
     dl.drawImage(arm, 0, 0);
@@ -717,6 +756,7 @@ function drawFrame(time) {
     drawPulses(ctx, assets.board.traces, t);
     drawLeds(ctx, t);
     drawCables(ctx, t);
+    drawLedge(ctx);
 
     // Skruen står i til den spretter ut. Mot slutten setter nissen i en ny,
     // akkurat når skrutrekkeren når hullet, så loopen starter med skruen på plass.
@@ -759,7 +799,7 @@ async function load() {
         loadImage(params.get('still') || '/__still.png'),
     ]);
     const doll = cutOut(photo);
-    assets = { ...splitDoll(doll), logo, still, board: buildBoard() };
+    assets = { ...splitDoll(doll), logo: rasterizeLogo(logo), still, board: buildBoard() };
     glass = buildGlass();
 }
 

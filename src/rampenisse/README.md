@@ -15,20 +15,24 @@ Fontene hentes rett fra vy.no.
 # Rampenisse i skjermen
 
 Med «Rampenisse i skjermen» krysset av i admin er Entur-videoen i toppen byttet
-ut med `public/rampenisse/fanget.mp4`: rampenissen sitter fanget inne i
+ut med `public/rampenisse/fanget.webp`: rampenissen sitter fanget inne i
 skjermen og prøver å skru fast en skjev Entur-logo. Resten av tavla flimrer i
-takt med videoen (`skjerm/flimmer.css`), sterkest når det gnistrer og glitcher.
-Står Vy-drakta på samtidig, vinner drakta toppfeltet, og ingenting flimrer.
+takt med animasjonen (`skjerm/flimmer.css`), sterkest når det gnistrer og
+glitcher. Står Vy-drakta på samtidig, vinner drakta toppfeltet, og ingenting
+flimrer.
 
-Videoen lages av `skjerm/lagVideo.mjs` fra `skjerm/scene.html`, `scene.js` og
-bildet av dukka (`skjerm/rampenisse.webp`). Tidslinja i `skjerm/tidslinje.js`
-styrer både videoen og flimmeret:
+Det er en animert WebP og ikke en video. Samsung-skjermen i Bergen (Tizen 6.5,
+Chromium 85) sluttet rundt 7. desember 2026 å spille video i det hele tatt,
+også `entur.mp4` på `/videotest.html` (tidsavbrudd, også etter omstart og
+tømte nettleserdata). Bilder tegnes av nettleseren selv og virker. Animasjonen
+er laget for toppfeltet på høykant, 1080×768.
 
-    node src/rampenisse/skjerm/lagVideo.mjs
+Animasjonen lages av `skjerm/lagAnimasjon.mjs` fra `skjerm/scene.html`,
+`scene.js` og bildet av dukka (`skjerm/rampenisse.webp`). Tidslinja i
+`skjerm/tidslinje.js` styrer både animasjonen og flimmeret. Skriptet trenger
+`ffmpeg`, `img2webp` (`brew install webp`) og en hodeløs Chromium:
 
-Firebase Hosting cacher `.mp4` i et år (`immutable`). Lages videoen på nytt
-etter at den er deployet, må den få et nytt filnavn, ellers viser tavla den
-gamle.
+    node src/rampenisse/skjerm/lagAnimasjon.mjs
 
 ## Slå av
 

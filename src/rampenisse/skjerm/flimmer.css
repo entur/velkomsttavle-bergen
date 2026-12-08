@@ -3,7 +3,7 @@
  * rampenisse-spøken; se README.md i mappa over.
  *
  * `--flimmer` (0..1) og `--flimmer-dx` settes av RampenisseTopBand i takt med
- * videoen. Laveste opasitet er 0.55, så teksten kan alltid leses.
+ * animasjonen. Laveste opasitet er 0.55, så teksten kan alltid leses.
  *
  * Bare opasitet og transform, som skjermkortet tar seg av: Tizen-skjermen
  * kjører Chromium 85 og orker ikke filter på hele tavla 60 ganger i sekundet.
