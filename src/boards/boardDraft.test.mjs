@@ -354,3 +354,10 @@ describe('vyDrakt', () => {
         assert.equal(configFrom(draftFrom(fullBoard())).vyDrakt, false);
     });
 });
+
+describe('rampenisseSkjerm', () => {
+    it('overlever draftFrom og configFrom', () => {
+        assert.equal(configFrom(draftFrom({ ...fullBoard(), rampenisseSkjerm: true })).rampenisseSkjerm, true);
+        assert.equal(configFrom(draftFrom(fullBoard())).rampenisseSkjerm, false);
+    });
+});

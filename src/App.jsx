@@ -21,6 +21,7 @@ import { surfacePalette } from './boards/surfaces';
 import './rampenisse/vyDrakt.css'; // rampenisse
 import VyTopBand from './rampenisse/VyTopBand'; // rampenisse
 import { VY_HEADING, VY_STAFF_IMAGE, vyPalettes } from './rampenisse/vyDrakt'; // rampenisse
+import RampenisseTopBand from './rampenisse/RampenisseTopBand'; // rampenisse
 
 const STAFF_IMAGES = ['/staff_woman.svg', '/staff_man.svg'];
 // Samme rekkefølge som STAFF_IMAGES: tilstanden lagrer indeksen, så
@@ -63,6 +64,7 @@ function App({ boardId = DEFAULT_BOARD_ID }) {
     const config = board.status === 'ready' ? board.config : null;
     const vy = config ? config.vyDrakt : false; // rampenisse
     const drakt = vy ? vyPalettes() : null; // rampenisse
+    const nisseSkjerm = config && !vy ? config.rampenisseSkjerm : false; // rampenisse
     const topPalette = config ? (drakt ? drakt.top : surfacePalette(config.topSurface)) : null; // rampenisse: drakt
     const middlePalette = config ? (drakt ? drakt.middle : surfacePalette(config.middleSurface)) : null; // rampenisse: drakt
     const carouselPalette = config ? (drakt ? drakt.carousel : surfacePalette(config.carouselSurface)) : null; // rampenisse: drakt
@@ -165,8 +167,8 @@ function App({ boardId = DEFAULT_BOARD_ID }) {
     const openingHours = findModule(config.middle, 'openingHours');
 
     return (
-        <div className={vy ? 'app vy-drakt' : 'app'} /* rampenisse: drakt */ style={{ minHeight: '100vh', minWidth: '100vw', width: '100vw', height: '100vh', boxSizing: 'border-box', margin: 0, padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-            {vy ? <VyTopBand palette={topPalette} /> : <TopBand kind={config.top.kind} palette={topPalette} />}{/* rampenisse: drakt */}
+        <div className={vy ? 'app vy-drakt' : (nisseSkjerm ? 'app rampenisse-skjerm' : 'app')} /* rampenisse: drakt */ style={{ minHeight: '100vh', minWidth: '100vw', width: '100vw', height: '100vh', boxSizing: 'border-box', margin: 0, padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+            {vy ? <VyTopBand palette={topPalette} /> : (nisseSkjerm ? <RampenisseTopBand /> : <TopBand kind={config.top.kind} palette={topPalette} />)}{/* rampenisse: drakt */}
             <MiddleBand
                 palette={middlePalette}
                 boardId={boardId}
