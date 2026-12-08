@@ -57,3 +57,23 @@ Vy-nissen fra Vy-drakta.
   dekkes.
 - Nøyaktig lengde og tempo, så lenge loopen er sømløs.
 - Se videoen på tavla mot emulatoren med avkrysningen på og av.
+
+## Endring etter første deploy: animert WebP på høykant
+
+På Samsung-skjermen i Bergen ble toppfeltet bare mørk blått. Feilsøkingen viste
+at skjermen (Tizen 6.5, Chromium 85) ikke spiller video i det hele tatt lenger.
+Det gjelder også `entur.mp4` på den tomme testsiden `/videotest.html`
+(tidsavbrudd på vanlig URL, også etter omstart og tømte nettleserdata). Det
+har vart siden rundt 7. desember. Fila, Firebase-hodene og TLS-sertifikatet er
+uendret, og skjermen har alltid stått på høykant. Årsaken til at skjermens
+videoavspilling sluttet å virke, er ikke funnet.
+
+Derfor, valgt av brukeren:
+
+- Rampenissen er en **animert WebP** (`fanget.webp`) i et `<img>`, ikke en
+  video. Bilder tegnes av nettleseren selv og virker på skjermen.
+- Scenen er komponert for toppfeltet på **høykant, 1080×768**. Hele dukka
+  sitter på skjermrammen nederst, og logoplata henger oppe til høyre. På en
+  liggende skjerm vises den med `contain`, uten beskjæring.
+- Flimmeret regnes fra klokka, fra bildet er lastet, siden et bilde ikke har
+  noen `currentTime`.

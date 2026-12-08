@@ -22,7 +22,7 @@ function VyDraktField({ draft, update }) {
                 checked={draft.rampenisseSkjerm === true}
                 onChange={(event) => update('rampenisseSkjerm', event.target.checked)}
             >
-                Rampenisse i skjermen (video i toppen, resten flimrer)
+                Rampenisse i skjermen (animasjon i toppen, resten flimrer)
             </Checkbox>
         </FormSection>
     );

@@ -2,8 +2,8 @@
  * Tidslinja for «rampenissen i skjermen». Del av rampenisse-spøken; se
  * README.md i mappa over.
  *
- * Både scenen som tegner videoen (`scene.js`) og tavla som flimrer i takt med
- * den (`RampenisseTopBand.jsx`) leser herfra, så gnistene i videoen og rykkene
+ * Både scenen som tegner animasjonen (`scene.js`) og tavla som flimrer i takt
+ * med den (`RampenisseTopBand.jsx`) leser herfra, så gnistene og rykkene
  * i resten av tavla kommer samtidig.
  *
  * Historien, én loop på 10 sekunder:
