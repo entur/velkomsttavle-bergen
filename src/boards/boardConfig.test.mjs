@@ -456,3 +456,24 @@ describe('vyDrakt', () => {
         assert.equal(toFirestoreBoard(config, 'ola@entur.org').vyDrakt, true);
     });
 });
+
+describe('rampenisseSkjerm', () => {
+    it('er av når feltet mangler', () => {
+        assert.equal(normalizeBoardConfig('x', {}).rampenisseSkjerm, false);
+    });
+
+    it('er av for alt annet enn true', () => {
+        for (const value of ['ja', 1, null, 'true']) {
+            assert.equal(normalizeBoardConfig('x', { rampenisseSkjerm: value }).rampenisseSkjerm, false, String(value));
+        }
+    });
+
+    it('er på når feltet er true', () => {
+        assert.equal(normalizeBoardConfig('x', { rampenisseSkjerm: true }).rampenisseSkjerm, true);
+    });
+
+    it('skrives av toFirestoreBoard', () => {
+        const config = normalizeBoardConfig('bergen-3', { ...bergenDocument(), rampenisseSkjerm: true });
+        assert.equal(toFirestoreBoard(config, 'ola@entur.org').rampenisseSkjerm, true);
+    });
+});

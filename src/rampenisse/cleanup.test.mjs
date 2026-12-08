@@ -7,14 +7,14 @@ import { describe, it } from 'node:test';
  * Holder oppryddingsoppskriften i README.md sann for koden utenfor denne mappa:
  *
  * - `// rampenisse` betyr «slett linja».
- * - `// rampenisse: drakt` betyr «tilbakestill linja til formen uten vy/drakt».
+ * - `// rampenisse: drakt` betyr «tilbakestill linja til formen uten vy/drakt/nisseSkjerm».
  *
  * Testfilene er unntatt: der står spøken i én `describe('vyDrakt')` som
- * slettes som en blokk.
+ * slettes som en blokk, og tilsvarende `describe('rampenisseSkjerm')`.
  */
 const SRC = new URL('..', import.meta.url).pathname;
-const FLAG = /\bvy\b|\bdrakt\b|vyDrakt|VyDraktField|VyTopBand|vyPalettes|VY_HEADING|VY_STAFF_IMAGE|rampenisse\//;
-const DECLARATION = /^\s*const (vy|drakt) = /;
+const FLAG = /\bvy\b|\bdrakt\b|\bnisseSkjerm\b|vyDrakt|rampenisseSkjerm|VyDraktField|VyTopBand|RampenisseTopBand|vyPalettes|VY_HEADING|VY_STAFF_IMAGE|rampenisse\//;
+const DECLARATION = /^\s*const (vy|drakt|nisseSkjerm) = /;
 
 function sourceFiles(dir) {
     return readdirSync(dir).flatMap((name) => {
@@ -38,11 +38,12 @@ describe('rampenisse-merkene', () => {
         assert.deepEqual(untagged.map((l) => l.where), []);
     });
 
-    it('sier «tilbakestill», ikke «slett», på linjer der vy eller drakt velger mellom to ting', () => {
+    it('sier «tilbakestill», ikke «slett», på linjer der vy, drakt eller nisseSkjerm velger mellom to ting', () => {
         const wrong = lines().filter(
             (l) =>
-                /rampenisse(?!: drakt)/.test(l.text.replace(/rampenisse\//g, '')) &&
-                /\b(vy|drakt)\b/.test(l.text.replace(/'[^']*'/g, '')) &&
+                // Merket står i en kommentar; klassenavn og stier i strenger teller ikke.
+                /rampenisse(?!: drakt)/.test(l.text.replace(/rampenisse\//g, '').replace(/'[^']*'/g, '')) &&
+                /\b(vy|drakt|nisseSkjerm)\b/.test(l.text.replace(/'[^']*'/g, '')) &&
                 !DECLARATION.test(l.text),
         );
         assert.deepEqual(wrong.map((l) => l.where), []);
