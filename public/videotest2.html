@@ -1,0 +1,502 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Videodiagnose 2</title>
+<!--
+  Grundigere videodiagnose for Samsung-skjermen (Tizen 6.5, Chromium 85).
+  Skrevet i ES5 uten avhengigheter, så den kjører uten byggesteget.
+  Hver test endrer én ting om gangen. Testene kjøres etter hverandre, med
+  ett <video>-element om gangen, fordi TV-er ofte bare har én maskinvaredekoder.
+
+  URL-parametre:
+    ?bare=4,9            kjør bare disse videotestene (nummer som i tabellen)
+    ?src=<url>           legg til en test med en egen kilde (f.eks. samme fil på en annen server)
+    ?tid=30              tidsavbrudd per test i sekunder (standard 15)
+-->
+<style>
+  body { background: #12123a; color: #fff; font: 400 18px/1.35 system-ui, sans-serif; margin: 0; padding: 20px; }
+  h1 { font-size: 30px; margin: 0 0 6px; }
+  h2 { font-size: 22px; margin: 22px 0 8px; }
+  p { margin: 0 0 8px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; vertical-align: top; padding: 5px 8px; border-bottom: 1px solid #2c2c66; }
+  th { font-size: 15px; opacity: .75; font-weight: 400; }
+  td.res { font-weight: 700; white-space: nowrap; }
+  tr.ok td.res { color: #4ade80; }
+  tr.fail td.res { color: #f87171; }
+  tr.skip td.res { color: #a5a5c8; }
+  tr.run td.res { color: #fde047; }
+  .num { font-weight: 700; opacity: .7; width: 1.5em; }
+  .small { font-size: 14px; opacity: .8; word-break: break-all; }
+  .yes { color: #4ade80; font-weight: 700; }
+  .maybe { color: #fde047; font-weight: 700; }
+  .no { color: #f87171; }
+  #stage { width: 320px; margin: 10px 0; background: #000; border: 2px solid #3b3b80; }
+  #stage video { display: block; width: 320px; height: 180px; background: #000; }
+  #stage-label { font-size: 14px; padding: 2px 6px; }
+  #summary { font: 700 22px/1.4 ui-monospace, monospace; background: #1e1e50; padding: 10px 14px; border-radius: 8px; word-break: break-all; }
+  #hints li { margin-bottom: 6px; }
+  .box { background: #1e1e50; padding: 10px 14px; border-radius: 8px; }
+</style>
+
+<h1>Videodiagnose 2</h1>
+<p class="small" id="ua"></p>
+<p class="small" id="env"></p>
+<div id="stage"><div id="stage-label">venter…</div><div id="stage-video"></div></div>
+
+<h2>Kortkode (ta bilde av denne)</h2>
+<div id="summary">kjører…</div>
+
+<h2>Foreløpig tolkning</h2>
+<ul id="hints"><li>venter på resultater…</li></ul>
+
+<h2>A. Nettverk (fetch, uten video)</h2>
+<table>
+  <tr><th></th><th>Test</th><th>Resultat</th><th>Detaljer</th></tr>
+  <tbody id="net"></tbody>
+</table>
+
+<h2>B. Videotester (én om gangen)</h2>
+<table>
+  <tr><th></th><th>Test</th><th>Resultat</th><th>readyState</th><th>networkState</th><th>error.message / detaljer</th></tr>
+  <tbody id="tests"></tbody>
+</table>
+
+<h2>C. Hva sier nettleseren at den støtter?</h2>
+<table>
+  <tr><th>Type</th><th>canPlayType</th><th>MediaSource.isTypeSupported</th></tr>
+  <tbody id="caps"></tbody>
+</table>
+
+<h2>Slik leser du dette</h2>
+<div class="box">
+  <p><b>JA</b> betyr at videoen faktisk spilte (currentTime gikk forbi 0,5 s), eller for metadata-testene at <code>loadedmetadata</code> kom.
+     <b>feil N</b> er <code>MediaError.code</code>: 1 avbrutt, 2 nettverk, 3 dekoding, 4 kilden støttes ikke / kunne ikke åpnes.
+     <b>tidsavbrudd</b> betyr at ingenting avgjørende skjedde før fristen. Hendelseslista viser hvor langt den kom.</p>
+  <p><b>readyState</b>: 0 ingenting, 1 metadata, 2 én frame, 3 litt fremover, 4 nok til å spille.
+     <b>networkState</b>: 0 tom, 1 inaktiv, 2 laster, 3 ingen kilde.</p>
+  <p>Metadata-testene skiller nettverk fra dekoding: kommer metadata, men avspilling feiler, når fila fram og problemet sitter i dekodingen.
+     MSE-testene henter fila med nettleserens egen <code>fetch</code> og mater bytene inn selv, utenom mediespillerens egen nedlasting.</p>
+  <p>Vil du teste samme fil fra en annen opprinnelse eller over vanlig http: legg <code>dist/</code> på en annen server (for eksempel en laptop på samme nett,
+     <code>python3 -m http.server 8000</code> i <code>dist</code>) og åpne <code>http://&lt;ip&gt;:8000/videotest2.html</code> på skjermen.
+     Eller legg til <code>?src=&lt;full url til en mp4&gt;</code> for å teste én ekstern fil. Merk at Chromium oppgraderer http-video til https på en https-side,
+     så vanlig http må testes med selve siden på http.</p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---- oppsett ---------------------------------------------------------
+
+  var MAIN = '/entur.mp4';
+  var MAIN_SIZE = 754730;          // byte, entur.mp4 per desember 2026
+  var MAIN_FNV = 0x03bff37d;       // FNV-1a 32-bit av samme fil
+  var DIR = '/videotest/';
+
+  var params = parseQuery(location.search);
+  var TIMEOUT = (parseFloat(params.tid) || 15) * 1000;
+  var only = params.bare ? params.bare.split(',') : null;
+
+  var MIME = {
+    base: 'video/mp4; codecs="avc1.42C01E"',
+    high40: 'video/mp4; codecs="avc1.640028"',
+    high50: 'video/mp4; codecs="avc1.640032"',
+    vp9: 'video/webm; codecs="vp9"',
+    vp8: 'video/webm; codecs="vp8"'
+  };
+
+  var TESTS = [
+    { label: 'entur.mp4, vanlig URL (slik tavla gjør)', kind: 'play', src: MAIN, mime: MIME.high50 },
+    { label: 'entur.mp4 med ?nocache (forbi HTTP-cachen)', kind: 'play', src: MAIN + '?nocache=' + Date.now(), mime: MIME.high50 },
+    { label: 'entur.mp4, preload=metadata, bare loadedmetadata', kind: 'meta', src: MAIN, mime: MIME.high50 },
+    { label: 'H.264 Baseline 3.0, 320×180, 4 s', kind: 'play', src: DIR + 'h264-baseline-320x180.mp4', mime: MIME.base },
+    { label: 'H.264 Baseline, preload=metadata, bare loadedmetadata', kind: 'meta', src: DIR + 'h264-baseline-320x180.mp4', mime: MIME.base },
+    { label: 'H.264 High 4.0, 1920×1080, 3 s (som entur.mp4, men nivå 4.0)', kind: 'play', src: DIR + 'h264-high40-1920x1080.mp4', mime: MIME.high40 },
+    { label: 'WebM VP9, 320×180', kind: 'play', src: DIR + 'vp9-320x180.webm', mime: MIME.vp9, gate: true },
+    { label: 'WebM VP8, 320×180', kind: 'play', src: DIR + 'vp8-320x180.webm', mime: MIME.vp8, gate: true },
+    { label: 'MSE: H.264 Baseline (fragmentert mp4)', kind: 'mse', src: DIR + 'h264-baseline-320x180-frag.mp4', mime: MIME.base },
+    { label: 'MSE: entur.mp4 (samme bitstrøm, fragmentert)', kind: 'mse', src: DIR + 'entur-frag.mp4', mime: MIME.high50 },
+    { label: 'MSE: WebM VP9', kind: 'mse', src: DIR + 'vp9-320x180.webm', mime: MIME.vp9 }
+  ];
+  if (params.src) {
+    TESTS.push({ label: 'Egen kilde: ' + params.src, kind: 'play', src: params.src, mime: '' });
+  }
+
+  var CAPS = [
+    ['video/mp4', ''],
+    ['video/mp4; codecs="avc1.42E01E"', 'H.264 Baseline 3.0'],
+    ['video/mp4; codecs="avc1.42C01E"', 'H.264 Constrained Baseline 3.0 (testfila)'],
+    ['video/mp4; codecs="avc1.4D401F"', 'H.264 Main 3.1'],
+    ['video/mp4; codecs="avc1.640028"', 'H.264 High 4.0 (1080p-testfila)'],
+    ['video/mp4; codecs="avc1.640032"', 'H.264 High 5.0 (entur.mp4)'],
+    ['video/mp4; codecs="avc1.640033"', 'H.264 High 5.1'],
+    ['video/mp4; codecs="avc1.42E01E, mp4a.40.2"', 'H.264 + AAC'],
+    ['video/mp4; codecs="hvc1.1.6.L93.B0"', 'HEVC'],
+    ['video/mp4; codecs="av01.0.05M.08"', 'AV1'],
+    ['video/webm', ''],
+    ['video/webm; codecs="vp8"', 'VP8'],
+    ['video/webm; codecs="vp9"', 'VP9'],
+    ['video/webm; codecs="vp09.00.10.08"', 'VP9 profil 0, 8 bit'],
+    ['audio/mp4; codecs="mp4a.40.2"', 'AAC'],
+    ['audio/webm; codecs="opus"', 'Opus'],
+    ['application/vnd.apple.mpegurl', 'HLS']
+  ];
+
+  var RS = ['HAVE_NOTHING', 'HAVE_METADATA', 'HAVE_CURRENT_DATA', 'HAVE_FUTURE_DATA', 'HAVE_ENOUGH_DATA'];
+  var NS = ['EMPTY', 'IDLE', 'LOADING', 'NO_SOURCE'];
+  var EVENTS = ['loadstart', 'durationchange', 'loadedmetadata', 'loadeddata', 'canplay', 'canplaythrough',
+    'play', 'playing', 'waiting', 'stalled', 'suspend', 'progress', 'abort', 'emptied', 'error', 'timeupdate', 'pause', 'ended'];
+
+  var results = {};   // kortkode-nøkkel -> 'J' | 'F4' | 'T' | '-' ...
+  var order = [];     // nøklene i den rekkefølgen de ble satt
+  function setResult(k, v) { if (!(k in results)) order.push(k); results[k] = v; }
+
+  // ---- hjelpere ---------------------------------------------------------
+
+  function parseQuery(q) {
+    var out = {};
+    q.replace(/^\?/, '').split('&').forEach(function (pair) {
+      if (!pair) return;
+      var i = pair.indexOf('=');
+      var k = decodeURIComponent(i < 0 ? pair : pair.slice(0, i));
+      out[k] = i < 0 ? '' : decodeURIComponent(pair.slice(i + 1).replace(/\+/g, ' '));
+    });
+    return out;
+  }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function secs(t0) { return ((Date.now() - t0) / 1000).toFixed(1); }
+
+  function stateName(list, n) { return n + ' ' + (list[n] || '?'); }
+
+  function fnv1a(bytes) {
+    var h = 0x811c9dc5;
+    for (var i = 0; i < bytes.length; i++) {
+      h = Math.imul(h ^ bytes[i], 0x01000193) >>> 0;
+    }
+    return h >>> 0;
+  }
+
+  function hex(n) { return '0x' + ('0000000' + n.toString(16)).slice(-8); }
+
+  function shortCode(r) {
+    if (r.indexOf('JA') === 0) return 'J';
+    if (r.indexOf('feil ') === 0) return 'F' + r.charAt(5);
+    if (r.indexOf('tidsavbrudd') === 0) return 'T';
+    if (r.indexOf('hoppet') === 0) return '-';
+    return 'X';
+  }
+
+  function renderSummary() {
+    var parts = [];
+    order.forEach(function (k) { parts.push(k + ':' + results[k]); });
+    document.getElementById('summary').textContent = parts.join(' ') || 'kjører…';
+  }
+
+  document.getElementById('ua').textContent = navigator.userAgent;
+  document.getElementById('env').textContent =
+    'Skjerm ' + screen.width + '×' + screen.height + ', vindu ' + innerWidth + '×' + innerHeight +
+    ', dpr ' + devicePixelRatio + ', ' + new Date().toString() + ', MediaSource: ' + (window.MediaSource ? 'finnes' : 'finnes ikke');
+
+  // ---- C. kapabiliteter -------------------------------------------------
+
+  (function renderCaps() {
+    var probe = document.createElement('video');
+    var tbody = document.getElementById('caps');
+    CAPS.forEach(function (c) {
+      var tr = el('tr');
+      var td = el('td');
+      td.appendChild(el('div', null, c[0]));
+      if (c[1]) td.appendChild(el('div', 'small', c[1]));
+      tr.appendChild(td);
+      var cp = probe.canPlayType(c[0]);
+      tr.appendChild(el('td', cp === 'probably' ? 'yes' : cp === 'maybe' ? 'maybe' : 'no', cp || '«» (nei)'));
+      var ms = '–';
+      if (window.MediaSource && MediaSource.isTypeSupported) {
+        try { ms = MediaSource.isTypeSupported(c[0]) ? 'ja' : 'nei'; } catch (e) { ms = 'unntak: ' + e.message; }
+      }
+      tr.appendChild(el('td', ms === 'ja' ? 'yes' : 'no', ms));
+      tbody.appendChild(tr);
+    });
+  })();
+
+  // ---- B. videotester: rader ---------------------------------------------
+
+  var rows = [];
+  TESTS.forEach(function (t, i) {
+    var n = i + 1;
+    var tr = el('tr');
+    tr.appendChild(el('td', 'num', String(n)));
+    var label = el('td');
+    label.appendChild(el('div', null, t.label));
+    label.appendChild(el('div', 'small', t.src + (t.kind === 'mse' ? '  [' + t.mime + ']' : '')));
+    tr.appendChild(label);
+    var cells = { tr: tr, res: el('td', 'res', 'venter'), rs: el('td', 'small', ''), ns: el('td', 'small', ''), det: el('td', 'small', '') };
+    tr.appendChild(cells.res); tr.appendChild(cells.rs); tr.appendChild(cells.ns); tr.appendChild(cells.det);
+    document.getElementById('tests').appendChild(tr);
+    rows.push(cells);
+  });
+
+  // ---- A. nettverk ------------------------------------------------------
+
+  function netRow(n, label) {
+    var tr = el('tr');
+    tr.appendChild(el('td', 'num', n));
+    tr.appendChild(el('td', null, label));
+    var res = el('td', 'res', 'kjører…');
+    var det = el('td', 'small', '');
+    tr.appendChild(res); tr.appendChild(det);
+    tr.className = 'run';
+    document.getElementById('net').appendChild(tr);
+    return function (ok, text, details) {
+      tr.className = ok ? 'ok' : 'fail';
+      res.textContent = text;
+      det.textContent = details;
+    };
+  }
+
+  function runNetwork(done) {
+    var setA = netRow('N1', 'Range-forespørsel bytes=0-1023 mot entur.mp4');
+    var t0 = Date.now();
+    fetch(MAIN, { headers: { Range: 'bytes=0-1023' }, cache: 'no-store' })
+      .then(function (r) {
+        var h = r.headers;
+        var det = 'status ' + r.status + ', content-type ' + h.get('content-type') + ', content-range ' + h.get('content-range') +
+          ', content-length ' + h.get('content-length') + ', accept-ranges ' + h.get('accept-ranges') + ', ' + secs(t0) + ' s';
+        return r.arrayBuffer().then(function (buf) {
+          var ok = r.status === 206 && buf.byteLength === 1024;
+          setA(ok, ok ? 'JA (206)' : 'NEI', det + ', mottatt ' + buf.byteLength + ' byte');
+          setResult('N1', ok ? 'J' : 'N');
+        });
+      })
+      .catch(function (e) { setA(false, 'NEI (fetch feilet)', String(e)); setResult('N1', 'N'); })
+      .then(function () {
+        var setB = netRow('N2', 'Hele entur.mp4 med fetch (forbi cachen), størrelse og sjekksum');
+        var t1 = Date.now();
+        return fetch(MAIN, { cache: 'no-store' })
+          .then(function (r) { return r.arrayBuffer().then(function (buf) { return [r, buf]; }); })
+          .then(function (pair) {
+            var r = pair[0], bytes = new Uint8Array(pair[1]);
+            var ftyp = String.fromCharCode(bytes[4], bytes[5], bytes[6], bytes[7]);
+            var sum = fnv1a(bytes);
+            var ok = bytes.length === MAIN_SIZE && sum === MAIN_FNV;
+            setB(ok, ok ? 'JA (identisk)' : 'AVVIK',
+              'status ' + r.status + ', ' + bytes.length + ' byte (forventet ' + MAIN_SIZE + '), sjekksum ' + hex(sum) +
+              ' (forventet ' + hex(MAIN_FNV) + '), boks 1 «' + ftyp + '», ' + secs(t1) + ' s');
+            setResult('N2', ok ? 'J' : 'N');
+          })
+          .catch(function (e) { setB(false, 'NEI (fetch feilet)', String(e)); setResult('N2', 'N'); });
+      })
+      .then(function () { renderSummary(); done(); });
+  }
+
+  // ---- B. videotester: kjøring --------------------------------------------
+
+  var stageVideo = document.getElementById('stage-video');
+  var stageLabel = document.getElementById('stage-label');
+
+  function runTest(t, n, done) {
+    var cells = rows[n - 1];
+    var key = String(n);
+
+    if (only && only.indexOf(key) < 0) {
+      cells.res.textContent = 'hoppet over (?bare)';
+      cells.tr.className = 'skip';
+      return done();
+    }
+
+    var probe = document.createElement('video');
+    if (t.gate && !probe.canPlayType(t.mime)) {
+      finishRow('hoppet over (canPlayType sier nei)', null, 'skip', 'canPlayType(' + t.mime + ') = «»');
+      return done();
+    }
+    if (t.kind === 'mse') {
+      if (!window.MediaSource) {
+        finishRow('hoppet over (MediaSource finnes ikke)', null, 'skip', '');
+        return done();
+      }
+      if (!MediaSource.isTypeSupported(t.mime)) {
+        finishRow('hoppet over (isTypeSupported sier nei)', null, 'skip', t.mime);
+        return done();
+      }
+    }
+
+    cells.res.textContent = 'kjører…';
+    cells.tr.className = 'run';
+    stageLabel.textContent = 'Test ' + n + ': ' + t.label;
+
+    var v = document.createElement('video');
+    v.muted = true;
+    v.setAttribute('muted', '');
+    v.setAttribute('playsinline', '');
+    v.preload = t.kind === 'meta' ? 'metadata' : 'auto';
+    stageVideo.appendChild(v);
+
+    var t0 = Date.now();
+    var log = [];
+    var finished = false;
+    var objectUrl = null;
+    var timer, poll;
+
+    function note(name) {
+      var last = log[log.length - 1];
+      if (last && last.name === name) { last.count++; return; }
+      log.push({ name: name, at: secs(t0), count: 1 });
+    }
+    function logText() {
+      return log.map(function (e) { return e.name + (e.count > 1 ? '×' + e.count : '') + '@' + e.at; }).join(' ');
+    }
+
+    EVENTS.forEach(function (name) {
+      v.addEventListener(name, function () { note(name); });
+    });
+
+    function finish(result, extra) {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      clearInterval(poll);
+      var err = v.error;
+      var details = [];
+      if (err) details.push('error.code ' + err.code + (err.message ? ': ' + err.message : ' (ingen message)'));
+      if (extra) details.push(extra);
+      details.push('video ' + v.videoWidth + '×' + v.videoHeight + ', varighet ' + (isFinite(v.duration) ? v.duration.toFixed(2) : v.duration) +
+        ', currentTime ' + v.currentTime.toFixed(2));
+      details.push('hendelser: ' + (logText() || 'ingen'));
+      finishRow(result, v, result.indexOf('JA') === 0 ? 'ok' : 'fail', details.join(' | '));
+
+      // Rydd helt opp, så dekoderen er ledig for neste test.
+      try { v.pause(); } catch (e) { /* ignorer */ }
+      v.removeAttribute('src');
+      try { v.load(); } catch (e) { /* ignorer */ }
+      if (v.parentNode) v.parentNode.removeChild(v);
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      setTimeout(done, 800);
+    }
+
+    v.addEventListener('error', function () {
+      var e = v.error;
+      finish('feil ' + (e ? e.code : '?'));
+    });
+
+    if (t.kind === 'meta') {
+      v.addEventListener('loadedmetadata', function () { finish('JA (metadata)'); });
+    } else {
+      poll = setInterval(function () {
+        if (v.currentTime > 0.5) finish('JA (spiller)');
+      }, 200);
+    }
+
+    timer = setTimeout(function () {
+      var last = log.length ? log[log.length - 1].name : 'ingen hendelser';
+      finish('tidsavbrudd', 'siste hendelse: ' + last);
+    }, TIMEOUT);
+
+    function startPlay() {
+      if (t.kind === 'meta') return;
+      var p = v.play();
+      if (p && p.then) {
+        p.then(function () { note('play()-ok'); }, function (e) { note('play()-avvist:' + e.name); });
+      }
+    }
+
+    if (t.kind === 'mse') {
+      var ms = new MediaSource();
+      objectUrl = URL.createObjectURL(ms);
+      ms.addEventListener('sourceopen', function () {
+        note('sourceopen');
+        fetch(t.src).then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.arrayBuffer();
+        }).then(function (buf) {
+          note('hentet:' + buf.byteLength);
+          var sb;
+          try {
+            sb = ms.addSourceBuffer(t.mime);
+          } catch (e) {
+            return finish('feil (addSourceBuffer)', e.name + ': ' + e.message);
+          }
+          sb.addEventListener('error', function () { note('sb-error'); });
+          sb.addEventListener('updateend', function () {
+            note('updateend');
+            if (ms.readyState === 'open') {
+              try { ms.endOfStream(); } catch (e) { note('endOfStream-unntak:' + e.name); }
+            }
+          });
+          try {
+            sb.appendBuffer(buf);
+          } catch (e) {
+            finish('feil (appendBuffer)', e.name + ': ' + e.message);
+          }
+        }).catch(function (e) {
+          finish('feil (fetch)', String(e));
+        });
+      });
+      ms.addEventListener('sourceended', function () { note('sourceended'); });
+      ms.addEventListener('sourceclose', function () { note('sourceclose'); });
+      v.src = objectUrl;
+      startPlay();
+    } else {
+      v.src = t.src;
+      v.load();
+      startPlay();
+    }
+
+    function finishRow(result, video, cls, details) {
+      cells.res.textContent = result;
+      cells.tr.className = cls;
+      cells.rs.textContent = video ? stateName(RS, video.readyState) : '';
+      cells.ns.textContent = video ? stateName(NS, video.networkState) : '';
+      cells.det.textContent = details;
+      setResult(key, shortCode(result));
+      renderSummary();
+    }
+  }
+
+  function runAll(i) {
+    if (i >= TESTS.length) {
+      stageLabel.textContent = 'ferdig';
+      renderHints();
+      return;
+    }
+    runTest(TESTS[i], i + 1, function () { runAll(i + 1); });
+  }
+
+  // ---- tolkning -----------------------------------------------------------
+
+  function renderHints() {
+    var r = results;
+    function ok(k) { return r[k] === 'J'; }
+    function bad(k) { return r[k] && r[k] !== 'J' && r[k] !== '-'; }
+    var hints = [];
+
+    if (r.N2 === 'N') hints.push('Fila kommer ikke riktig fram med fetch (N2). Se på nettverket/proxyen før dekodingen.');
+    if (ok('1')) hints.push('entur.mp4 spiller her. Feilen på tavla ligger da i selve tavla (annen kode, flere elementer, skjult video eller lignende), ikke i fila.');
+    if (bad('1') && ok('2')) hints.push('entur.mp4 spiller bare forbi cachen: nettleserens HTTP-cache har trolig en ødelagt kopi.');
+    if (bad('1') && ok('3')) hints.push('Metadata for entur.mp4 kommer fram, men avspillingen feiler: nettverket er i orden, problemet er dekoding.');
+    if (bad('1') && bad('3') && ok('N2')) hints.push('fetch får hele fila, men <video> får ikke engang metadata: mediespillerens egen nedlasting (eget nett-/TLS-oppsett) er en mistenkt.');
+    if (bad('1') && ok('4')) hints.push('Liten H.264 Baseline spiller, men ikke entur.mp4: noe med 1080p/High/nivå 5.0 er problemet.');
+    if (bad('1') && ok('6')) hints.push('1080p High på nivå 4.0 spiller: å kode om entur.mp4 til nivå 4.0 er en mulig løsning.');
+    if (bad('1') && bad('4') && bad('6') && (ok('7') || ok('8'))) hints.push('Ingen H.264 spiller, men WebM gjør: H.264-dekoderen ser ut til å være borte; WebM er en mulig omvei.');
+    if (bad('1') && (ok('9') || ok('10'))) hints.push('MSE spiller, vanlig URL gjør det ikke: dekoderen virker, feilen sitter i hvordan spilleren laster fila selv.' + (ok('10') ? ' MSE med entur.mp4 virker, så det er en mulig omvei.' : ''));
+    var anyOk = false;
+    for (var k in r) if (/^\d+$/.test(k) && r[k] === 'J') anyOk = true;
+    if (only) hints.push('Noen tester ble hoppet over med ?bare, så tolkningen er ufullstendig.');
+    if (!anyOk && bad('1') && bad('4')) hints.push('Ingenting spiller, heller ikke små filer, WebM eller MSE: mediespilleren på skjermen er trolig ødelagt (fastvare, innstilling eller oppdatering), ikke fila eller serveren.');
+    if (!hints.length) hints.push('Ingen enkel regel slo til. Ta bilde av hele siden.');
+
+    var ul = document.getElementById('hints');
+    ul.innerHTML = '';
+    hints.forEach(function (h) { ul.appendChild(el('li', null, h)); });
+  }
+
+  runNetwork(function () { runAll(0); });
+})();
+</script>
