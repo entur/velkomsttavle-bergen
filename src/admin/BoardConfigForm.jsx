@@ -4,10 +4,8 @@ import { PrimaryButton } from '@entur/button';
 import { TextField } from '@entur/form';
 
 import BottomSection from './BottomSection';
-import BrandingSection from './BrandingSection';
 import CarouselSection from './CarouselSection';
 import WelcomeSection from './WelcomeSection';
-import VyDraktField from '../rampenisse/VyDraktField'; // rampenisse
 import { NAME_MAX_LENGTH } from '../boards/boardConfig';
 import {
     addCarouselModule,
@@ -25,8 +23,9 @@ import { fetchAdventKeys } from '../quiz/quizRepository';
 import { networkNow } from '../time/networkClock';
 
 /**
- * Oppsettet for én tavle, som fire seksjoner som speiler de fire feltene på
- * skjermen.
+ * Oppsettet for én tavle, som tre seksjoner: logo og velkomstmelding,
+ * karusellen og bunnstripa. Toppen og midtfeltet var to seksjoner før, men
+ * står nå i ett bilde (`WelcomeScene.jsx`) uten valg for toppen.
  *
  * Denne komponenten eier draften og har ingen felt selv utenom navnet.
  * Seksjonene får `draft`, `errors` og handlerne de trenger, og leser bare sine
@@ -124,9 +123,6 @@ function BoardConfigForm({ board, userEmail }) {
                 />
             </div>
 
-            <BrandingSection draft={draft} errors={errors} update={update} />
-
-            <VyDraktField draft={draft} update={update} />{/* rampenisse */}
 
             <WelcomeSection draft={draft} errors={errors} update={update} updateDay={updateDay} />
 

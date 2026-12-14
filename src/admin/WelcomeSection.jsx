@@ -2,12 +2,15 @@ import { SmallAlertBox } from '@entur/alert';
 import { Checkbox, Radio, RadioGroup, TextField } from '@entur/form';
 
 import FormSection from './FormSection';
-import SurfacePicker from './SurfacePicker';
 import { GREETING_TEXT_MAX_LENGTH, PLACE_NAME_MAX_LENGTH } from '../boards/boardConfig';
 import { DAY_LABELS } from '../boards/openingHours';
 
 /**
- * Midtfeltet: overskriften, hilsenen, åpningstidene og illustrasjonen.
+ * Logoen og velkomstmeldingen, som står i ett bilde øverst på skjermen
+ * (`WelcomeScene.jsx`). Bildet har sin egen himmel og ingenting å velge, så
+ * her står bare det som hører til velkomstmeldingen: overskriften, hilsenen,
+ * åpningstidene og dyret. Det er ingen fargevelger: `middleSurface`
+ * lagres som før, men ingenting leser det.
  *
  * Stedsnavnet bor her og ikke øverst i skjemaet fordi det er her overskriften
  * det lager faktisk står. Overskriften vises uansett hvilke av valgene under
@@ -16,8 +19,8 @@ import { DAY_LABELS } from '../boards/openingHours';
 function WelcomeSection({ draft, errors, update, updateDay }) {
     return (
         <FormSection
-            title="Velkomstmelding"
-            help="Feltet under toppen. Meldinger vises alltid øverst her, og overskriften står der uansett hva du velger."
+            title="Logo og velkomstmelding"
+            help="Øverst på skjermen står Entur-logoen og velkomstmeldingen i ett bilde som bytter med årstiden, med et dyr i landskapet. Meldinger vises alltid over velkomstmeldingen, og overskriften står der uansett hva du velger."
         >
             <div style={{ maxWidth: '20rem' }}>
                 <TextField
@@ -35,7 +38,7 @@ function WelcomeSection({ draft, errors, update, updateDay }) {
                     checked={draft.staffImage}
                     onChange={(event) => update('staffImage', event.target.checked)}
                 >
-                    Vis ansatt-illustrasjon
+                    Vis dyr ved velkomstmeldingen
                 </Checkbox>
 
                 <Checkbox
@@ -110,14 +113,6 @@ function WelcomeSection({ draft, errors, update, updateDay }) {
                     </div>
                 )}
             </div>
-
-            <SurfacePicker
-                name="middleSurface"
-                label="Farge"
-                value={draft.middleSurface}
-                onChange={(surface) => update('middleSurface', surface)}
-                error={errors.middleSurface}
-            />
         </FormSection>
     );
 }

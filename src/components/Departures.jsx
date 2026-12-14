@@ -38,7 +38,7 @@ function tid(date) {
  *
  * `ContrastContext.Provider` er nødvendig nettopp for det tilfellet: TravelTag
  * velger mellom standard- og contrast-paletten med `useContrast()`, og
- * `Departures` ligger utenfor `<Contrast>`-wrapperen i `MiddleBand`. Uten
+ * `Departures` ligger utenfor `<Contrast>`-wrapperen i `WelcomeScene`. Uten
  * provideren får bussmerket standardfyllet `#c5044e`, som er kontrast 2.61 mot
  * mørkeblå flate og 1.65 mot den lysere — altså borte. Vi setter bare
  * konteksten, ikke `<Contrast>` selv, som også ville satt bakgrunn og
