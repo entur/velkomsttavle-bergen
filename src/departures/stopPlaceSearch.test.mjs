@@ -8,7 +8,7 @@ function geocoderSvar(features) {
 }
 
 function treff(id, label) {
-    return { properties: { id, label } };
+    return { properties: { id, names: { default: label.split(',')[0], display: label } } };
 }
 
 describe('searchStopPlaces', () => {
@@ -45,9 +45,11 @@ describe('searchStopPlaces', () => {
                 return geocoderSvar([]);
             },
         });
-        assert.match(sett.url, /geocoder\/v1\/autocomplete/);
-        assert.match(sett.url, /text=Bergen%20stasjon/);
-        assert.match(sett.url, /layers=venue/);
+        assert.match(sett.url, /geocoder\/v3\/autocomplete/);
+        assert.match(sett.url, /q=Bergen%20stasjon/);
+        assert.match(sett.url, /layers=stopPlace/);
+        assert.match(sett.url, /[?&]limit=5(&|$)/);
+        assert.doesNotMatch(sett.url, /[?&](text|size)=/);
         assert.equal(sett.options.headers['ET-Client-Name'], 'entur-velkomsttavle');
     });
 

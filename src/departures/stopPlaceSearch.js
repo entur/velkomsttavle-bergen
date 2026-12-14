@@ -4,13 +4,13 @@
  * Brukes bare av admin. `NSR:StopPlace:59983` er ikke noe et menneske skal
  * taste, så oppsettskjemaet har et søkefelt framfor et id-felt.
  *
- * `layers=venue` er det som gir stoppesteder. Uten filteret kommer også
+ * `layers=stopPlace` er det som gir stoppesteder. Uten filteret kommer også
  * adresser og gater, som ikke har noen avganger.
  */
 import { isValidStopPlaceId } from '../boards/boardConfig.js';
 import { ET_CLIENT_NAME } from './enturDepartures.js';
 
-const ENDPOINT = 'https://api.entur.io/geocoder/v1/autocomplete';
+const ENDPOINT = 'https://api.entur.io/geocoder/v3/autocomplete';
 const MAX_RESULTS = 5;
 
 export async function searchStopPlaces(text, { fetchImpl = fetch } = {}) {
@@ -18,7 +18,7 @@ export async function searchStopPlaces(text, { fetchImpl = fetch } = {}) {
     if (query === '') {
         return [];
     }
-    const url = `${ENDPOINT}?text=${encodeURIComponent(query)}&size=${MAX_RESULTS}&layers=venue`;
+    const url = `${ENDPOINT}?q=${encodeURIComponent(query)}&limit=${MAX_RESULTS}&layers=stopPlace`;
     try {
         const response = await fetchImpl(url, { headers: { 'ET-Client-Name': ET_CLIENT_NAME } });
         if (!response.ok) {
@@ -27,7 +27,10 @@ export async function searchStopPlaces(text, { fetchImpl = fetch } = {}) {
         }
         const body = await response.json();
         return (body.features ?? [])
-            .map((feature) => ({ id: feature?.properties?.id, label: feature?.properties?.label ?? '' }))
+            .map((feature) => {
+                const names = feature?.properties?.names;
+                return { id: feature?.properties?.id, label: names?.display ?? names?.default ?? '' };
+            })
             .filter((treff) => isValidStopPlaceId(treff.id));
     } catch (error) {
         console.warn('Klarte ikke søke etter stoppested', error);
