@@ -11,34 +11,34 @@ Hva som står på en tavle bestemmes av et dokument i Firestore-collectionen
 dokumentet, og en endring i admin slår ut på skjermen innen sekunder uten at
 noen laster siden på nytt.
 
-Layouten er den samme på alle tavler — fire felt ovenfra og ned — men innholdet
-i hvert felt velges per tavle:
+Layouten er den samme på alle tavler — tre felt ovenfra og ned: velkomstbildet
+(logoen og velkomstmeldingen i ett bilde), karusellen og bunnstripa. Innholdet
+velges per tavle:
 
 | Felt | Moduler |
 |---|---|
-| Farger | `topSurface`, `middleSurface`, `carouselSurface` og `bottomSurface` — hvert av de fire feltene velger sin egen flate fra en tabell med ti navngitte farger, se under |
-| Toppen | `video` (intro-videoen) eller `logo` (Entur-logoen) |
-| Midten | `greeting` (hilsen, automatisk eller fast tekst) og `openingHours` (åpningstider lagt inn dag for dag). Ansatt-illustrasjonen (`staffImage`) er et eget valg, uavhengig av begge |
+| Farger | `carouselSurface` og `bottomSurface` — karusellen og stripa velger hver sin flate fra en tabell med ti navngitte farger, se under. Velkomstbildet har sin egen himmel |
+| Velkomstbildet | `greeting` (hilsen, automatisk eller fast tekst) og `openingHours` (åpningstider lagt inn dag for dag). Dyret ved velkomstmeldingen (`staffImage`) er et eget valg, uavhengig av begge |
 | Karusellen | `weather` (værmelding for valgte koordinater), `floorplan` (plantegning), `departures` (avgangstider fra ett stoppested) og `advent` (julekalender) |
 | Bunnstripa | `weather` i en kompakt visning — samme værmodul kan stå i karusellen eller i stripa, aldri begge på én gang |
 
 Overskriften «Velkommen til Entur `<stedsnavn>`» og eventuelle **varsler** står
-alltid i midtfeltet, uansett hvilke moduler tavla har. Ukjente modultyper hoppes
+alltid i velkomstbildet, uansett hvilke moduler tavla har. Ukjente modultyper hoppes
 over, så en skjerm som ikke er lastet på nytt svartner ikke av at noen legger
 til en modul den ikke kjenner. Er karusellen tom, faller feltet bort og
-midtfeltet får plassen; er bunnstripa tom, faller den bort på samme måte.
+velkomstbildet får plassen; er bunnstripa tom, faller den bort på samme måte.
 
-Alle fire feltene velger hver sin **flate** fra en lukket liste med ti
-navngitte farger (`topSurface`, `middleSurface`, `carouselSurface` og
-`bottomSurface`) — ikke en fri fargevelger, slik at kontrasten kan måles for
+Karusellen og stripa velger hver sin **flate** fra en lukket liste med ti
+navngitte farger (`carouselSurface` og `bottomSurface`) — ikke en fri fargevelger, slik at kontrasten kan måles for
 alle ti på én gang. Flaten gjelder hele feltet, ikke enkeltmoduler — et felt
 som skifter bakgrunn mellom slides er en feil, ikke et design. Tabellen ligger i
 [`src/boards/surfaces.js`](src/boards/surfaces.js), som har en test som
 kontrastmåler seg selv.
 
-Tavla har altså **fire uavhengige fargevalg**, ett per felt. De kom fra hver
-sin endring og er ikke koblet — en tavle kan settes mørk øverst og lys i
-stripa. Om de bør slås sammen er ikke avgjort.
+Tavla har altså **to uavhengige fargevalg**. Toppen og midten hadde hvert sitt
+(`topSurface`, `middleSurface`), men velkomstbildet har sin egen himmel. De to
+feltene normaliseres og lagres fortsatt, men ingenting på skjermen leser dem. I admin står logoen og
+velkomstmeldingen i én seksjon, uten fargevalg.
 
 Feltet `theme` (`dark`/`light`) styrte tidligere toppen og midten samlet, og
 `carouselTheme` styrte karusellen på samme vis. Begge er utgått til fordel for
@@ -58,31 +58,53 @@ hånd i konsollet.
 
 Modulene i detalj:
 
-1. **Intro-video** (`top: video`) – `public/entur.mp4` spilles av i loop øverst
-   (lyd av, autoplay). Videoen serveres same-origin med `immutable`-cache (se
-   `firebase.json`) slik at den looper fra nettleser-cache uten flaky
-   nettverkskall. Alternativet `top: logo` viser Entur-logoen, i den varianten
-   som passer fargevalget.
+1. **Velkomstbildet** – logoen og velkomstmeldingen i ett bilde
+   (`WelcomeScene.jsx`): Entur-logoen øverst, varsler og velkomstmeldingen
+   under, og et dyr som står i landskapet nederst. Snø og regn faller over
+   hele bildet, og om våren og sommeren driver skyer sakte over himmelen.
+   Bildet bytter med årstiden:
+
+   | Årstid | Bevegelse | Dyret | Ellers i bildet |
+   |---|---|---|---|
+   | Jul (desember) | snø | snømann med et lite juletre | julelys over toppen og en julestjerne som henger |
+   | Vinter (januar–februar) | snø | isbjørn | snødekte fjell |
+   | Vår (mars–mai) | skyer som driver | elg | grønne fjell med snø igjen på toppen, bjørker og blomster |
+   | Sommer (juni–august) | noen få skyer som driver | hund med en ball | sol, og en fjord med en seilbåt mellom fjellene og enga |
+   | Høst (september–november) | regn | pinnsvin | fjell og et tre i høstfarger, tåke, en rød hytte med lys i vinduet, vanndammer og blader på bakken |
+
+   Pærene og stjernene gløder sakte. Julelysene er hentet fra julemodusen på
+   billettautomatene (`entur/automat-app`). Dyrene er illustrasjoner fra
+   Linje, Enturs designsystem (`entur/design-system`, under
+   `apps/documentation/src/downloads/illustrations/Animals`), i
+   kontrastvarianten for Entur-blå bakgrunn. De ligger i `public/linje/`, og
+   er valgt så de hører hjemme i landskapet, uten skilt eller gangfelt rundt
+   seg. Hvert dyr har sin egen høyde (`ANIMALS` i `WelcomeScene.jsx`). Alt
+   er SVG og CSS-animasjon, uten noe å trykke på.
+
+   Toppen og midten var tidligere to felt, og toppen hadde et valg mellom
+   intro-video og logo (`top.kind`). Samsung-skjermen i Bergen sluttet i
+   desember 2026 å spille video i det hele tatt. `top.kind` lagres fortsatt
+   fordi firestore.rules krever feltet, men ingenting leser det.
+   `public/entur.mp4` og `/videotest.html` ligger igjen som diagnoseverktøy.
 2. **Velkomsthilsen** (`greeting`) – en hilsen under «Velkommen til Entur
    Bergen». Med `text: 'auto'` varierer hilsenen med klokkeslett og ukedag (god
    morgen, vel hjem, god helg osv.) og oppdateres hvert 15. minutt; ellers står
    den faste teksten fra oppsettet.
 
-   **Ansatt-illustrasjonen** (`staffImage`) er et eget valg på tavla, ikke en del
-   av hilsenen: en tilfeldig av `staff_man.svg` / `staff_woman.svg` står til
-   venstre for innholdet i midtfeltet, uansett om tavla har hilsen,
-   åpningstider eller bare overskriften.
+   **Dyret** er et eget valg på tavla («Vis dyr ved velkomstmeldingen» i
+   admin), ikke en del av hilsenen: det står til venstre for
+   velkomstmeldingen, uansett om tavla har hilsen, åpningstider eller bare
+   overskriften. Feltet heter fortsatt `staffImage`, fordi det sto en
+   ansatt-illustrasjon der før.
 
-   **Juletema** slås på av seg selv i desember, på alle tavler: snø daler
-   over bakgrunnen i midtfeltet, og ansatt-illustrasjonen byttes til
-   `staff_man_christmas.svg` / `staff_woman_christmas.svg` med nisselue. Det er
-   ingen bryter — datoen (`isChristmasSeason` i `src/boards/season.js`)
-   avgjør. Tavler lagret mens det var en bryter, kan ha et `christmas`-felt;
-   det leses ikke. Snøen er ren CSS-animasjon på `transform`
-   (`Snowfall.jsx`), hvit på mørke flater og i tekstfargen med lav opasitet
-   på lyse.
+   **Årstid og juletema** slås på av seg selv, på alle tavler. I desember
+   ønsker den automatiske hilsenen god jul (`src/boards/greeting.js`). Det er
+   ingen bryter — datoen (`seasonAt` og `isChristmasSeason` i
+   `src/boards/season.js`) avgjør. Tavler lagret mens det var en bryter, kan ha et `christmas`-felt;
+   det leses ikke. Snøen og regnet (`Falling.jsx`) og skyene (`Clouds` i
+   `WelcomeScene.jsx`) er ren CSS-animasjon på `transform`.
 
-   **Åpningstider** (`openingHours`) er den andre modulen i midtfeltet. Sju dager
+   **Åpningstider** (`openingHours`) er den andre modulen i velkomstbildet. Sju dager
    med åpner/stenger eller «Stengt», lagt inn i et skjema. Tavla slår sammen
    dager som ligger etter hverandre og har samme verdi, slik at fem like ukedager
    blir «Mandag–Fredag 08:00–16:00». Det finnes ingen «åpent nå»-logikk.
@@ -281,7 +303,7 @@ yarn deploy:firebase
 
 ## Varsler og admin-side
 
-Tavla kan vise tidsstyrte meldinger øverst i midtfeltet. Meldingene
+Tavla kan vise tidsstyrte meldinger over velkomstmeldingen. Meldingene
 legges inn på `/admin` og lagres i Firestore i `ent-tavleber-prd`.
 
 Hver melding har tittel, tekst, nivå, et tidsrom og en av/på-bryter. Nivået

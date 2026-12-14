@@ -346,18 +346,3 @@ describe('rettelser fra gjennomgangen', () => {
         assert.equal('savedOptionCount' in advent.doors[2], false);
     });
 });
-
-// rampenisse: fjernes sammen med src/rampenisse/. Se README.md der.
-describe('vyDrakt', () => {
-    it('overlever draftFrom og configFrom', () => {
-        assert.equal(configFrom(draftFrom({ ...fullBoard(), vyDrakt: true })).vyDrakt, true);
-        assert.equal(configFrom(draftFrom(fullBoard())).vyDrakt, false);
-    });
-});
-
-describe('rampenisseSkjerm', () => {
-    it('overlever draftFrom og configFrom', () => {
-        assert.equal(configFrom(draftFrom({ ...fullBoard(), rampenisseSkjerm: true })).rampenisseSkjerm, true);
-        assert.equal(configFrom(draftFrom(fullBoard())).rampenisseSkjerm, false);
-    });
-});

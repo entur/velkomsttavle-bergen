@@ -18,6 +18,15 @@ import {
     SURFACES,
 } from './surfaces.js';
 
+/**
+ * Hva som sto i toppen, da det var et valg. Toppen viser nå alltid logoen i
+ * velkomstbildet (`WelcomeScene.jsx`), og valget er borte fra admin.
+ *
+ * Feltet `top.kind` normaliseres og lagres likevel som før, fordi
+ * firestore.rules krever det (`d.top.kind in ['video', 'logo']`). Ingenting på
+ * skjermen leser det. Det samme gjelder `topSurface` og `middleSurface`: bildet
+ * har sin egen himmel.
+ */
 export const TOP_KINDS = ['video', 'logo'];
 
 /** Navnene modulene har i admin. Katalogen og etikettene hører sammen. */
@@ -80,8 +89,6 @@ export function normalizeBoardConfig(id, data = {}) {
             : DEFAULT_BOTTOM_SURFACE,
         middle: normalizeModules(source.middle, MIDDLE_TYPES, MIDDLE_NORMALIZERS),
         ...screenModules(source),
-        vyDrakt: source.vyDrakt === true, // rampenisse
-        rampenisseSkjerm: source.rampenisseSkjerm === true, // rampenisse
     };
 }
 
@@ -174,8 +181,6 @@ export function toFirestoreBoard(config, userEmail) {
         middle: config.middle,
         carousel: config.carousel,
         bottom: config.bottom,
-        vyDrakt: config.vyDrakt === true, // rampenisse
-        rampenisseSkjerm: config.rampenisseSkjerm === true, // rampenisse
         updatedBy: userEmail,
     };
 }

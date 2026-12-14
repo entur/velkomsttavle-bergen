@@ -5,12 +5,12 @@ import WeatherStripe from './WeatherStripe';
  * Feltet nederst på tavla.
  *
  * Rendrer modulene i `bottom` eksplisitt, ikke ved å iterere over en registry —
- * samme grep som `MiddleBand` bruker for `middle`. En ny type i `BOTTOM_TYPES`
+ * samme grep som `WelcomeScene` bruker for `middle`. En ny type i `BOTTOM_TYPES`
  * må derfor også legges inn her.
  *
  * Høyden er fast, ikke `flex: 1`: stripa skal være en stripe, og karusellen over
- * skal få resten. `MiddleBand` kjenner tallet gjennom `hasBottom`, ikke gjennom
- * dette tallet direkte — men taket `middleHeight` setter i MiddleBand.jsx er
+ * skal få resten. `WelcomeScene` kjenner tallet gjennom `hasBottom`, ikke gjennom
+ * dette tallet direkte — men taket `sceneHeight` setter i WelcomeScene.jsx er
  * regnet ut fra denne høyden. Endrer du HEIGHT, se det tallet også.
  *
  * Piksler, ikke vh. Innholdet i stripa er fysisk: værsymboler på 44 piksler og

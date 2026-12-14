@@ -14,7 +14,7 @@
  * byggetider. Same-origin-svar har ingen slik begrensning, og Firebase Hosting
  * sin `Date` ble målt til å stemme på sekundet.
  *
- * Modulnivå-tilstand framfor props: `AlertBanner` bor i `MiddleBand` og
+ * Modulnivå-tilstand framfor props: `AlertBanner` bor i `WelcomeScene` og
  * `Departures` i karusellen, så en delt verdi måtte ellers vært tredd gjennom
  * to uavhengige grener av treet. Regnestykket og hentingen er skilt ut som rene
  * funksjoner, slik at det som kan testes, testes.

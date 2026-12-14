@@ -13,7 +13,7 @@ import {
 import { fetchRevealedKey } from '../quiz/quizRepository';
 import { networkNow } from '../time/networkClock';
 import QrCode from './QrCode';
-import { FlakeIcon } from './Snowfall';
+import { FlakeIcon } from './Falling';
 
 /** Hvor ofte kalenderen ser på klokka. Nok til å bytte luke rett over midnatt. */
 const CLOCK_TICK_MS = 60 * 1000;

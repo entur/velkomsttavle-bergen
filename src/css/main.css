@@ -81,13 +81,13 @@
     margin-right: 1rem;
 }
 /**
- * Snøen i midtfeltet når tavla har juletema. Se `Snowfall.jsx`.
+ * Det som daler i velkomstbildet. Se `Falling.jsx`.
  *
- * `.snowfall__fall` er like høyt som feltet, så `translateY(100%)` er
- * feltets høyde, uansett hvor høyt midtfeltet er på en gitt tavle.
+ * `.falling__fall` er like høyt som feltet, så `translateY(100%)` er
+ * feltets høyde, uansett hvor høyt feltet er på en gitt tavle.
  * Fnugget sitter øverst i det, og -10 % starter det like over kanten.
  */
-.snowfall {
+.falling {
     /* Ikke `inset: 0`: den kom i Chromium 87, og Tizen-skjermen kjører 85. */
     position: absolute;
     top: 0;
@@ -99,35 +99,85 @@
     z-index: 0;
 }
 
-.snowfall__fall {
+.falling__fall {
     position: absolute;
     top: 0;
     bottom: 0;
-    animation-name: snowfall-fall;
+    animation-name: falling-fall;
     animation-timing-function: linear;
     animation-iteration-count: infinite;
     will-change: transform;
 }
 
-.snowfall__sway {
-    animation-name: snowfall-sway;
+.falling__sway {
+    animation-name: falling-sway;
     animation-timing-function: ease-in-out;
     animation-iteration-count: infinite;
     animation-direction: alternate;
 }
 
-.snowfall__dot {
+.falling__dot {
     display: block;
     border-radius: 50%;
     background-color: currentColor;
 }
 
-@keyframes snowfall-fall {
+@keyframes falling-fall {
     from { transform: translateY(-10%); }
     to { transform: translateY(100%); }
 }
 
-@keyframes snowfall-sway {
+@keyframes falling-sway {
     from { transform: translateX(-12px); }
     to { transform: translateX(12px); }
 }
+
+/*
+ * Skyene om våren og sommeren driver sakte fra venstre mot høyre. Det ytre
+ * elementet er like bredt som bildet, og skya sitter ytterst til venstre i
+ * det med bredde 22 %: fra -22 % er den akkurat utenfor venstre kant, ved
+ * 100 % akkurat utenfor høyre. Se `Clouds` i WelcomeScene.jsx.
+ */
+.drifting {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.drifting__cloud {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    animation-name: drifting;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    will-change: transform;
+}
+
+@keyframes drifting {
+    from { transform: translateX(-22%); }
+    to { transform: translateX(100%); }
+}
+
+/*
+ * Pærene i julelysene og stjernene i stemningsbildet gløder sakte, hver i sin
+ * takt (varighet og forsinkelse settes per element). Bare opasitet, på en
+ * radialgradient: et blur-filter måtte tegnes på nytt hvert bilde, og det
+ * orker ikke skjermen. Langt under WCAG 2.3.1 sin grense på tre blink i sekundet.
+ */
+.season-glow {
+    opacity: 0.35;
+    animation-name: season-glow;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
+}
+
+@keyframes season-glow {
+    to { opacity: 1; }
+}
+
