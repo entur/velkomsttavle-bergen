@@ -1,0 +1,464 @@
+[
+  {
+    "id": "animals-beaver",
+    "category": "Animals",
+    "name": "Beaver",
+    "light": "animals-beaver.svg",
+    "dark": "animals-beaver-kontrast.svg"
+  },
+  {
+    "id": "animals-dog",
+    "category": "Animals",
+    "name": "Dog",
+    "light": "animals-dog.svg",
+    "dark": "animals-dog-kontrast.svg"
+  },
+  {
+    "id": "animals-doves",
+    "category": "Animals",
+    "name": "Doves",
+    "light": "animals-doves.svg",
+    "dark": "animals-doves-kontrast.svg"
+  },
+  {
+    "id": "animals-ducks",
+    "category": "Animals",
+    "name": "Ducks",
+    "light": "animals-ducks.svg",
+    "dark": "animals-ducks-kontrast.svg"
+  },
+  {
+    "id": "animals-goat",
+    "category": "Animals",
+    "name": "Goat",
+    "light": "animals-goat.svg",
+    "dark": "animals-goat-kontrast.svg"
+  },
+  {
+    "id": "animals-hamster",
+    "category": "Animals",
+    "name": "Hamster",
+    "light": "animals-hamster.svg",
+    "dark": "animals-hamster-kontrast.svg"
+  },
+  {
+    "id": "animals-hedgehog",
+    "category": "Animals",
+    "name": "Hedgehog",
+    "light": "animals-hedgehog.svg",
+    "dark": "animals-hedgehog-kontrast.svg"
+  },
+  {
+    "id": "animals-kitty",
+    "category": "Animals",
+    "name": "Kitty",
+    "light": "animals-kitty.svg",
+    "dark": "animals-kitty-kontrast.svg"
+  },
+  {
+    "id": "animals-mouse",
+    "category": "Animals",
+    "name": "Mouse",
+    "light": "animals-mouse.svg",
+    "dark": "animals-mouse-kontrast.svg"
+  },
+  {
+    "id": "animals-musk-ox",
+    "category": "Animals",
+    "name": "Musk ox",
+    "light": "animals-musk-ox.svg",
+    "dark": "animals-musk-ox-kontrast.svg"
+  },
+  {
+    "id": "animals-polar-bear",
+    "category": "Animals",
+    "name": "Polar bear",
+    "light": "animals-polar-bear.svg",
+    "dark": "animals-polar-bear-kontrast.svg"
+  },
+  {
+    "id": "animals-rabbit",
+    "category": "Animals",
+    "name": "Rabbit",
+    "light": "animals-rabbit.svg",
+    "dark": "animals-rabbit-kontrast.svg"
+  },
+  {
+    "id": "animals-snowman",
+    "category": "Animals",
+    "name": "Snowman",
+    "light": "animals-snowman.svg",
+    "dark": "animals-snowman-kontrast.svg"
+  },
+  {
+    "id": "animals-squirrel",
+    "category": "Animals",
+    "name": "Squirrel",
+    "light": "animals-squirrel.svg",
+    "dark": "animals-squirrel-kontrast.svg"
+  },
+  {
+    "id": "devices-desktop-screen",
+    "category": "Devices",
+    "name": "Desktop screen",
+    "light": "devices-desktop-screen.svg",
+    "dark": "devices-desktop-screen-kontrast.svg"
+  },
+  {
+    "id": "devices-mobile",
+    "category": "Devices",
+    "name": "Mobile",
+    "light": "devices-mobile.svg",
+    "dark": "devices-mobile-kontrast.svg"
+  },
+  {
+    "id": "devices-mobile-in-hand",
+    "category": "Devices",
+    "name": "Mobile in hand",
+    "light": "devices-mobile-in-hand.svg",
+    "dark": "devices-mobile-in-hand-kontrast.svg"
+  },
+  {
+    "id": "devices-mobile-with-content",
+    "category": "Devices",
+    "name": "Mobile with content",
+    "light": "devices-mobile-with-content.svg",
+    "dark": "devices-mobile-with-content-kontrast.svg"
+  },
+  {
+    "id": "devices-tablet-screen",
+    "category": "Devices",
+    "name": "Tablet screen",
+    "light": "devices-tablet-screen.svg",
+    "dark": "devices-tablet-screen-kontrast.svg"
+  },
+  {
+    "id": "hands-clapping",
+    "category": "Hands",
+    "name": "Clapping",
+    "light": "hands-clapping.svg",
+    "dark": "hands-clapping-kontrast.svg"
+  },
+  {
+    "id": "hands-thumbs-up",
+    "category": "Hands",
+    "name": "Thumbs up",
+    "light": "hands-thumbs-up.svg",
+    "dark": "hands-thumbs-up-kontrast.svg"
+  },
+  {
+    "id": "objects-clock",
+    "category": "Objects",
+    "name": "Clock",
+    "light": "objects-clock.svg",
+    "dark": "objects-clock-kontrast.svg"
+  },
+  {
+    "id": "objects-data",
+    "category": "Objects",
+    "name": "Data",
+    "light": "objects-data.svg",
+    "dark": "objects-data-kontrast.svg"
+  },
+  {
+    "id": "objects-delete",
+    "category": "Objects",
+    "name": "Delete",
+    "light": "objects-delete.svg",
+    "dark": "objects-delete-kontrast.svg"
+  },
+  {
+    "id": "objects-digital-shared-system",
+    "category": "Objects",
+    "name": "Digital shared system",
+    "light": "objects-digital-shared-system.svg",
+    "dark": "objects-digital-shared-system-kontrast.svg"
+  },
+  {
+    "id": "objects-id-based-ticketing",
+    "category": "Objects",
+    "name": "ID-based ticketing",
+    "light": "objects-id-based-ticketing.svg",
+    "dark": "objects-id-based-ticketing-kontrast.svg"
+  },
+  {
+    "id": "objects-leaves",
+    "category": "Objects",
+    "name": "Leaves",
+    "light": "objects-leaves.svg",
+    "dark": "objects-leaves-kontrast.svg"
+  },
+  {
+    "id": "objects-letter",
+    "category": "Objects",
+    "name": "Letter",
+    "light": "objects-letter.svg",
+    "dark": "objects-letter-kontrast.svg"
+  },
+  {
+    "id": "objects-public-transport-system",
+    "category": "Objects",
+    "name": "Public transport system",
+    "light": "objects-public-transport-system.svg",
+    "dark": "objects-public-transport-system-kontrast.svg"
+  },
+  {
+    "id": "objects-tap-card",
+    "category": "Objects",
+    "name": "Tap card",
+    "light": "objects-tap-card.svg",
+    "dark": "objects-tap-card-kontrast.svg"
+  },
+  {
+    "id": "objects-ticket",
+    "category": "Objects",
+    "name": "Ticket",
+    "light": "objects-ticket.svg",
+    "dark": "objects-ticket-kontrast.svg"
+  },
+  {
+    "id": "objects-travel-card",
+    "category": "Objects",
+    "name": "Travel card",
+    "light": "objects-travel-card.svg",
+    "dark": "objects-travel-card-kontrast.svg"
+  },
+  {
+    "id": "scenario-city",
+    "category": "Scenario",
+    "name": "City",
+    "light": "scenario-city.svg",
+    "dark": "scenario-city-kontrast.svg"
+  },
+  {
+    "id": "staff-customer-service",
+    "category": "Staff",
+    "name": "Customer service",
+    "light": "staff-customer-service.svg",
+    "dark": "staff-customer-service-kontrast.svg"
+  },
+  {
+    "id": "staff-entur-staff-man",
+    "category": "Staff",
+    "name": "Entur staff man",
+    "light": "staff-entur-staff-man.svg",
+    "dark": "staff-entur-staff-man-kontrast.svg"
+  },
+  {
+    "id": "staff-entur-staff-woman",
+    "category": "Staff",
+    "name": "Entur staff woman",
+    "light": "staff-entur-staff-woman.svg",
+    "dark": "staff-entur-staff-woman-kontrast.svg"
+  },
+  {
+    "id": "staff-woman-conductor",
+    "category": "Staff",
+    "name": "Woman conductor",
+    "light": "staff-woman-conductor.svg",
+    "dark": "staff-woman-conductor-kontrast.svg"
+  },
+  {
+    "id": "transport-boat",
+    "category": "Transport",
+    "name": "Boat",
+    "light": "transport-boat.svg",
+    "dark": "transport-boat-kontrast.svg"
+  },
+  {
+    "id": "transport-bus",
+    "category": "Transport",
+    "name": "Bus",
+    "light": "transport-bus.svg",
+    "dark": "transport-bus-kontrast.svg"
+  },
+  {
+    "id": "transport-scooter",
+    "category": "Transport",
+    "name": "Scooter",
+    "light": "transport-scooter.svg",
+    "dark": "transport-scooter-kontrast.svg"
+  },
+  {
+    "id": "transport-train",
+    "category": "Transport",
+    "name": "Train",
+    "light": "transport-train.svg",
+    "dark": "transport-train-kontrast.svg"
+  },
+  {
+    "id": "transport-tram",
+    "category": "Transport",
+    "name": "Tram",
+    "light": "transport-tram.svg",
+    "dark": "transport-tram-kontrast.svg"
+  },
+  {
+    "id": "travel-suitcase-blue",
+    "category": "Travel",
+    "name": "Suitcase blue",
+    "light": "travel-suitcase-blue.svg",
+    "dark": "travel-suitcase-blue-kontrast.svg"
+  },
+  {
+    "id": "travel-suitcase-orange",
+    "category": "Travel",
+    "name": "Suitcase orange",
+    "light": "travel-suitcase-orange.svg",
+    "dark": "travel-suitcase-orange-kontrast.svg"
+  },
+  {
+    "id": "travel-teddy-bear",
+    "category": "Travel",
+    "name": "Teddy bear",
+    "light": "travel-teddy-bear.svg",
+    "dark": "travel-teddy-bear-kontrast.svg"
+  },
+  {
+    "id": "travellers-business-traveller-running",
+    "category": "Travellers",
+    "name": "Business traveller running",
+    "light": "travellers-business-traveller-running.svg",
+    "dark": "travellers-business-traveller-running-kontrast.svg"
+  },
+  {
+    "id": "travellers-business-traveller-with-suitcase",
+    "category": "Travellers",
+    "name": "Business traveller with suitcase",
+    "light": "travellers-business-traveller-with-suitcase.svg",
+    "dark": "travellers-business-traveller-with-suitcase-kontrast.svg"
+  },
+  {
+    "id": "travellers-child-reaching-up",
+    "category": "Travellers",
+    "name": "Child reaching up",
+    "light": "travellers-child-reaching-up.svg",
+    "dark": "travellers-child-reaching-up-kontrast.svg"
+  },
+  {
+    "id": "travellers-man-and-child-sitting-on-a-bench",
+    "category": "Travellers",
+    "name": "Man and child sitting on a bench",
+    "light": "travellers-man-and-child-sitting-on-a-bench.svg",
+    "dark": "travellers-man-and-child-sitting-on-a-bench-kontrast.svg"
+  },
+  {
+    "id": "travellers-man-and-woman-hugging",
+    "category": "Travellers",
+    "name": "Man and woman hugging",
+    "light": "travellers-man-and-woman-hugging.svg",
+    "dark": "travellers-man-and-woman-hugging-kontrast.svg"
+  },
+  {
+    "id": "travellers-man-biking",
+    "category": "Travellers",
+    "name": "Man biking",
+    "light": "travellers-man-biking.svg",
+    "dark": "travellers-man-biking-kontrast.svg"
+  },
+  {
+    "id": "travellers-man-checking-the-time",
+    "category": "Travellers",
+    "name": "Man checking the time",
+    "light": "travellers-man-checking-the-time.svg",
+    "dark": "travellers-man-checking-the-time-kontrast.svg"
+  },
+  {
+    "id": "travellers-man-standing-with-backpack",
+    "category": "Travellers",
+    "name": "Man standing with backpack",
+    "light": "travellers-man-standing-with-backpack.svg",
+    "dark": "travellers-man-standing-with-backpack-kontrast.svg"
+  },
+  {
+    "id": "travellers-man-standing-with-dog",
+    "category": "Travellers",
+    "name": "Man standing with dog",
+    "light": "travellers-man-standing-with-dog.svg",
+    "dark": "travellers-man-standing-with-dog-kontrast.svg"
+  },
+  {
+    "id": "travellers-person-reading-newspaper",
+    "category": "Travellers",
+    "name": "Person reading newspaper",
+    "light": "travellers-person-reading-newspaper.svg",
+    "dark": "travellers-person-reading-newspaper-kontrast.svg"
+  },
+  {
+    "id": "travellers-runner",
+    "category": "Travellers",
+    "name": "Runner",
+    "light": "travellers-runner.svg",
+    "dark": "travellers-runner.svg"
+  },
+  {
+    "id": "travellers-senior-walking-with-dog",
+    "category": "Travellers",
+    "name": "Senior walking with dog",
+    "light": "travellers-senior-walking-with-dog.svg",
+    "dark": "travellers-senior-walking-with-dog-kontrast.svg"
+  },
+  {
+    "id": "travellers-woman-holding-package",
+    "category": "Travellers",
+    "name": "Woman holding package",
+    "light": "travellers-woman-holding-package.svg",
+    "dark": "travellers-woman-holding-package-kontrast.svg"
+  },
+  {
+    "id": "travellers-woman-on-wheelchair",
+    "category": "Travellers",
+    "name": "Woman on wheelchair",
+    "light": "travellers-woman-on-wheelchair.svg",
+    "dark": "travellers-woman-on-wheelchair-kontrast.svg"
+  },
+  {
+    "id": "travellers-woman-riding-scooter",
+    "category": "Travellers",
+    "name": "Woman riding scooter",
+    "light": "travellers-woman-riding-scooter.svg",
+    "dark": "travellers-woman-riding-scooter-kontrast.svg"
+  },
+  {
+    "id": "travellers-woman-standing-by-luggage",
+    "category": "Travellers",
+    "name": "Woman standing by luggage",
+    "light": "travellers-woman-standing-by-luggage.svg",
+    "dark": "travellers-woman-standing-by-luggage-kontrast.svg"
+  },
+  {
+    "id": "travellers-woman-standing-with-child",
+    "category": "Travellers",
+    "name": "Woman standing with child",
+    "light": "travellers-woman-standing-with-child.svg",
+    "dark": "travellers-woman-standing-with-child-kontrast.svg"
+  },
+  {
+    "id": "travellers-woman-walking-with-guide-dog",
+    "category": "Travellers",
+    "name": "Woman walking with guide dog",
+    "light": "travellers-woman-walking-with-guide-dog.svg",
+    "dark": "travellers-woman-walking-with-guide-dog-kontrast.svg"
+  },
+  {
+    "id": "travellers-woman-walking-with-luggage",
+    "category": "Travellers",
+    "name": "Woman walking with luggage",
+    "light": "travellers-woman-walking-with-luggage.svg",
+    "dark": "travellers-woman-walking-with-luggage-kontrast.svg"
+  },
+  {
+    "id": "travellers-woman-walking-with-phone",
+    "category": "Travellers",
+    "name": "Woman walking with phone",
+    "light": "travellers-woman-walking-with-phone.svg",
+    "dark": "travellers-woman-walking-with-phone-kontrast.svg"
+  },
+  {
+    "id": "travellers-woman-walking-with-phone-and-headphones",
+    "category": "Travellers",
+    "name": "Woman walking with phone and headphones",
+    "light": "travellers-woman-walking-with-phone-and-headphones.svg",
+    "dark": "travellers-woman-walking-with-phone-and-headphones-kontrast.svg"
+  }
+]

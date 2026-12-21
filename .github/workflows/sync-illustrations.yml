@@ -1,0 +1,38 @@
+name: Sync illustrations
+
+on:
+  schedule:
+    - cron: '30 6 * * 1'   # mandager 06:00 UTC
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Sync illustrations from entur/design-system
+        env:
+          FLOORPLAN_SYNC_TOKEN: ${{ secrets.FLOORPLAN_SYNC_TOKEN }}
+        run: node scripts/sync-illustrations.mjs
+
+      - name: Create Pull Request
+        uses: peter-evans/create-pull-request@v8
+        with:
+          commit-message: "chore: sync Linje illustrations from entur/design-system"
+          branch: sync/illustrations
+          delete-branch: true
+          title: "chore: sync Linje illustrations"
+          body: |
+            Automatisk ukentlig sync av Linje-illustrasjoner fra `entur/design-system`.
+            Opprettes kun når kilde-SVG-ene har endret seg.
+          add-paths: |
+            public/linje/illustrasjoner
+            src/illustrations/catalog.json
