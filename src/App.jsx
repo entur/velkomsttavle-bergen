@@ -4,28 +4,34 @@ import OfficeMap from './floorplan/OfficeMap';
 import Carousel from './components/Carousel';
 import BottomBand from './components/BottomBand';
 import ErrorBoundary from './components/ErrorBoundary';
-import WelcomeScene from './components/WelcomeScene';
+import TopField from './components/TopField';
+import TextSlide from './components/TextSlide';
 import BoardMissing from './components/BoardMissing';
 import Departures from './components/Departures';
 import AdventCalendar from './components/AdventCalendar';
 import { startWeatherPolling } from './weather/metForecast';
 import { startDeparturePolling } from './departures/enturDepartures';
 import { networkNow, startClockSync } from './time/networkClock';
-import { landscapeOf, sceneAt } from './boards/season';
+import { sceneAt } from './boards/season';
 import { greetingAt } from './boards/greeting';
 import { osloDateParts } from './boards/advent';
+import { activeScreen } from './boards/activeScreen';
 import { subscribeToBoard } from './boards/boardsRepository';
 import { GREETING_AUTO, boardHeading, findElement } from './boards/boardConfig';
 import { DEFAULT_BOARD_ID } from './routing/parseRoute';
 import { surfacePalette } from './boards/surfaces';
 
-const GREETING_REFRESH_MS = 15 * 60 * 1000;
+/**
+ * Hvor ofte tavla regner ut hva som skal vises: visningstidene, årstiden og
+ * hilsenen. Samme takt som varslene reevalueres i (`useBoardAlerts`).
+ */
+const SCREEN_REFRESH_MS = 30 * 1000;
 
 function App({ boardId = DEFAULT_BOARD_ID }) {
     const [board, setBoard] = useState({ status: 'loading' });
     const [weather, setWeather] = useState(null);
     const [departures, setDepartures] = useState(null);
-    const [autoGreeting, setAutoGreeting] = useState(() => greetingAt(new Date(), { christmas: sceneAt(new Date()) === 'christmas' }));
+    const [now, setNow] = useState(() => networkNow());
 
     // Klokka på skjermen går ikke riktig, og nedtellinga i avgangsvisninga
     // regner mot den. Synkroniseringa eies av App, som står montert hele tida
@@ -41,22 +47,26 @@ function App({ boardId = DEFAULT_BOARD_ID }) {
         },
     ), [boardId]);
 
-    // Hilsenen byttes hvert 15. minutt, uavhengig av configen. Det er også
-    // det som får App til å rendre på nytt, så årstid og jul følger datoen.
+    // Klokka tavla viser etter. Den oppdateres hvert 30. sekund, og det er
+    // det som får App til å rendre på nytt, så visningstider, årstid, jul og
+    // hilsen følger tida uten at noe lastes på nytt.
     useEffect(() => {
-        const update = () => setAutoGreeting(greetingAt(new Date(), { christmas: sceneAt(new Date()) === 'christmas' }));
-        update();
-        const interval = setInterval(update, GREETING_REFRESH_MS);
+        const interval = setInterval(() => setNow(networkNow()), SCREEN_REFRESH_MS);
         return () => clearInterval(interval);
     }, []);
 
     const config = board.status === 'ready' ? board.config : null;
     const screen = config ? config.screen : null;
+    const topPalette = config ? surfacePalette(config.topSurface) : null;
     const carouselPalette = config ? surfacePalette(config.carouselSurface) : null;
     const bottomPalette = config ? surfacePalette(config.bottomSurface) : null;
     // Været kan stå i midten eller i stripa, aldri begge: normaliseringen
     // lar bunnen vinne. Oppslaget må derfor lete begge steder, men finner
     // høyst ett treff — og pollingen under startes bare én gang.
+    //
+    // Oppslaget går i hele skjermen, ikke bare i det som vises nå. Ellers
+    // ville pollingen stoppet og startet med visningstidene, og været eller
+    // avgangene manglet de første sekundene hver gang sliden kom tilbake.
     const weatherModule = screen
         ? (findElement(screen.bottom, 'weather') ?? findElement(screen.middle, 'weather'))
         : undefined;
@@ -101,21 +111,25 @@ function App({ boardId = DEFAULT_BOARD_ID }) {
         return <BoardMissing boardId={boardId} />;
     }
 
-    // Tekstsidene rendres ikke ennå, og faller bort her sammen med alt annet
-    // karusellen ikke kjenner.
-    const slides = screen.middle.map((module) => {
+    const active = activeScreen(screen, now);
+
+    // Typer karusellen ikke kjenner, faller bort her.
+    const slides = active.middle.map((module) => {
         if (module.type === 'weather') {
             return {
+                id: module.id,
                 node: <ErrorBoundary><Weather weather={weather} palette={carouselPalette} /></ErrorBoundary>,
             };
         }
         if (module.type === 'floorplan') {
             return {
+                id: module.id,
                 node: <ErrorBoundary><OfficeMap palette={carouselPalette} /></ErrorBoundary>,
             };
         }
         if (module.type === 'departures') {
             return {
+                id: module.id,
                 node: (
                     <ErrorBoundary>
                         <Departures
@@ -129,13 +143,29 @@ function App({ boardId = DEFAULT_BOARD_ID }) {
         }
         if (module.type === 'advent') {
             return {
+                id: module.id,
                 node: (
                     <ErrorBoundary>
                         <AdventCalendar
                             boardId={boardId}
                             // Fase 0-tavler har ikke lagret noe år: da gjelder i år.
-                            year={module.year ?? osloDateParts(networkNow()).year}
+                            year={module.year ?? osloDateParts(now).year}
                             doors={module.doors}
+                            palette={carouselPalette}
+                        />
+                    </ErrorBoundary>
+                ),
+            };
+        }
+        if (module.type === 'text') {
+            return {
+                id: module.id,
+                node: (
+                    <ErrorBoundary>
+                        <TextSlide
+                            title={module.title}
+                            body={module.body}
+                            illustration={module.illustration}
                             palette={carouselPalette}
                         />
                     </ErrorBoundary>
@@ -145,35 +175,36 @@ function App({ boardId = DEFAULT_BOARD_ID }) {
         return null;
     }).filter(Boolean);
 
-    const hasCarousel = slides.length > 0;
-    const hasBottom = screen.bottom.length > 0;
-    // Uten velkomstbilde i toppen står bildet der likevel, uten hilsen,
-    // åpningstider og dyr.
+    const hasMiddle = slides.length > 0;
+    const hasBottom = active.bottom.length > 0;
+    // Velkomstbildet har sine egne årstider. Det slås opp i hele skjermen,
+    // så scenen og hilsenen er klare også mens bildet ikke har visningstid.
+    // Uten velkomstbilde gjelder standardårstidene.
     const welcomeElement = findElement(screen.top, 'welcome');
-    // Juletemaet og årstiden følger datoen, ikke et valg på tavla. Regnes ved
-    // hver rendring; App rendrer minst hvert 15. minutt når hilsenen byttes.
-    const now = networkNow();
-    const scene = sceneAt(now);
-    const christmas = scene === 'christmas';
-    const season = landscapeOf(scene);
+    const scene = sceneAt(now, welcomeElement ? welcomeElement.seasons : undefined);
+    const autoGreeting = greetingAt(now, { christmas: scene === 'christmas' });
 
-    const welcome = {
-        boardId,
+    const welcomeProps = {
         heading: boardHeading(config.placeName),
         greetingText: welcomeElement ? greetingTextFrom(welcomeElement.greeting, autoGreeting) : null,
         openingHoursDays: welcomeElement ? welcomeElement.openingHours : null,
         showAnimal: welcomeElement ? welcomeElement.showAnimal : false,
-        season,
-        hasCarousel,
-        hasBottom,
+        scene,
     };
 
     return (
         <div className="app" style={{ minHeight: '100vh', minWidth: '100vw', width: '100vw', height: '100vh', boxSizing: 'border-box', margin: 0, padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-            <WelcomeScene christmas={christmas} {...welcome} />
-            {hasCarousel && <Carousel slides={slides} palette={carouselPalette} />}
+            <TopField
+                boardId={boardId}
+                elements={active.top}
+                palette={topPalette}
+                welcomeProps={welcomeProps}
+                hasMiddle={hasMiddle}
+                hasBottom={hasBottom}
+            />
+            {hasMiddle && <Carousel slides={slides} palette={carouselPalette} />}
             {hasBottom && (
-                <BottomBand modules={screen.bottom} palette={bottomPalette} weather={weather} />
+                <BottomBand modules={active.bottom} palette={bottomPalette} weather={weather} />
             )}
         </div>
     );

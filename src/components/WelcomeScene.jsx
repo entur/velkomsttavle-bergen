@@ -1,7 +1,7 @@
 import { Contrast } from '@entur/layout';
 import { Heading2, LeadParagraph } from '@entur/typography';
 
-import AlertBanner from './AlertBanner';
+import { landscapeOf } from '../boards/season';
 import ErrorBoundary from './ErrorBoundary';
 import Falling, { FALLING_BY_SEASON } from './Falling';
 import OpeningHours from './OpeningHours';
@@ -30,8 +30,9 @@ import OpeningHours from './OpeningHours';
  * Skjermen kan ikke trykkes på, så her er ingen trykke-effekter.
  *
  * Bildet har sin egen mørke himmel, så logoen er alltid den hvite og korale og
- * teksten hvit. Fargevalgene toppen og midten hadde (`topSurface`,
- * `middleSurface`), lagres fortsatt, men ingenting leser dem.
+ * teksten hvit. `topSurface` gjelder de andre slidene i toppfeltet (se
+ * TopField.jsx), ikke bildet. `middleSurface` lagres fortsatt, men ingenting
+ * leser den.
  *
  * Skjermen i Bergen står på høykant (1080×1920), men tavla skal også se riktig
  * ut liggende. Pynten plasseres derfor i vh, og landskapet beskjæres på sidene
@@ -88,7 +89,16 @@ const GOLD = '#ffd16b';
 const MINT = '#9fe0c4';
 const WHITE = '#ffffff';
 
-function WelcomeScene({ boardId, heading, greetingText, openingHoursDays, showAnimal, season, christmas, hasCarousel, hasBottom }) {
+/**
+ * `scene` er tavlas scene fra `sceneAt` (`christmas`, `winter`, …). Julepynten
+ * og landskapet utledes her, så kalleren bare trenger å sende én verdi.
+ *
+ * `alertSlot` er varslene, ferdig rendret av `TopField`, som eier abonnementet.
+ * De står der `<AlertBanner>` alltid har stått: under logoen, over hilsenen.
+ */
+function WelcomeScene({ alertSlot, heading, greetingText, openingHoursDays, showAnimal, scene: sceneName, fillsField, hasBottom }) {
+    const christmas = sceneName === 'christmas';
+    const season = landscapeOf(sceneName);
     const scene = SCENES[season] ?? SCENES.winter;
     const animal = showAnimal ? ANIMALS[christmas ? 'christmas' : season] ?? ANIMALS.winter : null;
     const style = {
@@ -99,7 +109,7 @@ function WelcomeScene({ boardId, heading, greetingText, openingHoursDays, showAn
         color: WHITE,
         display: 'flex',
         flexDirection: 'column',
-        ...sceneHeight(hasCarousel, hasBottom),
+        ...sceneHeight(fillsField, hasBottom),
     };
 
     return (
@@ -118,11 +128,9 @@ function WelcomeScene({ boardId, heading, greetingText, openingHoursDays, showAn
             </div>
 
             {/* marginTop: auto setter velkomstmeldingen ned på bakken når bildet
-                er høyere enn innholdet (tavler uten karusell). */}
+                er høyere enn innholdet (når bildet fyller feltet). */}
             <div style={{ position: 'relative', zIndex: 2, marginTop: 'auto', paddingBottom: GROUND, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                <ErrorBoundary>
-                    <AlertBanner boardId={boardId} />
-                </ErrorBoundary>
+                {alertSlot}
                 <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', width: '100%' }}>
                     {animal && (
                         // Dekorativ illustrasjon: tom alt. Dyret står med
@@ -152,11 +160,16 @@ function WelcomeScene({ boardId, heading, greetingText, openingHoursDays, showAn
 /**
  * Hvor mye plass bildet får.
  *
- * Tallene er de samme som før toppen og midtfeltet ble slått sammen: toppen
- * var faste 40vh, og midtfeltet hadde et tak på 28vh med bunnstripe og 45vh
- * uten. Stripa er faste `HEIGHT` fra BottomBand.jsx (180px), så taket må ned
- * når begge feltene under er der — ellers har karusellen ingenting igjen. Uten
- * karusell tar bildet resten, med eller uten stripe.
+ * `fillsField` betyr at bildet skal fylle feltet det står i: enten er det
+ * alene i toppen og midten er tom, så det tar resten av skjermen, med eller
+ * uten stripe, eller så er det en slide i toppkarusellen, der feltet har fast
+ * høyde (`TOP_FIELD_HEIGHT` i TopField.jsx) og bildet skal fylle det.
+ *
+ * Ellers står bildet alene i toppen over midtkarusellen, og da gjelder taket
+ * under. Tallene er de samme som før toppen og midtfeltet ble slått sammen:
+ * toppen var faste 40vh, og midtfeltet hadde et tak på 28vh med bunnstripe og
+ * 45vh uten. Stripa er faste `HEIGHT` fra BottomBand.jsx (180px), så taket må
+ * ned når begge feltene under er der — ellers har karusellen ingenting igjen.
  *
  * Midtfeltets tak er målt på 1920×1080, ikke utledet. Med varsel, hilsen og
  * åpningstider vil innholdet ha rundt 42vh, og noe MÅ klippes på en tavle med
@@ -170,8 +183,8 @@ function WelcomeScene({ boardId, heading, greetingText, openingHoursDays, showAn
  * utslag — regn etter før du stoler på tallene der. Endrer du HEIGHT i
  * BottomBand.jsx, må taket regnes ut på nytt.
  */
-function sceneHeight(hasCarousel, hasBottom) {
-    if (!hasCarousel) {
+function sceneHeight(fillsField, hasBottom) {
+    if (fillsField) {
         return { flex: 1, minHeight: 0 };
     }
     return { flexShrink: 0, maxHeight: hasBottom ? '68vh' : '85vh' };
