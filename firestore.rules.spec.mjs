@@ -251,6 +251,77 @@ describe('boards', () => {
             bottom: [1, 2, 3, 4, 5, 6],
         }), { merge: true }));
     });
+
+    describe('screen', () => {
+        const ola = () => as('ola@entur.org');
+        const tomtScreen = { top: [], middle: [], bottom: [] };
+        const elementer = (n) => Array.from({ length: n }, () => ({ type: 'text' }));
+
+        it('godtar en tom screen', async () => {
+            await assertSucceeds(setDoc(doc(ola(), 'boards/bergen-3'), board({ screen: tomtScreen }), { merge: true }));
+        });
+
+        it('avviser screen.middle med 13 elementer', async () => {
+            await assertFails(setDoc(doc(ola(), 'boards/bergen-3'), board({
+                screen: { ...tomtScreen, middle: elementer(13) },
+            }), { merge: true }));
+        });
+
+        it('avviser screen.bottom med 2 elementer', async () => {
+            await assertFails(setDoc(doc(ola(), 'boards/bergen-3'), board({
+                screen: { ...tomtScreen, bottom: elementer(2) },
+            }), { merge: true }));
+        });
+
+        it('avviser screen som ikke er et objekt', async () => {
+            await assertFails(setDoc(doc(ola(), 'boards/bergen-3'), board({ screen: 'tull' }), { merge: true }));
+        });
+    });
+
+    // Et admin-faner lastet før utrullingen kjører gammel kode som bare skriver
+    // de gamle feltene. Reglene må stoppe det, ellers står screen igjen
+    // utdatert og nye kiosker viser feil skjerm.
+    describe('gammel admin-fane mot tavle med screen', () => {
+        const ola = () => as('ola@entur.org');
+        const screen = { top: [], middle: [], bottom: [] };
+
+        async function seed(medScreen) {
+            await testEnv.withSecurityRulesDisabled(async (context) => {
+                await setDoc(doc(context.firestore(), 'boards/bergen-3'), board(medScreen ? { screen } : {}));
+            });
+        }
+
+        it('avviser en gammeldags lagring som endrer carousel uten screen', async () => {
+            await seed(true);
+            await assertFails(setDoc(doc(ola(), 'boards/bergen-3'), board({
+                carousel: [{ type: 'greeting' }],
+            }), { merge: true }));
+        });
+
+        it('godtar den samme lagringen på en tavle uten screen', async () => {
+            await seed(false);
+            await assertSucceeds(setDoc(doc(ola(), 'boards/bergen-3'), board({
+                carousel: [{ type: 'greeting' }],
+            }), { merge: true }));
+        });
+
+        it('godtar en ny lagring via toFirestoreBoard som endrer både carousel og screen', async () => {
+            await seed(true);
+            const config = normalizeBoardConfig('bergen-3', {
+                name: 'Bergen 3. etasje',
+                placeName: 'Bergen',
+                carousel: [{ type: 'floorplan', plan: 'bergen-3' }],
+            });
+            const payload = toFirestoreBoard(config, 'ola@entur.org');
+            assert.ok(payload.screen, 'nyttelasten må ha screen');
+            await assertSucceeds(setDoc(doc(ola(), 'boards/bergen-3'), payload, { merge: true }));
+        });
+
+        it('godtar en lagring som bare endrer navnet', async () => {
+            await seed(true);
+            await assertSucceeds(setDoc(doc(ola(), 'boards/bergen-3'), board({ name: 'Nytt navn' }), { merge: true }));
+        });
+    });
 });
 
 // De to sidene av skjemaet er hver for seg testet — configFrom/draftFrom har
