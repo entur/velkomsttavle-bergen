@@ -13,7 +13,7 @@ import OpeningHours from './OpeningHours';
  * over hele bildet; om våren og sommeren driver skyer over himmelen i stedet. Her sto tidligere intro-videoen og midtfeltet som to felt;
  * Samsung-skjermen i Bergen sluttet i desember 2026 å spille video.
  *
- * Bildet følger årstiden (`seasonAt` i `src/boards/season.js`):
+ * Bildet følger årstiden (`landscapeOf` i `src/boards/season.js`):
  *
  * - vinter: snødekte fjell, snø og en isbjørn
  * - jul (desember): julelys over toppen, en julestjerne som henger, og en

@@ -11,7 +11,7 @@ import AdventCalendar from './components/AdventCalendar';
 import { startWeatherPolling } from './weather/metForecast';
 import { startDeparturePolling } from './departures/enturDepartures';
 import { networkNow, startClockSync } from './time/networkClock';
-import { isChristmasSeason, seasonAt } from './boards/season';
+import { landscapeOf, sceneAt } from './boards/season';
 import { greetingAt } from './boards/greeting';
 import { osloDateParts } from './boards/advent';
 import { subscribeToBoard } from './boards/boardsRepository';
@@ -25,7 +25,7 @@ function App({ boardId = DEFAULT_BOARD_ID }) {
     const [board, setBoard] = useState({ status: 'loading' });
     const [weather, setWeather] = useState(null);
     const [departures, setDepartures] = useState(null);
-    const [autoGreeting, setAutoGreeting] = useState(() => greetingAt(new Date()));
+    const [autoGreeting, setAutoGreeting] = useState(() => greetingAt(new Date(), { christmas: sceneAt(new Date()) === 'christmas' }));
 
     // Klokka på skjermen går ikke riktig, og nedtellinga i avgangsvisninga
     // regner mot den. Synkroniseringa eies av App, som står montert hele tida
@@ -44,7 +44,7 @@ function App({ boardId = DEFAULT_BOARD_ID }) {
     // Hilsenen byttes hvert 15. minutt, uavhengig av configen. Det er også
     // det som får App til å rendre på nytt, så årstid og jul følger datoen.
     useEffect(() => {
-        const update = () => setAutoGreeting(greetingAt(new Date()));
+        const update = () => setAutoGreeting(greetingAt(new Date(), { christmas: sceneAt(new Date()) === 'christmas' }));
         update();
         const interval = setInterval(update, GREETING_REFRESH_MS);
         return () => clearInterval(interval);
@@ -148,8 +148,9 @@ function App({ boardId = DEFAULT_BOARD_ID }) {
     // Juletemaet og årstiden følger datoen, ikke et valg på tavla. Regnes ved
     // hver rendring; App rendrer minst hvert 15. minutt når hilsenen byttes.
     const now = networkNow();
-    const christmas = isChristmasSeason(now);
-    const season = seasonAt(now);
+    const scene = sceneAt(now);
+    const christmas = scene === 'christmas';
+    const season = landscapeOf(scene);
     const openingHours = findModule(config.middle, 'openingHours');
 
     const welcome = {

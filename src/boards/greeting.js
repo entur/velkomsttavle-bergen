@@ -1,5 +1,3 @@
-import { isChristmasSeason } from './season.js';
-
 /**
  * Hilsenen under overskriften når tavla har `text: 'auto'`: den følger
  * klokkeslett og ukedag, og ønsker god jul i desember.
@@ -22,8 +20,9 @@ const CHRISTMAS = {
     night: 'God jul fra alle oss i Entur!',
 };
 
-export function greetingAt(date) {
-    const texts = isChristmasSeason(date) ? CHRISTMAS : NORMAL;
+// Tekstsettet velges av kalleren (tavlas scene), ikke av datoen her.
+export function greetingAt(date, { christmas = false } = {}) {
+    const texts = christmas ? CHRISTMAS : NORMAL;
     return texts[partOfWeek(date)];
 }
 

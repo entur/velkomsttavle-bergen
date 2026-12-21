@@ -1,39 +1,57 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { isChristmasSeason, seasonAt } from './season.js';
+import { DEFAULT_SEASONS, landscapeOf, normalizeSeasons, sceneAt, SCENES } from './season.js';
 
-describe('isChristmasSeason', () => {
-    it('er jul hele desember', () => {
-        assert.equal(isChristmasSeason(new Date(2026, 11, 1, 0, 0)), true);
-        assert.equal(isChristmasSeason(new Date(2026, 11, 31, 23, 59)), true);
+const at = (iso) => new Date(`${iso}T12:00:00Z`);
+
+describe('sceneAt med standardperioder', () => {
+    it('er jul i desember', () => {
+        assert.equal(sceneAt(at('2026-12-15')), 'christmas');
     });
 
-    it('er ikke jul i november eller januar', () => {
-        assert.equal(isChristmasSeason(new Date(2026, 10, 30, 23, 59)), false);
-        assert.equal(isChristmasSeason(new Date(2027, 0, 1, 0, 0)), false);
+    it('er vinter i januar', () => {
+        assert.equal(sceneAt(at('2026-01-15')), 'winter');
+    });
+
+    it('følger de øvrige årstidene', () => {
+        assert.equal(sceneAt(at('2026-04-15')), 'spring');
+        assert.equal(sceneAt(at('2026-07-15')), 'summer');
+        assert.equal(sceneAt(at('2026-10-15')), 'autumn');
     });
 });
 
-describe('seasonAt', () => {
-    it('er vinter fra desember til og med februar', () => {
-        assert.equal(seasonAt(new Date(2026, 11, 1)), 'winter');
-        assert.equal(seasonAt(new Date(2027, 0, 15)), 'winter');
-        assert.equal(seasonAt(new Date(2027, 1, 28, 23, 59)), 'winter');
+describe('sceneAt med egne perioder', () => {
+    it('lar jul gå over nyttår og vinne over vinteren', () => {
+        const seasons = { ...DEFAULT_SEASONS, christmas: { from: '11-20', to: '01-06' } };
+        assert.equal(sceneAt(at('2026-11-25'), seasons), 'christmas');
+        assert.equal(sceneAt(at('2027-01-03'), seasons), 'christmas');
     });
 
-    it('er vår fra mars til og med mai', () => {
-        assert.equal(seasonAt(new Date(2027, 2, 1)), 'spring');
-        assert.equal(seasonAt(new Date(2027, 4, 31, 23, 59)), 'spring');
+    it('faller tilbake til meteorologisk årstid når ingen treffer', () => {
+        const seasons = { ...DEFAULT_SEASONS, autumn: { from: '09-01', to: '10-31' } };
+        assert.equal(sceneAt(at('2026-11-15'), seasons), 'autumn');
+    });
+});
+
+describe('normalizeSeasons', () => {
+    it('gir standardverdien til en ugyldig årstid', () => {
+        const result = normalizeSeasons({ summer: { from: 'x', to: '08-31' } });
+        assert.deepEqual(result.summer, DEFAULT_SEASONS.summer);
+        assert.deepEqual(Object.keys(result), SCENES);
     });
 
-    it('er sommer fra juni til og med august', () => {
-        assert.equal(seasonAt(new Date(2027, 5, 1)), 'summer');
-        assert.equal(seasonAt(new Date(2027, 7, 31, 23, 59)), 'summer');
+    it('beholder gyldige perioder og gir kopier av standarden', () => {
+        const result = normalizeSeasons({ winter: { from: '12-15', to: '02-28' } });
+        assert.deepEqual(result.winter, { from: '12-15', to: '02-28' });
+        assert.notEqual(result.spring, DEFAULT_SEASONS.spring);
+        assert.deepEqual(normalizeSeasons(null), DEFAULT_SEASONS);
     });
+});
 
-    it('er høst fra september til og med november', () => {
-        assert.equal(seasonAt(new Date(2027, 8, 1)), 'autumn');
-        assert.equal(seasonAt(new Date(2027, 10, 30, 23, 59)), 'autumn');
+describe('landscapeOf', () => {
+    it('viser vinterlandskap for jul', () => {
+        assert.equal(landscapeOf('christmas'), 'winter');
+        assert.equal(landscapeOf('autumn'), 'autumn');
     });
 });
