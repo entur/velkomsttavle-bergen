@@ -22,11 +22,18 @@ import { FLOORPLAN_LABELS } from '../../boards/boardDraft';
  *
  * Typens felt står først, så visningstiden, og «Fjern element» sist.
  */
-function ElementEditor({ boardId, element, errors, onChange, onRemove }) {
+function ElementEditor({ boardId, adventWinner, onAdventDraw, element, errors, onChange, onRemove }) {
     return (
         <div className="element-editor" aria-label={`Rediger ${MODULE_LABELS[element.type]}`} role="region">
             <Heading4 margin="none">{MODULE_LABELS[element.type]}</Heading4>
-            <TypeFields boardId={boardId} element={element} errors={errors} onChange={onChange} />
+            <TypeFields
+                boardId={boardId}
+                adventWinner={adventWinner}
+                onAdventDraw={onAdventDraw}
+                element={element}
+                errors={errors}
+                onChange={onChange}
+            />
             <ScheduleField
                 value={element.schedule}
                 onChange={(schedule) => onChange({ schedule })}
@@ -39,7 +46,7 @@ function ElementEditor({ boardId, element, errors, onChange, onRemove }) {
     );
 }
 
-function TypeFields({ boardId, element, errors, onChange }) {
+function TypeFields({ boardId, adventWinner, onAdventDraw, element, errors, onChange }) {
     switch (element.type) {
     case 'welcome':
         return <WelcomeFields element={element} errors={errors} onChange={onChange} />;
@@ -68,7 +75,7 @@ function TypeFields({ boardId, element, errors, onChange }) {
         return (
             <>
                 <AdventDoorsField element={element} errors={errors} onChange={onChange} />
-                <AdventResults boardId={boardId} />
+                <AdventResults boardId={boardId} winner={adventWinner} onDraw={onAdventDraw} />
             </>
         );
     default:

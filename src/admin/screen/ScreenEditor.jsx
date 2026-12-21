@@ -40,9 +40,12 @@ const NOW_INTERVAL_MS = 30 * 1000;
  * og en endring regnet ut fra en draft fra før det, ville tatt dem bort igjen.
  *
  * Hvilket kort som er åpent, eies også av `BoardConfigForm`: lagringen åpner
- * det første kortet med feil.
+ * det første kortet med feil. Det samme gjør vinneren av julekalenderen
+ * (`adventWinner`), som må overleve at kortet lukkes.
  */
-function ScreenEditor({ boardId, draft, errors, selected, onSelect, onChange, onSurfaceChange }) {
+function ScreenEditor({
+    boardId, draft, errors, selected, adventWinner, onSelect, onChange, onSurfaceChange, onAdventDraw,
+}) {
     const [now, setNow] = useState(() => networkNow());
     const [focusTarget, setFocusTarget] = useState(null);
     const sections = useRef({});
@@ -152,6 +155,8 @@ function ScreenEditor({ boardId, draft, errors, selected, onSelect, onChange, on
                                 <ElementEditor
                                     key={open.id}
                                     boardId={boardId}
+                                    adventWinner={adventWinner}
+                                    onAdventDraw={onAdventDraw}
                                     element={open}
                                     errors={errorsFor(errors, open.id)}
                                     onChange={(changes) => onChange((current) => updateElement(current, field, open.id, changes))}

@@ -15,16 +15,20 @@ import { networkNow } from '../time/networkClock';
  * og bare stengte luker teller — dagens åpne luke røper ingenting her.
  *
  * Trekningen gir ett lodd per poeng og bruker `crypto.getRandomValues`. Den
- * lagres ikke: vinneren står her til skjemaet lukkes, og kan trekkes på nytt
+ * lagres ikke: vinneren står til siden lastes på nytt, og kan trekkes på nytt
  * om vinneren ikke er til stede.
+ *
+ * Vinneren eies derfor ikke her, men av `BoardConfigForm` (`winner` og
+ * `onDraw`). Denne komponenten avmonteres når kortet lukkes — et klikk på et
+ * annet kort, eller en lagring som åpner kortet med feil — og en vinner som
+ * forsvant da, måtte trekkes på nytt foran kollegene. Det ser ut som juks.
  *
  * Resultatene står i skjemaet for julekalenderen, under lukene, og hentes på
  * nytt hver gang skjemaet åpnes. Derfor er det ingen egen ramme her: skjemaet
  * har sin.
  */
-function AdventResults({ boardId }) {
+function AdventResults({ boardId, winner, onDraw }) {
     const [state, setState] = useState({ status: 'laster' });
-    const [winner, setWinner] = useState(null);
 
     useEffect(() => {
         let current = true;
@@ -45,7 +49,13 @@ function AdventResults({ boardId }) {
     if (state.status === 'laster') {
         content = null;
     } else if (state.status === 'feil') {
-        content = <SmallAlertBox variant="negative">Kunne ikke hente resultatene. Last siden på nytt.</SmallAlertBox>;
+        // Resultatene hentes på nytt når kortet åpnes. Å laste siden på nytt
+        // ville også kastet ulagrede endringer og den trukne vinneren.
+        content = (
+            <SmallAlertBox variant="negative">
+                Kunne ikke hente resultatene. Lukk kortet og åpne det igjen for å prøve på nytt.
+            </SmallAlertBox>
+        );
     } else if (state.participants.length === 0) {
         content = <Paragraph margin="none">Ingen har svart ennå.</Paragraph>;
     } else {
@@ -56,7 +66,7 @@ function AdventResults({ boardId }) {
                     <PrimaryButton
                         type="button"
                         disabled={!anyPoints}
-                        onClick={() => setWinner(drawWinner(state.participants, secureRandomInt))}
+                        onClick={() => onDraw(drawWinner(state.participants, secureRandomInt))}
                     >
                         Trekk vinner
                     </PrimaryButton>

@@ -31,6 +31,9 @@ function BoardConfigForm({ board, userEmail, alertsPanel, accessPanel, deletePan
     const [draft, setDraft] = useState(() => draftFrom(board, { year: networkNow().getFullYear() }));
     const [tab, setTab] = useState(TAB_SCREEN);
     const [selected, setSelected] = useState(null);
+    // Den trukne vinneren av julekalenderen. Den bor her og ikke i kortet,
+    // som avmonteres når det lukkes, så den står til siden lastes på nytt.
+    const [adventWinner, setAdventWinner] = useState(null);
     // Feilene vises fra første lagringsforsøk, og regnes deretter på nytt ved
     // hver endring, så den røde rammen forsvinner når feilen er rettet.
     const [showErrors, setShowErrors] = useState(false);
@@ -147,9 +150,11 @@ function BoardConfigForm({ board, userEmail, alertsPanel, accessPanel, deletePan
                                 draft={draft}
                                 errors={errors}
                                 selected={selected}
+                                adventWinner={adventWinner}
                                 onSelect={setSelected}
                                 onChange={change}
                                 onSurfaceChange={update}
+                                onAdventDraw={setAdventWinner}
                             />
                         </div>
                     </TabPanel>
