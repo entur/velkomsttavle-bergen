@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import ElementEditor from './ElementEditor';
 import FieldSection from './FieldSection';
 import ScreenMap from './ScreenMap';
+import { addFocusKey, cardFocusKey } from './focusKeys';
 import {
     addElement,
     availableTypes,
@@ -41,9 +42,11 @@ const NOW_INTERVAL_MS = 30 * 1000;
  * Hvilket kort som er åpent, eies også av `BoardConfigForm`: lagringen åpner
  * det første kortet med feil.
  */
-function ScreenEditor({ draft, errors, selected, onSelect, onChange, onSurfaceChange }) {
+function ScreenEditor({ boardId, draft, errors, selected, onSelect, onChange, onSurfaceChange }) {
     const [now, setNow] = useState(() => networkNow());
+    const [focusTarget, setFocusTarget] = useState(null);
     const sections = useRef({});
+    const root = useRef(null);
 
     useEffect(() => {
         const timer = setInterval(() => setNow(networkNow()), NOW_INTERVAL_MS);
@@ -67,20 +70,47 @@ function ScreenEditor({ draft, errors, selected, onSelect, onChange, onSurfaceCh
         }
     }
 
+    // Fokus etter «Legg til» og «Fjern element». Knappen man trykket på,
+    // forsvinner i begge tilfeller, og uten dette havner fokus øverst på siden.
+    // Målet settes som et nytt objekt hver gang, så effekten kjører også når
+    // det er samme kort som sist.
+    useEffect(() => {
+        if (!focusTarget || !root.current) {
+            return;
+        }
+        const nodes = root.current.querySelectorAll('[data-focus-key]');
+        for (let i = 0; i < nodes.length; i += 1) {
+            if (nodes[i].getAttribute('data-focus-key') === focusTarget.key) {
+                nodes[i].focus();
+                return;
+            }
+        }
+    }, [focusTarget]);
+
     function add(field, type) {
-        // Id-en lages her, så det nye kortet kan åpnes med en gang.
+        // Id-en lages her, så det nye kortet kan åpnes og få fokus med en gang.
         const id = newElementId();
         onChange((current) => addElement(current, field, type, { year: networkNow().getFullYear(), id }));
         onSelect({ field, id });
+        setFocusTarget({ key: cardFocusKey(id) });
     }
 
+    /**
+     * Fokus går til kortet til høyre for det som ble fjernet, eller til
+     * venstre om det var det siste. Var det det eneste, går fokus til
+     * «+ Legg til».
+     */
     function remove(field, id) {
+        const list = draft.screen[field];
+        const index = list.findIndex((element) => element.id === id);
+        const neighbour = list[index + 1] || list[index - 1];
         onChange((current) => removeElement(current, field, id));
         onSelect(null);
+        setFocusTarget({ key: neighbour ? cardFocusKey(neighbour.id) : addFocusKey(field) });
     }
 
     return (
-        <div className="screen-editor">
+        <div ref={root} className="screen-editor">
             <ScreenMap
                 fields={FIELD_SECTIONS.map((section) => ({
                     field: section.field,
@@ -121,6 +151,7 @@ function ScreenEditor({ draft, errors, selected, onSelect, onChange, onSurfaceCh
                             editor={open && (
                                 <ElementEditor
                                     key={open.id}
+                                    boardId={boardId}
                                     element={open}
                                     errors={errorsFor(errors, open.id)}
                                     onChange={(changes) => onChange((current) => updateElement(current, field, open.id, changes))}

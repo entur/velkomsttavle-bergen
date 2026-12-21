@@ -1,11 +1,10 @@
-import { useState } from 'react';
 import { SmallAlertBox } from '@entur/alert';
 import { TertiaryButton } from '@entur/button';
 import { TextField } from '@entur/form';
 
 import { scheduleFromDraft } from '../../boards/boardDraft';
 import { describeSchedule } from '../../boards/schedule';
-import { dayMonthFrom, monthDayFrom } from './dayMonth';
+import DayMonthField from './DayMonthField';
 
 /** Ukedagene som brikker, 1 = mandag … 7 = søndag, som i dokumentet. */
 const WEEKDAYS = [
@@ -91,40 +90,6 @@ function ScheduleField({ value, onChange, error }) {
                 <TertiaryButton type="button" onClick={() => onChange({ ...EMPTY })}>Alltid</TertiaryButton>
             </div>
         </fieldset>
-    );
-}
-
-/**
- * Én dato i perioden, skrevet som `DD.MM` og lagret som `MM-DD`.
- *
- * Feltet husker teksten slik den ble skrevet. Uten det ville «1.1» bli gjort
- * om til «01.01» mens man er på vei til «1.12», og markøren ville hoppe.
- * Endres verdien utenfra, for eksempel av «Alltid», tar feltet den nye verdien.
- * Når feltet mister fokus, vises datoen på fast form.
- */
-function DayMonthField({ label, value, onChange }) {
-    const [text, setText] = useState(() => dayMonthFrom(value));
-    const [shown, setShown] = useState(value);
-
-    // Verdien er endret utenfra, ikke av det som står i feltet: vis den.
-    if (value !== shown) {
-        setShown(value);
-        if (monthDayFrom(text) !== value) {
-            setText(dayMonthFrom(value));
-        }
-    }
-
-    return (
-        <TextField
-            label={label}
-            placeholder="DD.MM"
-            value={text}
-            onChange={(event) => {
-                setText(event.target.value);
-                onChange(monthDayFrom(event.target.value));
-            }}
-            onBlur={() => setText(dayMonthFrom(value))}
-        />
     );
 }
 

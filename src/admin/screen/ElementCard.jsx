@@ -4,6 +4,7 @@ import { LeftArrowIcon, RightArrowIcon } from '@entur/icons';
 import { MODULE_LABELS } from '../../boards/boardConfig';
 import { elementSummary, scheduleFromDraft } from '../../boards/boardDraft';
 import { describeSchedule, isActiveAt } from '../../boards/schedule';
+import { cardFocusKey } from './focusKeys';
 
 /**
  * Ett element som kort i raden: typen, det viktigste innholdet, visningstiden i
@@ -31,6 +32,7 @@ function ElementCard({ element, now, selected, hasErrors, movable, isFirst, isLa
             <button
                 type="button"
                 className="element-card__open"
+                data-focus-key={cardFocusKey(element.id)}
                 aria-expanded={selected}
                 onClick={onSelect}
             >

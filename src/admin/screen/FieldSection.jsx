@@ -8,6 +8,7 @@ import SurfacePicker from '../SurfacePicker';
 import { FIELD_LIMITS, MODULE_LABELS } from '../../boards/boardConfig';
 import { errorsFor, hasErrors } from '../../boards/boardValidation';
 import { fieldHelp } from './fieldHelp';
+import { addFocusKey } from './focusKeys';
 
 /**
  * Ett felt på skjermen: kortene i en vannrett rad, skjemaet for kortet som er
@@ -75,6 +76,7 @@ function FieldSection({
                         <button
                             type="button"
                             className="add-card"
+                            data-focus-key={addFocusKey(field)}
                             aria-expanded={menuOpen}
                             disabled={available.length === 0}
                             onClick={() => setMenuOpen((open) => !open)}

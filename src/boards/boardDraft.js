@@ -28,7 +28,7 @@ import { DEFAULT_SEASONS, SCENE_LABELS, normalizeSeasons, sceneAt } from './seas
 export { newElementId };
 
 /** Navnet på plantegningen i admin. Id-en er filnavnet fra synken. */
-const FLOORPLAN_LABELS = {
+export const FLOORPLAN_LABELS = {
     'bergen-3': 'Bergen, 3. etasje',
 };
 

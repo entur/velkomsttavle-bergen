@@ -7,6 +7,12 @@
    egne variabler for fanene, og de lyse grunnfargene det tar med seg, har
    samme verdier som dem skjemaene bruker fra før. */
 @import '@entur/tab/dist/styles.css';
+/* Skjemakomponentene over bruker disse pakkene innvendig. Uten stilarkene
+   deres advarer Entur i konsollen under utvikling om manglende CSS-import. */
+@import '@entur/icons/dist/styles.css';
+@import '@entur/expand/dist/styles.css';
+@import '@entur/a11y/dist/styles.css';
+@import '@entur/modal/dist/styles.css';
 
 /* Nivåkortene og fargeprøvene har visuelt skjulte radioer, så fokusringen må
    flyttes til kortet for at tastaturnavigasjon skal være synlig. */
@@ -45,6 +51,9 @@
     position: absolute;
     width: 1px;
     height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
     overflow: hidden;
     clip: rect(0 0 0 0);
     white-space: nowrap;
@@ -119,7 +128,8 @@
     color: #626493;
 }
 
-@media (max-width: 900px) {
+/* Under 900 px blir det for trangt for kart og felt side om side. */
+@media (max-width: 899px) {
     .screen-map {
         display: none;
     }
@@ -325,6 +335,194 @@
     align-items: center;
     gap: 0.5rem 1rem;
     color: #181c56;
+}
+
+/* Skjemaene for hver type. */
+.type-fields__group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.type-fields__indent {
+    margin-left: 2rem;
+    max-width: 24rem;
+}
+
+.opening-hours {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-width: none;
+}
+
+.opening-hours__day {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+}
+
+.opening-hours__name {
+    width: 6rem;
+}
+
+.seasons-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+}
+
+.seasons-field legend {
+    margin-bottom: 0.5rem;
+    padding: 0;
+    font-weight: 600;
+}
+
+.seasons-field__help {
+    margin: 0;
+}
+
+.seasons-table {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.seasons-table__row {
+    display: grid;
+    grid-template-columns: 5rem repeat(2, minmax(0, 8rem));
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.seasons-table__name {
+    font-weight: 600;
+}
+
+.seasons-field__now {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    color: #181c56;
+}
+
+/* Illustrasjonsvelgeren. Panelet har egen rullefelt, så 66 miniatyrer ikke
+   skyver visningstiden og «Fjern element» langt ned. */
+.illustration-picker {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+}
+
+.illustration-picker__label {
+    font-weight: 600;
+}
+
+.illustration-picker__toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.25rem 0.75rem 0.25rem 0.25rem;
+    border: 1px solid #181c56;
+    border-radius: 0.5rem;
+    background: #ffffff;
+    color: #181c56;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.illustration-picker__toggle[aria-expanded='true'] {
+    box-shadow: 0 0 0 2px #181c56;
+}
+
+.illustration-picker__toggle:focus-visible,
+.illustration-option:focus-visible {
+    outline: 2px solid #181c56;
+    outline-offset: 2px;
+}
+
+.illustration-picker__current {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 72px;
+    height: 72px;
+    border-radius: 0.25rem;
+    background: #f6f6f9;
+    font-weight: 400;
+}
+
+.illustration-picker__panel {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    max-height: 28rem;
+    overflow-y: auto;
+    padding: 0.75rem;
+    border: 1px solid #e3e6e8;
+    border-radius: 0.5rem;
+    background: #ffffff;
+}
+
+.illustration-picker__search {
+    max-width: 20rem;
+}
+
+.illustration-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.illustration-option {
+    padding: 0.25rem;
+    border: 2px solid #e3e6e8;
+    border-radius: 0.5rem;
+    background: #ffffff;
+    cursor: pointer;
+    line-height: 0;
+}
+
+.illustration-option img {
+    display: block;
+}
+
+.illustration-option[aria-pressed='true'] {
+    border-color: #181c56;
+    box-shadow: 0 0 0 2px #ff5959;
+}
+
+.illustration-option--none {
+    padding: 0.5rem 1rem;
+    color: #181c56;
+    font: inherit;
+    font-weight: 600;
+    line-height: normal;
+}
+
+/* Tegntelleren og hjelpeteksten under et felt, i samme størrelse som Entur
+   bruker for feedback. */
+.char-count {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.875rem;
+    color: #626493;
+}
+
+.advent-results {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
 }
 
 /* «Lagre» står fast nederst i vinduet så lenge det er noe ulagret. */

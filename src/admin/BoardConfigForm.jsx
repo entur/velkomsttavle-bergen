@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { TextField } from '@entur/form';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from '@entur/tab';
 
-import AdventResults from './AdventResults';
 import SaveBar from './screen/SaveBar';
 import ScreenEditor from './screen/ScreenEditor';
 import { FIELDS, NAME_MAX_LENGTH, PLACE_NAME_MAX_LENGTH, findElement } from '../boards/boardConfig';
@@ -119,6 +118,10 @@ function BoardConfigForm({ board, userEmail, alertsPanel, accessPanel, deletePan
             }
             setSavedChanges(savingChanges);
             setSaved(true);
+            // Feilene vises igjen først ved neste lagringsforsøk. Ellers ville
+            // et element lagt til etter lagringen stått med rød ramme før man
+            // har rukket å fylle det ut.
+            setShowErrors(false);
         } catch (error) {
             console.error('Kunne ikke lagre oppsettet', error);
             setSaveError(saveErrorMessage(error));
@@ -126,13 +129,6 @@ function BoardConfigForm({ board, userEmail, alertsPanel, accessPanel, deletePan
             setSaving(false);
         }
     }
-
-    // Feil i elementene som ikke har noe felt å stå ved før skjemaene for hver
-    // type kommer. De vises samlet i lagringslinja, så lagringen ikke stopper
-    // uten forklaring. Visningstiden har sitt eget felt og er ikke med.
-    const elementMessages = Object.keys(errors)
-        .filter((key) => key.indexOf('.') !== -1 && !/\.schedule$/.test(key))
-        .map((key) => errors[key]);
 
     return (
         <>
@@ -147,6 +143,7 @@ function BoardConfigForm({ board, userEmail, alertsPanel, accessPanel, deletePan
                     <TabPanel>
                         <div className="tab-content">
                             <ScreenEditor
+                                boardId={board.id}
                                 draft={draft}
                                 errors={errors}
                                 selected={selected}
@@ -154,7 +151,6 @@ function BoardConfigForm({ board, userEmail, alertsPanel, accessPanel, deletePan
                                 onChange={change}
                                 onSurfaceChange={update}
                             />
-                            {hasAdvent && <AdventResults boardId={board.id} />}
                         </div>
                     </TabPanel>
                     <TabPanel>
@@ -197,7 +193,6 @@ function BoardConfigForm({ board, userEmail, alertsPanel, accessPanel, deletePan
                 saveError={saveError}
                 keysError={keysStatus === 'feil'}
                 canSave={keysStatus === 'ok'}
-                messages={elementMessages}
                 onSave={handleSave}
             />
         </>
@@ -205,13 +200,16 @@ function BoardConfigForm({ board, userEmail, alertsPanel, accessPanel, deletePan
 }
 
 /**
- * Permission-denied er det en admin-fane fra før en utrulling får når reglene
- * har strammet seg inn (se `staleSave` i firestore.rules). Det hjelper ikke å
- * prøve igjen; siden må lastes på nytt for å få den nye koden.
+ * Permission-denied får denne admin-en i praksis når brukeren har mistet
+ * medlemskapet i tavla mens siden sto åpen. En admin-fane fra før en
+ * utrulling kan også få det (se `staleSave` i firestore.rules), men den kjører
+ * den gamle koden og ser aldri denne teksten. Å prøve igjen hjelper ikke i
+ * noen av tilfellene: en ny lasting henter ny kode og viser om tilgangen er
+ * borte.
  */
 function saveErrorMessage(error) {
     if (error && error.code === 'permission-denied') {
-        return 'Noen har endret tavla med en nyere versjon av admin. Last siden på nytt før du lagrer.';
+        return 'Du har ikke lov til å lagre denne tavla. Last siden på nytt. Hjelper ikke det, har du mistet tilgangen – be noen som har tilgang om å legge deg til.';
     }
     return 'Kunne ikke lagre oppsettet. Prøv igjen.';
 }

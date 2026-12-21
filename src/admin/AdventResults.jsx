@@ -2,9 +2,8 @@ import { useEffect, useState } from 'react';
 import { SmallAlertBox } from '@entur/alert';
 import { PrimaryButton } from '@entur/button';
 import { DataCell, HeaderCell, Table, TableBody, TableHead, TableRow } from '@entur/table';
-import { Paragraph } from '@entur/typography';
+import { Heading5, Paragraph } from '@entur/typography';
 
-import FormSection from './FormSection';
 import { drawWinner, scoreParticipants, secureRandomInt } from '../quiz/quizModel';
 import { fetchAdventKeys, fetchAnswers } from '../quiz/quizRepository';
 import { networkNow } from '../time/networkClock';
@@ -16,8 +15,12 @@ import { networkNow } from '../time/networkClock';
  * og bare stengte luker teller — dagens åpne luke røper ingenting her.
  *
  * Trekningen gir ett lodd per poeng og bruker `crypto.getRandomValues`. Den
- * lagres ikke: vinneren står her til siden lastes på nytt, og kan trekkes på
- * nytt om vinneren ikke er til stede.
+ * lagres ikke: vinneren står her til skjemaet lukkes, og kan trekkes på nytt
+ * om vinneren ikke er til stede.
+ *
+ * Resultatene står i skjemaet for julekalenderen, under lukene, og hentes på
+ * nytt hver gang skjemaet åpnes. Derfor er det ingen egen ramme her: skjemaet
+ * har sin.
  */
 function AdventResults({ boardId }) {
     const [state, setState] = useState({ status: 'laster' });
@@ -44,7 +47,7 @@ function AdventResults({ boardId }) {
     } else if (state.status === 'feil') {
         content = <SmallAlertBox variant="negative">Kunne ikke hente resultatene. Last siden på nytt.</SmallAlertBox>;
     } else if (state.participants.length === 0) {
-        content = <Paragraph>Ingen har svart ennå.</Paragraph>;
+        content = <Paragraph margin="none">Ingen har svart ennå.</Paragraph>;
     } else {
         const anyPoints = state.participants.some((person) => person.points > 0);
         content = (
@@ -88,12 +91,13 @@ function AdventResults({ boardId }) {
     }
 
     return (
-        <FormSection
-            title="Julekalender — resultater"
-            help="Ett poeng per riktig svar på luker som er stengt. I trekningen er hvert poeng ett lodd."
-        >
+        <section className="advent-results" aria-labelledby="julekalender-resultater">
+            <Heading5 margin="none" id="julekalender-resultater">Resultater</Heading5>
+            <Paragraph margin="none">
+                Ett poeng per riktig svar på luker som er stengt. I trekningen er hvert poeng ett lodd.
+            </Paragraph>
             {content}
-        </FormSection>
+        </section>
     );
 }
 

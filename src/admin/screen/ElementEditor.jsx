@@ -1,8 +1,16 @@
+import { SmallAlertBox } from '@entur/alert';
 import { TertiaryButton } from '@entur/button';
-import { Heading4 } from '@entur/typography';
+import { Heading4, Paragraph } from '@entur/typography';
 
+import AdventDoorsField from '../AdventDoorsField';
+import AdventResults from '../AdventResults';
+import StopPlaceField from '../StopPlaceField';
+import WeatherFields from '../WeatherFields';
 import ScheduleField from './ScheduleField';
+import TextFields from './fields/TextFields';
+import WelcomeFields from './fields/WelcomeFields';
 import { MODULE_LABELS } from '../../boards/boardConfig';
+import { FLOORPLAN_LABELS } from '../../boards/boardDraft';
 
 /**
  * Skjemaet for ett element. Det åpner seg under raden med kort, i samme felt
@@ -10,16 +18,15 @@ import { MODULE_LABELS } from '../../boards/boardConfig';
  *
  * Skjemaet velges ut fra `element.type`, og alle endringer går ut som
  * `onChange(changes)`, som flettes inn i elementet med `updateElement`.
- * Visningstiden sendes derfor inn hel.
+ * Visningstiden og lister som lukene sendes derfor inn hele.
  *
- * Overgang: skjemaene for hver type kommer i neste steg. Til da står bare
- * visningstiden og «Fjern element» her. Feltene typen krever, sier
- * lagringslinja fra om.
+ * Typens felt står først, så visningstiden, og «Fjern element» sist.
  */
-function ElementEditor({ element, errors, onChange, onRemove }) {
+function ElementEditor({ boardId, element, errors, onChange, onRemove }) {
     return (
         <div className="element-editor" aria-label={`Rediger ${MODULE_LABELS[element.type]}`} role="region">
             <Heading4 margin="none">{MODULE_LABELS[element.type]}</Heading4>
+            <TypeFields boardId={boardId} element={element} errors={errors} onChange={onChange} />
             <ScheduleField
                 value={element.schedule}
                 onChange={(schedule) => onChange({ schedule })}
@@ -30,6 +37,43 @@ function ElementEditor({ element, errors, onChange, onRemove }) {
             </div>
         </div>
     );
+}
+
+function TypeFields({ boardId, element, errors, onChange }) {
+    switch (element.type) {
+    case 'welcome':
+        return <WelcomeFields element={element} errors={errors} onChange={onChange} />;
+    case 'text':
+        return <TextFields element={element} errors={errors} onChange={onChange} />;
+    case 'weather':
+        return <WeatherFields element={element} errors={errors} onChange={onChange} />;
+    case 'floorplan':
+        // Repoet har én plantegning, så det er ingenting å velge. Feilen kan
+        // bare komme av et dokument med en plan som ikke finnes lenger.
+        return (
+            <>
+                <Paragraph margin="none">Plantegning: {FLOORPLAN_LABELS[element.plan] || element.plan}</Paragraph>
+                {errors.floorplan && <SmallAlertBox variant="negative">{errors.floorplan}</SmallAlertBox>}
+            </>
+        );
+    case 'departures':
+        return (
+            <StopPlaceField
+                value={{ id: element.stopPlaceId, name: element.stopPlaceName }}
+                onChange={(stopPlace) => onChange({ stopPlaceId: stopPlace.id, stopPlaceName: stopPlace.name })}
+                error={errors.stopPlace}
+            />
+        );
+    case 'advent':
+        return (
+            <>
+                <AdventDoorsField element={element} errors={errors} onChange={onChange} />
+                <AdventResults boardId={boardId} />
+            </>
+        );
+    default:
+        return null;
+    }
 }
 
 export default ElementEditor;
