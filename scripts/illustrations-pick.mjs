@@ -28,3 +28,17 @@ export function applySizeCap({ light, dark }, sizes, maxBytes) {
   if (dark !== light && sizes[dark] > maxBytes) return { light, dark: light }
   return { light, dark }
 }
+
+// Vakten før synken rører mappen: en tom katalog, eller en som har under
+// halvparten av dagens, betyr nesten alltid at noe er galt i kilden (flyttet
+// mappe, feil gren, tom respons). Da er det bedre at jobben feiler enn at en
+// pull request tømmer velgeren og skjermene. Gir feilmeldingen, eller null.
+export function catalogShrinkError(nextCount, currentCount) {
+  if (nextCount === 0) {
+    return 'Synken fant 0 illustrasjoner. Ingenting er endret.'
+  }
+  if (nextCount * 2 < currentCount) {
+    return `Synken fant bare ${nextCount} illustrasjoner, mot ${currentCount} i dag. Under halvparten; ingenting er endret.`
+  }
+  return null
+}

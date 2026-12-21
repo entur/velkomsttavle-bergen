@@ -2,7 +2,7 @@ name: Sync illustrations
 
 on:
   schedule:
-    - cron: '30 6 * * 1'   # mandager 06:00 UTC
+    - cron: '30 6 * * 1'   # mandager 06:30 UTC
   workflow_dispatch:
 
 jobs:
@@ -16,12 +16,27 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 22      # samme som ci.yml og deploy.yml
+          cache: yarn
 
       - name: Sync illustrations from entur/design-system
         env:
           FLOORPLAN_SYNC_TOKEN: ${{ secrets.FLOORPLAN_SYNC_TOKEN }}
         run: node scripts/sync-illustrations.mjs
+
+      # Pull requesten under opprettes med GITHUB_TOKEN, og slike PR-er starter
+      # ikke ci.yml. Uten disse stegene kunne en synk som bryter testene eller
+      # bygget blitt merget utestet, og deploy.yml kjører yarn test, så den
+      # ville stoppet hver deploy etterpå. Feiler de, feiler jobben, og ingen
+      # pull request opprettes. Installasjonen er den samme som i ci.yml.
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Unit tests
+        run: yarn test
+
+      - name: Build
+        run: yarn build
 
       - name: Create Pull Request
         uses: peter-evans/create-pull-request@v8

@@ -1,7 +1,7 @@
-import { writeFile, mkdir, rm } from 'node:fs/promises'
+import { readFile, writeFile, mkdir, rm, rename } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { pickVariants, applySizeCap } from './illustrations-pick.mjs'
+import { pickVariants, applySizeCap, catalogShrinkError } from './illustrations-pick.mjs'
 
 const REPO = 'entur/design-system'
 const BRANCH = 'main'
@@ -54,6 +54,19 @@ export function slug(text) {
     .replace(/å/g, 'a')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
+}
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const svgDir = resolve(root, 'public/linje/illustrasjoner')
+const catalogFile = resolve(root, 'src/illustrations/catalog.json')
+
+// Dagens katalog leses før noe annet, så vakten under har noe å måle mot.
+// Mangler fila, er det første synk.
+let currentCount = 0
+try {
+  currentCount = JSON.parse(await readFile(catalogFile, 'utf8')).length
+} catch (error) {
+  if (error.code !== 'ENOENT') throw error
 }
 
 const tree = await api(`git/trees/${BRANCH}?recursive=1`)
@@ -116,23 +129,35 @@ for (const item of found) {
   if (dark !== light) downloads.push([`${BASE}${item.dir}/SVG/${item.dark}`, dark])
 }
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const svgDir = resolve(root, 'public/linje/illustrasjoner')
-// Tøm mappen så illustrasjoner som er fjernet i kilden også forsvinner.
-await rm(svgDir, { recursive: true, force: true })
-await mkdir(svgDir, { recursive: true })
-
-for (let i = 0; i < downloads.length; i += 8) {
-  await Promise.all(
-    downloads.slice(i, i + 8).map(async ([src, out]) => {
-      await writeFile(resolve(svgDir, out), await fetchRaw(src))
-    })
-  )
+const shrink = catalogShrinkError(catalog.length, currentCount)
+if (shrink) {
+  console.error(shrink)
+  process.exit(1)
 }
 
-await mkdir(resolve(root, 'src/illustrations'), { recursive: true })
-await writeFile(
-  resolve(root, 'src/illustrations/catalog.json'),
-  `${JSON.stringify(catalog, null, 2)}\n`
-)
+// Last ned til en egen mappe først og bytt ut den gamle til slutt. Feiler en
+// nedlasting halvveis, står den gamle mappen urørt.
+const nextDir = `${svgDir}.ny`
+await rm(nextDir, { recursive: true, force: true })
+await mkdir(nextDir, { recursive: true })
+try {
+  for (let i = 0; i < downloads.length; i += 8) {
+    await Promise.all(
+      downloads.slice(i, i + 8).map(async ([src, out]) => {
+        await writeFile(resolve(nextDir, out), await fetchRaw(src))
+      })
+    )
+  }
+} catch (error) {
+  await rm(nextDir, { recursive: true, force: true })
+  throw error
+}
+
+// Den gamle mappen erstattes helt, så illustrasjoner som er fjernet i kilden
+// også forsvinner.
+await rm(svgDir, { recursive: true, force: true })
+await rename(nextDir, svgDir)
+
+await mkdir(dirname(catalogFile), { recursive: true })
+await writeFile(catalogFile, `${JSON.stringify(catalog, null, 2)}\n`)
 console.log(`${catalog.length} illustrasjoner synket. Hoppet over: ${skipped.length ? skipped.join(', ') : 'ingen'}.`)

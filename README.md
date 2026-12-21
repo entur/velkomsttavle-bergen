@@ -633,10 +633,21 @@ skriver SVG-ene til `public/linje/illustrasjoner/` og katalogen til
 `src/illustrations/catalog.json`. Actionen oppretter en pull request kun når
 kilden faktisk har endret seg.
 
+Før pull requesten opprettes, kjører actionen `yarn test` og `yarn build`.
+Pull requesten lages med `GITHUB_TOKEN`, og da starter ikke CI. Feiler testene
+eller bygget, feiler jobben, og ingen pull request opprettes. Synken stopper
+også før den rører noe hvis den finner 0 illustrasjoner, eller under
+halvparten av dem katalogen har i dag (`catalogShrinkError`). Den laster ned
+til en egen mappe og bytter ut den gamle til slutt.
+
+En kategori i kilden som ikke har norsk navn i `CATEGORY_LABELS`
+(`src/illustrations/illustrations.js`), vises under «Annet», sist i velgeren.
+Testutskriften nevner den, men testene feiler ikke.
+
 Hver illustrasjon i kilden har mange varianter (kontrast, darkmode, bakgrunn,
 venstre/høyre). Synken tar én lys fil og én kontrastfil per illustrasjon
-(`pickVariants` i `scripts/illustrations-pick.mjs`). Mappa tømmes før hver
-synk, så en illustrasjon som er fjernet i kilden, forsvinner også her; en
+(`pickVariants` i `scripts/illustrations-pick.mjs`). Mappa erstattes helt ved
+hver synk, så en illustrasjon som er fjernet i kilden, forsvinner også her; en
 tekstside som peker på den, står da uten bilde.
 
 **Ingen fil over 500 KB** (`MAX_FILE_BYTES`). Skjermen skal ikke tegne SVG-er
@@ -654,5 +665,5 @@ Kjøre synken lokalt (samme token som plantegningen, med lesetilgang til
 FLOORPLAN_SYNC_TOKEN=<token> node scripts/sync-illustrations.mjs
 ```
 
-Utvalget og størrelsesgrensen er dekket av tester i
+Utvalget, størrelsesgrensen og vakten mot en krympet katalog er dekket av tester i
 `scripts/illustrations-pick.test.mjs`.

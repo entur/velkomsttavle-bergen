@@ -20,6 +20,7 @@ import {
 import { collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore';
 import { normalizeBoardConfig, toFirestoreBoard } from './src/boards/boardConfig.js';
 import { configFrom, draftFrom } from './src/boards/boardDraft.js';
+import { ILLUSTRATIONS } from './src/illustrations/illustrations.js';
 
 let testEnv;
 
@@ -424,7 +425,7 @@ describe('skjemaets nyttelast og reglene er enige', () => {
                     },
                     {
                         id: 'fokus', type: 'text', schedule: { days: [3, 4], time: { from: '12:00', to: '14:00' } },
-                        title: 'Fokustid', body: 'Ro, takk.', illustration: 'animals-beaver',
+                        title: 'Fokustid', body: 'Ro, takk.', illustration: ILLUSTRATIONS[0].id,
                     },
                 ],
                 middle: [

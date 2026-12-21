@@ -19,6 +19,11 @@ import {
     toFirestoreBoard,
 } from './boardConfig.js';
 import { DEFAULT_SEASONS } from './season.js';
+import { ILLUSTRATIONS } from '../illustrations/illustrations.js';
+
+// En id fra den ekte katalogen, ikke en bokstavelig: katalogen synkes ukentlig,
+// og en omdøpt illustrasjon skal ikke gjøre testene røde.
+const ILLUSTRATION_ID = ILLUSTRATIONS[0].id;
 
 /**
  * Et dokument slik det ser ut i Firestore for dagens Bergen-tavle. `staffImage`
@@ -316,7 +321,7 @@ describe('et dokument med screen', () => {
             screen: {
                 top: [
                     text('  Fokustid  ', { id: 'fokus', body: '  Ro mellom 12 og 14.  ', illustration: 'finnes-ikke' }),
-                    text('Lang', { body: 'b'.repeat(300), illustration: 'animals-beaver' }),
+                    text('Lang', { body: 'b'.repeat(300), illustration: ILLUSTRATION_ID }),
                     text('t'.repeat(70)),
                 ],
             },
@@ -330,7 +335,7 @@ describe('et dokument med screen', () => {
             illustration: null,
         });
         assert.equal(config.screen.top[1].body.length, 280);
-        assert.equal(config.screen.top[1].illustration, 'animals-beaver');
+        assert.equal(config.screen.top[1].illustration, ILLUSTRATION_ID);
         assert.equal(config.screen.top[2].title.length, 60);
         assert.equal(config.screen.top[2].body, '');
     });

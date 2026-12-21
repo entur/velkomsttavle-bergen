@@ -19,6 +19,17 @@ export const CATEGORY_LABELS = {
   Utviklingsprinsipper: 'Utviklingsprinsipper',
 }
 
+// Katalogen synkes ukentlig fra designsystemet, så en kategori kan dukke opp
+// før den har fått norsk navn her. Den vises da under «Annet», sist, i stedet
+// for at illustrasjonene forsvinner fra velgeren.
+export const OTHER_CATEGORY_LABEL = 'Annet'
+
+export function categoryLabel(category) {
+  return Object.prototype.hasOwnProperty.call(CATEGORY_LABELS, category)
+    ? CATEGORY_LABELS[category]
+    : OTHER_CATEGORY_LABEL
+}
+
 const byId = new Map(catalog.map((i) => [i.id, i]))
 
 export function isIllustrationId(id) {

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { filterIllustrations } from './illustrationFilter.js';
-import { CATEGORY_LABELS, ILLUSTRATIONS } from '../../../illustrations/illustrations.js';
+import { OTHER_CATEGORY, filterIllustrations } from './illustrationFilter.js';
+import { ILLUSTRATIONS, categoryLabel } from '../../../illustrations/illustrations.js';
 
 const LABELS = { Animals: 'Dyr', Transport: 'Transport', Staff: 'Ansatte' };
 const ITEMS = [
@@ -44,11 +44,36 @@ test('mellomrom rundt søket teller ikke', () => {
     assert.deepEqual(ids(filterIllustrations('  dog ', ITEMS, LABELS)), [['Animals', ['animals-dog']]]);
 });
 
+// En kategori som er ny i designsystemet, skal ikke skjule illustrasjonene
+// sine. De samles under «Annet», sist.
+test('ukjente kategorier vises samlet under «Annet», sist', () => {
+    const items = [
+        ...ITEMS,
+        { id: 'seasons-snow', category: 'Seasons', name: 'Snow' },
+        { id: 'food-bun', category: 'Food', name: 'Bun' },
+    ];
+    const groups = filterIllustrations('', items, LABELS);
+    assert.deepEqual(ids(groups), [
+        ['Animals', ['animals-dog', 'animals-beaver']],
+        ['Transport', ['transport-bus']],
+        ['Staff', ['staff-driver']],
+        [OTHER_CATEGORY, ['seasons-snow', 'food-bun']],
+    ]);
+    assert.equal(groups[3].label, 'Annet');
+});
+
+test('søket treffer illustrasjoner under «Annet», også på «annet»', () => {
+    const items = [...ITEMS, { id: 'food-bun', category: 'Food', name: 'Bun' }];
+    assert.deepEqual(ids(filterIllustrations('bun', items, LABELS)), [[OTHER_CATEGORY, ['food-bun']]]);
+    assert.deepEqual(ids(filterIllustrations('annet', items, LABELS)), [[OTHER_CATEGORY, ['food-bun']]]);
+});
+
 test('hele katalogen: tomt søk gir alle illustrasjonene, gruppene har norsk navn', () => {
     const groups = filterIllustrations('');
     const count = groups.reduce((sum, group) => sum + group.items.length, 0);
     assert.equal(count, ILLUSTRATIONS.length);
     for (const group of groups) {
-        assert.equal(group.label, CATEGORY_LABELS[group.category]);
+        const expected = group.category === OTHER_CATEGORY ? 'Annet' : categoryLabel(group.category);
+        assert.equal(group.label, expected);
     }
 });

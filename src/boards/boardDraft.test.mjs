@@ -16,6 +16,11 @@ import {
 } from './boardDraft.js';
 import { normalizeBoardConfig, toFirestoreBoard } from './boardConfig.js';
 import { DEFAULT_SEASONS } from './season.js';
+import { ILLUSTRATIONS } from '../illustrations/illustrations.js';
+
+// En id fra den ekte katalogen, ikke en bokstavelig: katalogen synkes ukentlig,
+// og en omdøpt illustrasjon skal ikke gjøre testene røde.
+const ILLUSTRATION_ID = ILLUSTRATIONS[0].id;
 
 /** Det skjemaet faktisk skriver til tavla. */
 function saved(draft) {
@@ -70,7 +75,7 @@ const SCREEN_DOC = {
                 schedule: { days: [3, 4], time: { from: '12:00', to: '14:00' } },
                 title: 'Fokustid',
                 body: 'Vi ønsker ro på kontoret mellom 12 og 14.',
-                illustration: 'animals-beaver',
+                illustration: ILLUSTRATION_ID,
             },
         ],
         middle: [
@@ -187,7 +192,7 @@ describe('draftFrom', () => {
         const text = element(draftFrom(screenBoard()), 'top', 'fokus');
         assert.equal(text.title, 'Fokustid');
         assert.equal(text.body, 'Vi ønsker ro på kontoret mellom 12 og 14.');
-        assert.equal(text.illustration, 'animals-beaver');
+        assert.equal(text.illustration, ILLUSTRATION_ID);
     });
 
     it('leser julekalenderen med fasit-plass og antall lagrede alternativer', () => {
