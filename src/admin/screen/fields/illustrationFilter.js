@@ -45,3 +45,13 @@ export function filterIllustrations(query, illustrations = ILLUSTRATIONS, labels
     }
     return groups;
 }
+
+/**
+ * Id-en til overskriften for en gruppe. Kategoriene kan ha mellomrom
+ * («Front page»), og `aria-labelledby` leser mellomrom som skille mellom
+ * flere id-er.
+ */
+export function groupHeadingId(category) {
+    const slug = String(category).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    return `illustrasjoner-${slug}`;
+}

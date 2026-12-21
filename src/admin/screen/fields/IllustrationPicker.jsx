@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { TextField } from '@entur/form';
 import { Heading5, Paragraph } from '@entur/typography';
 
-import { filterIllustrations } from './illustrationFilter';
+import { filterIllustrations, groupHeadingId } from './illustrationFilter';
 import { ILLUSTRATIONS, illustrationSrc } from '../../../illustrations/illustrations';
 
 /** Miniatyrene er 72 px, store nok til å kjenne igjen motivet. */
@@ -99,8 +99,8 @@ function IllustrationPicker({ value, onChange }) {
                         <Paragraph margin="none">Ingen illustrasjoner passer søket.</Paragraph>
                     )}
                     {groups.map((group) => (
-                        <div key={group.category} role="group" aria-labelledby={`illustrasjoner-${group.category}`}>
-                            <Heading5 margin="none" id={`illustrasjoner-${group.category}`}>
+                        <div key={group.category} role="group" aria-labelledby={groupHeadingId(group.category)}>
+                            <Heading5 margin="none" id={groupHeadingId(group.category)}>
                                 {group.label}
                             </Heading5>
                             <div className="illustration-grid">

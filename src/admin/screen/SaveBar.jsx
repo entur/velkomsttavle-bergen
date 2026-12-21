@@ -10,9 +10,11 @@ import { PrimaryButton } from '@entur/button';
  *
  * Feil i skjemaet står ved feltet de gjelder, og lagringen åpner kortet med
  * den første feilen, så de gjentas ikke her. `canSave` er usann til fasitene
- * til julekalenderen er hentet: en lagring uten dem ville slettet dem.
+ * til julekalenderen er hentet: en lagring uten dem ville slettet dem. Mens de
+ * hentes, står det hvorfor knappen er grå (`keysLoading`), ellers ser det ut
+ * som en feil.
  */
-function SaveBar({ dirty, saving, saved, saveError, keysError, canSave, onSave }) {
+function SaveBar({ dirty, saving, saved, saveError, keysLoading, keysError, canSave, onSave }) {
     if (!dirty && !saving && !saved && !saveError && !keysError) {
         return null;
     }
@@ -24,6 +26,9 @@ function SaveBar({ dirty, saving, saved, saveError, keysError, canSave, onSave }
                     <SmallAlertBox variant="negative">
                         Kunne ikke hente fasitene til julekalenderen. Last siden på nytt før du lagrer.
                     </SmallAlertBox>
+                )}
+                {keysLoading && (dirty || saving) && (
+                    <SmallAlertBox variant="information">Henter fasit for julekalenderen …</SmallAlertBox>
                 )}
                 {saveError && <SmallAlertBox variant="negative">{saveError}</SmallAlertBox>}
                 {saved && !saving && !dirty && (

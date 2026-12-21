@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { OTHER_CATEGORY, filterIllustrations } from './illustrationFilter.js';
+import { OTHER_CATEGORY, filterIllustrations, groupHeadingId } from './illustrationFilter.js';
 import { ILLUSTRATIONS, categoryLabel } from '../../../illustrations/illustrations.js';
 
 const LABELS = { Animals: 'Dyr', Transport: 'Transport', Staff: 'Ansatte' };
@@ -75,5 +75,16 @@ test('hele katalogen: tomt søk gir alle illustrasjonene, gruppene har norsk nav
     for (const group of groups) {
         const expected = group.category === OTHER_CATEGORY ? 'Annet' : categoryLabel(group.category);
         assert.equal(group.label, expected);
+    }
+});
+
+// Id-en brukes i aria-labelledby, som er en liste med id-er skilt med
+// mellomrom. «Front page» ville pekt på to id-er som ikke finnes.
+test('overskrifts-id-en har ingen mellomrom', () => {
+    assert.equal(groupHeadingId('Front page'), 'illustrasjoner-front-page');
+    assert.equal(groupHeadingId('Animals'), 'illustrasjoner-animals');
+    assert.equal(groupHeadingId(OTHER_CATEGORY), 'illustrasjoner-annet');
+    for (const group of filterIllustrations('')) {
+        assert.match(groupHeadingId(group.category), /^[a-z0-9-]+$/);
     }
 });

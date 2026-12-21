@@ -95,7 +95,7 @@
   dependencies:
     tslib "^2.4.0"
 
-"@entur/a11y@^0.2.113":
+"@entur/a11y@0.2.113", "@entur/a11y@^0.2.113":
   version "0.2.113"
   resolved "https://registry.npmjs.org/@entur/a11y/-/a11y-0.2.113.tgz"
   integrity sha512-POXwf0DrMCx5QPeqOGMQVrs6Lz86/3zojFkdeEWIZcXnkmYJa/FCXceJG5/ZaD/b+81Xz904261IYe2nN8tTeg==
@@ -163,7 +163,7 @@
     classnames "^2.5.1"
     react-focus-lock "^2.13.6"
 
-"@entur/expand@^3.7.12":
+"@entur/expand@3.7.12", "@entur/expand@^3.7.12":
   version "3.7.12"
   resolved "https://registry.npmjs.org/@entur/expand/-/expand-3.7.12.tgz"
   integrity sha512-nBuasX8jKwkSOOzdBBFYmajaY/iCiLWimerutmE8D9zro00jCDLA6x5X1NjZbpVcb4r096ySx/uOf/78wdtdlg==
@@ -277,7 +277,7 @@
     "@entur/utils" "^0.14.1"
     classnames "^2.5.1"
 
-"@entur/modal@^1.8.16":
+"@entur/modal@1.8.16", "@entur/modal@^1.8.16":
   version "1.8.16"
   resolved "https://registry.npmjs.org/@entur/modal/-/modal-1.8.16.tgz"
   integrity sha512-RoS7Anbl6vbMh/So47tdccKQUn3dIIzyo4s+arevHI6E6FCV0rc3NSj5WjsOacH08VM0exCCdEe2kRBJuL3ekg==

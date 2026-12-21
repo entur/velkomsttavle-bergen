@@ -196,6 +196,7 @@ function BoardConfigForm({ board, userEmail, alertsPanel, accessPanel, deletePan
                 saving={saving}
                 saved={saved}
                 saveError={saveError}
+                keysLoading={keysStatus === 'laster'}
                 keysError={keysStatus === 'feil'}
                 canSave={keysStatus === 'ok'}
                 onSave={handleSave}

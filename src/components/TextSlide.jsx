@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Contrast } from '@entur/layout';
 import { Heading1, LeadParagraph } from '@entur/typography';
 
@@ -29,6 +29,11 @@ import ErrorBoundary from './ErrorBoundary';
  * så det renner over bare nedover. Med `center` renner det over i begge ender,
  * og toppen av tittelen klippes. (`safe center` er for nytt for Chromium 85.)
  *
+ * Tilpasningen måles med skriften som er lastet da. Kommer webfonten senere,
+ * blir teksten bredere og kan bli klippet, og kiosken laster seg aldri på
+ * nytt. Derfor tilpasses det én gang til når `document.fonts.ready` er løst
+ * (Chromium 35+).
+ *
  * `above` er noe som skal stå øverst på flaten, over den målte sliden:
  * varslene, når sliden står i toppfeltet. Flaten og `Contrast` er da én og
  * samme wrapper for begge.
@@ -47,6 +52,24 @@ const FIT_STEP = 0.9;
 function TextSlide({ title, body, illustration, palette, above = null }) {
     const boxRef = useRef(null);
     const [size, setSize] = useState(null);
+    // Øker når webfontene er lastet, og starter tilpasningen på nytt.
+    const [fontsLoaded, setFontsLoaded] = useState(0);
+
+    useEffect(() => {
+        const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
+        if (!fonts || !fonts.ready || typeof fonts.ready.then !== 'function') {
+            return undefined;
+        }
+        let mounted = true;
+        fonts.ready.then(() => {
+            if (mounted) {
+                setFontsLoaded((count) => count + 1);
+            }
+        });
+        return () => {
+            mounted = false;
+        };
+    }, []);
 
     // Layout-effekt, ikke vanlig effekt: første måling skjer før skjermen
     // tegnes, så sliden aldri vises et øyeblikk uten innhold eller med
@@ -91,12 +114,13 @@ function TextSlide({ title, body, illustration, palette, above = null }) {
             <div ref={boxRef} style={{ flex: 1, minHeight: 0, width: '100%', overflow: 'hidden' }}>
                 {size && size.width > 0 && size.height > 0 && (
                     // Nøkkelen starter tilpasningen på nytt når feltet eller
-                    // teksten endrer seg, og ikke ellers.
+                    // teksten endrer seg, eller webfontene er lastet, og
+                    // ikke ellers.
                     // Grensen står rundt innholdet, ikke rundt hele flaten, så
                     // en feil her ikke tar med seg varslene i `above`.
                     <ErrorBoundary>
                         <Content
-                            key={`${size.width}x${size.height}|${title}|${body}|${src}`}
+                            key={`${size.width}x${size.height}|${title}|${body}|${src}|${fontsLoaded}`}
                             title={title}
                             body={body}
                             src={src}
