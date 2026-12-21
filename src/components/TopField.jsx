@@ -49,8 +49,11 @@ function TopField({ boardId, elements: allElements, palette, welcomeProps, hasMi
         </ErrorBoundary>
     );
 
+    // Uten elementer står varslene alene øverst på skjermen. Samme luft over
+    // som på tekstsidene, ellers ligger banneret klistret mot skjermkanten.
+    // Ingen varsler, ingen luft: da skal midtfeltet starte helt øverst.
     if (elements.length === 0) {
-        return alertSlot;
+        return alerts.length > 0 ? <div style={{ paddingTop: '1.5rem' }}>{alertSlot}</div> : alertSlot;
     }
 
     if (elements.length === 1 && elements[0].type === 'welcome') {
