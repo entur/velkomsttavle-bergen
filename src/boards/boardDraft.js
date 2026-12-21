@@ -23,18 +23,9 @@ import { adventDate, adventWindow, isDoorLocked, isQuizDoor, normalizeDoors } fr
 import { newElementId } from './elementId.js';
 import { normalizeDays } from './openingHours.js';
 import { normalizeSchedule } from './schedule.js';
-import { DEFAULT_SEASONS, normalizeSeasons, sceneAt } from './season.js';
+import { DEFAULT_SEASONS, SCENE_LABELS, normalizeSeasons, sceneAt } from './season.js';
 
 export { newElementId };
-
-/** Navnene på årstidene i admin, i samme rekkefølge som `SCENES`. */
-export const SCENE_LABELS = {
-    christmas: 'Jul',
-    winter: 'Vinter',
-    spring: 'Vår',
-    summer: 'Sommer',
-    autumn: 'Høst',
-};
 
 /** Navnet på plantegningen i admin. Id-en er filnavnet fra synken. */
 const FLOORPLAN_LABELS = {

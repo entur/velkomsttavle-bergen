@@ -7,6 +7,15 @@ import { isMonthDay, osloClock, periodContains } from './schedule.js';
  */
 export const SCENES = ['christmas', 'winter', 'spring', 'summer', 'autumn'];
 
+/** Navnene på årstidene i admin, i samme rekkefølge som `SCENES`. */
+export const SCENE_LABELS = {
+    christmas: 'Jul',
+    winter: 'Vinter',
+    spring: 'Vår',
+    summer: 'Sommer',
+    autumn: 'Høst',
+};
+
 // Vinter slutter 02-29 slik at perioden dekker hele februar også i skuddår.
 export const DEFAULT_SEASONS = Object.freeze({
     christmas: Object.freeze({ from: '12-01', to: '12-31' }),

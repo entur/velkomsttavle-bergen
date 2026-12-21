@@ -3,6 +3,10 @@
 @import '@entur/form/dist/styles.css';
 @import '@entur/datepicker/dist/styles.css';
 @import '@entur/table/dist/styles.css';
+/* Fanene er fra en nyere utgave av designsystemet (tokens 4). Stilarket har
+   egne variabler for fanene, og de lyse grunnfargene det tar med seg, har
+   samme verdier som dem skjemaene bruker fra før. */
+@import '@entur/tab/dist/styles.css';
 
 /* Nivåkortene og fargeprøvene har visuelt skjulte radioer, så fokusringen må
    flyttes til kortet for at tastaturnavigasjon skal være synlig. */
@@ -28,4 +32,319 @@
     .surface-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+}
+
+.tab-content {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    padding-top: 1.5rem;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* Skjermen-fanen: kartet til venstre, feltene til høyre (skisse A). */
+.screen-editor {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+}
+
+.screen-editor__fields {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+/* Feltet blas fram med litt luft over, ikke klistret til kanten. */
+.field-section {
+    scroll-margin-top: 1rem;
+}
+
+/* Kartet over skjermen. Feltene har omtrent samme forhold som på skjermen
+   (flex-grow 4:5:1, satt i ScreenMap). */
+.screen-map {
+    flex: 0 0 92px;
+    position: sticky;
+    top: 1rem;
+}
+
+.screen-map__frame {
+    display: flex;
+    flex-direction: column;
+    height: 200px;
+    border: 2px solid #181c56;
+    border-radius: 0.25rem;
+    overflow: hidden;
+}
+
+.screen-map__field {
+    flex-basis: 0;
+    min-height: 0;
+    border: 0;
+    border-top: 1px solid #8284ab;
+    padding: 0;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.screen-map__field:first-child {
+    border-top: 0;
+}
+
+/* Koral, som kortet med åpent skjema. Innenfor rammen, ellers klippes den. */
+.screen-map__field--active {
+    box-shadow: inset 0 0 0 3px #ff5959;
+}
+
+.screen-map__field:focus-visible {
+    outline: 2px solid #181c56;
+    outline-offset: -4px;
+}
+
+.screen-map__caption {
+    margin: 0.5rem 0 0;
+    font-size: 0.75rem;
+    color: #626493;
+}
+
+@media (max-width: 900px) {
+    .screen-map {
+        display: none;
+    }
+}
+
+/* Kortene står i en rad som blas sideveis. Polstringen gir plass til den
+   korale ringen, som ellers ville blitt klippet av rullefeltet. */
+.card-row {
+    display: flex;
+    gap: 0.75rem;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    padding: 4px 4px 0.5rem;
+    margin: -4px -4px 0;
+}
+
+.element-card {
+    flex: 0 0 160px;
+    width: 160px;
+    box-sizing: border-box;
+    scroll-snap-align: start;
+    display: flex;
+    flex-direction: column;
+    border: 2px solid #e3e6e8;
+    border-radius: 0.5rem;
+    background: #f6f6f9;
+}
+
+.element-card--error {
+    border-color: #d31b1b;
+}
+
+.element-card--selected {
+    background: #ffffff;
+    box-shadow: 0 0 0 3px #ff5959;
+}
+
+.element-card__open {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    padding: 0.75rem 1.5rem 0.5rem 0.75rem;
+    border: 0;
+    background: transparent;
+    color: #181c56;
+    font: inherit;
+    font-size: 0.875rem;
+    text-align: left;
+    cursor: pointer;
+    border-radius: 0.5rem 0.5rem 0 0;
+}
+
+.element-card__open:focus-visible {
+    outline: 2px solid #181c56;
+    outline-offset: -2px;
+}
+
+.element-card__type {
+    font-weight: 700;
+}
+
+.element-card__summary {
+    overflow-wrap: anywhere;
+}
+
+.element-card__when {
+    margin-top: 0.25rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 1rem;
+    background: #e5e5f2;
+    font-size: 0.75rem;
+}
+
+/* Grønn: vises på skjermen nå. Grå: utenfor visningstiden. */
+.element-card__dot {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 50%;
+    background: #8284ab;
+}
+
+.element-card__dot--on {
+    background: #1a8e60;
+}
+
+.element-card__move {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 0.25rem 0.25rem;
+}
+
+.add-card {
+    flex: 0 0 110px;
+    min-height: 6rem;
+    border: 2px dashed #8284ab;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: #181c56;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    scroll-snap-align: start;
+}
+
+.add-card[aria-expanded='true'] {
+    border-style: solid;
+    border-color: #181c56;
+}
+
+.add-card:disabled {
+    color: #6e6f73;
+    border-color: #e3e6e8;
+    cursor: not-allowed;
+}
+
+.add-menu {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.add-menu__label {
+    font-weight: 600;
+}
+
+/* Skjemaet for kortet som er åpent, under raden. */
+.element-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    border: 1px solid #181c56;
+    border-radius: 0.5rem;
+    padding: 1rem 1.25rem;
+    background: #fbfbfd;
+}
+
+.schedule-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+}
+
+.schedule-field legend {
+    margin-bottom: 0.5rem;
+    padding: 0;
+    font-weight: 600;
+}
+
+.schedule-days {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.day-chip {
+    min-width: 3rem;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid #181c56;
+    border-radius: 1rem;
+    background: #ffffff;
+    color: #181c56;
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+}
+
+.day-chip--on {
+    background: #181c56;
+    color: #ffffff;
+}
+
+.day-chip:focus-visible {
+    outline: 2px solid #181c56;
+    outline-offset: 2px;
+}
+
+.schedule-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 8rem));
+    gap: 0.75rem;
+}
+
+@media (max-width: 40rem) {
+    .schedule-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.schedule-preview {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    color: #181c56;
+}
+
+/* «Lagre» står fast nederst i vinduet så lenge det er noe ulagret. */
+.save-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    padding: 0.75rem 0;
+    border-top: 1px solid #e3e6e8;
+    background: #ffffff;
+}
+
+.save-bar__messages {
+    flex: 1 1 20rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
 }

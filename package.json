@@ -28,6 +28,7 @@
 		"@entur/grid": "^0.4.1",
 		"@entur/icons": "^9.0.4",
 		"@entur/layout": "^4.0.0",
+		"@entur/tab": "^0.10.3",
 		"@entur/table": "4.10.16",
 		"@entur/tokens": "^3.21.1",
 		"@entur/tooltip": "^5.3.1",

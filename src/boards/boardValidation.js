@@ -29,8 +29,7 @@ import {
 } from './advent.js';
 import { DAY_LABELS, isTimeOfDay } from './openingHours.js';
 import { isMonthDay } from './schedule.js';
-import { SCENES } from './season.js';
-import { SCENE_LABELS } from './boardDraft.js';
+import { SCENES, SCENE_LABELS } from './season.js';
 
 /**
  * Flatefeltene og meldingen hvert av dem får. Fire felt med samme sjekk, så
