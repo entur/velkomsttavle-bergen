@@ -2,314 +2,483 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import {
-    addCarouselModule,
+    addElement,
     adventKeysFrom,
+    availableTypes,
     canEditOption,
-    availableCarouselTypes,
-    bottomModule,
-    carouselCards,
     configFrom,
     draftFrom,
-    removeCarouselModule,
-    setBottomModule,
+    elementSummary,
+    moveElement,
+    removeElement,
+    scheduleFromDraft,
+    updateElement,
 } from './boardDraft.js';
 import { normalizeBoardConfig, toFirestoreBoard } from './boardConfig.js';
+import { DEFAULT_SEASONS } from './season.js';
 
-/**
- * Det skjemaet faktisk skriver til tavla. Configen har ikke lenger de gamle
- * listene; de avledes fra `screen` ved lagring. Til skjemaet skrives om i
- * Task 8, er det de gamle listene testene under ser på.
- */
+/** Det skjemaet faktisk skriver til tavla. */
 function saved(draft) {
     return toFirestoreBoard(configFrom(draft), 'ola@entur.org');
 }
 
-/** En tavle med alt påskrudd, så rundturen treffer alle grenene. */
-function fullBoard() {
-    return normalizeBoardConfig('bergen-3', {
-        name: 'Bergen 3. etasje',
-        placeName: 'Bergen',
-        topSurface: 'fersken',
-        middleSurface: 'lavendel',
-        staffImage: true,
-        top: { kind: 'logo' },
-        carouselSurface: 'hvit',
-        bottomSurface: 'morkebla-lys',
+/** Et gammelt dokument, uten `screen`, med alt påskrudd. */
+const OLD_DOC = {
+    name: 'Bergen 3. etasje',
+    placeName: 'Bergen',
+    topSurface: 'fersken',
+    middleSurface: 'lavendel',
+    staffImage: true,
+    top: { kind: 'logo' },
+    carouselSurface: 'hvit',
+    bottomSurface: 'morkebla-lys',
+    middle: [
+        { type: 'greeting', text: 'Hei og velkommen' },
+        { type: 'openingHours', days: [{ day: 'mon', opens: '08:00', closes: '16:00' }] },
+    ],
+    carousel: [
+        { type: 'weather', name: 'Bergen', lat: 60.39299, lng: 5.32415 },
+        { type: 'floorplan', plan: 'bergen-3' },
+        { type: 'departures', stopPlaceId: 'NSR:StopPlace:548', stopPlaceName: 'Bergen busstasjon' },
+        { type: 'advent', year: 2026, doors: ['Gløgg på kjøkkenet', '', { text: 'Quiz', options: ['a', 'b'] }] },
+    ],
+};
+
+/** Et dokument med `screen`, med alle typene, visningstider og egne årstider. */
+const SCREEN_DOC = {
+    name: 'Teamskjerm',
+    placeName: 'Bergen',
+    topSurface: 'fersken',
+    middleSurface: 'lavendel',
+    top: { kind: 'video' },
+    carouselSurface: 'hvit',
+    bottomSurface: 'morkebla-lys',
+    screen: {
+        top: [
+            {
+                id: 'velkomst',
+                type: 'welcome',
+                schedule: null,
+                greeting: 'auto',
+                openingHours: null,
+                showAnimal: false,
+                seasons: { christmas: { from: '11-20', to: '01-06' }, winter: { from: '01-07', to: '02-29' } },
+            },
+            {
+                id: 'fokus',
+                type: 'text',
+                schedule: { days: [3, 4], time: { from: '12:00', to: '14:00' } },
+                title: 'Fokustid',
+                body: 'Vi ønsker ro på kontoret mellom 12 og 14.',
+                illustration: 'animals-beaver',
+            },
+        ],
         middle: [
-            { type: 'greeting', text: 'Hei og velkommen' },
-            { type: 'openingHours', days: [{ day: 'mon', opens: '08:00', closes: '16:00' }] },
+            {
+                id: 'vinter',
+                type: 'text',
+                schedule: { period: { from: '12-01', to: '02-28' } },
+                title: 'Husk refleks',
+                body: '',
+                illustration: null,
+            },
+            { id: 'plan', type: 'floorplan', schedule: null, plan: 'bergen-3' },
+            {
+                id: 'avganger',
+                type: 'departures',
+                schedule: { period: { from: '01-10', to: '01-20' }, days: [1, 2, 3, 4, 5], time: { from: '07:00', to: '09:30' } },
+                stopPlaceId: 'NSR:StopPlace:548',
+                stopPlaceName: 'Bergen busstasjon',
+            },
+            { id: 'jul', type: 'advent', schedule: null, year: null, doors: ['Gløgg', { text: 'Quiz', options: ['a', 'b'] }] },
         ],
-        carousel: [
-            { type: 'weather', name: 'Bergen', lat: 60.39299, lng: 5.32415 },
-            { type: 'floorplan', plan: 'bergen-3' },
-            { type: 'departures', stopPlaceId: 'NSR:StopPlace:548', stopPlaceName: 'Bergen busstasjon' },
-            { type: 'advent', year: 2026, doors: ['Gløgg på kjøkkenet', '', { text: 'Quiz', options: ['a', 'b'] }] },
-        ],
-    });
+        bottom: [{ id: 'vaer', type: 'weather', schedule: null, name: 'Bergen', lat: 60.39299, lng: 5.32415 }],
+    },
+};
+
+function oldBoard() {
+    return normalizeBoardConfig('bergen-3', OLD_DOC);
 }
 
+function screenBoard() {
+    return normalizeBoardConfig('teamskjerm', SCREEN_DOC);
+}
+
+/** En tom tavle: bare velkomstbildet, som en gammel tavle uten moduler. */
+function tomDraft() {
+    return draftFrom(normalizeBoardConfig('x', { name: 'Tavla', placeName: 'Bergen' }));
+}
+
+function element(draft, field, id) {
+    return draft.screen[field].find((e) => e.id === id);
+}
+
+const EMPTY_SCHEDULE = { days: [], timeFrom: '', timeTo: '', periodFrom: '', periodTo: '' };
+
 describe('draftFrom', () => {
-    it('leser alle feltene ut av configen', () => {
-        const draft = draftFrom(fullBoard());
+    it('leser feltene på tavla', () => {
+        const draft = draftFrom(oldBoard());
         assert.equal(draft.id, 'bergen-3');
+        assert.equal(draft.name, 'Bergen 3. etasje');
+        assert.equal(draft.placeName, 'Bergen');
         assert.equal(draft.topKind, 'logo');
         assert.equal(draft.topSurface, 'fersken');
         assert.equal(draft.middleSurface, 'lavendel');
         assert.equal(draft.carouselSurface, 'hvit');
         assert.equal(draft.bottomSurface, 'morkebla-lys');
-        assert.equal(draft.staffImage, true);
-        assert.equal(draft.greetingEnabled, true);
-        assert.equal(draft.greetingAuto, false);
-        assert.equal(draft.greetingText, 'Hei og velkommen');
-        assert.equal(draft.openingHoursEnabled, true);
-        assert.equal(draft.floorplanEnabled, true);
-        assert.equal(draft.departuresEnabled, true);
-        assert.equal(draft.stopPlaceId, 'NSR:StopPlace:548');
-        assert.equal(draft.adventEnabled, true);
-        assert.equal(draft.adventDoors.length, 24);
-        assert.deepEqual(draft.adventDoors[0], { text: 'Gløgg på kjøkkenet', options: [], correct: null, savedOptionCount: 0 });
-        assert.deepEqual(draft.adventDoors[2], { text: 'Quiz', options: ['a', 'b'], correct: null, savedOptionCount: 2 });
-        assert.equal(draft.adventYear, '2026');
     });
 
-    it('gir 24 tomme luker når tavla ikke har kalender', () => {
-        const draft = draftFrom(normalizeBoardConfig('x', { name: 'X', placeName: 'X' }));
-        assert.equal(draft.adventEnabled, false);
-        assert.equal(draft.adventDoors.length, 24);
-        assert.deepEqual(draft.adventDoors[0], { text: '', options: [], correct: null, savedOptionCount: 0 });
-        assert.equal(draft.adventYear, '');
+    it('gjør et gammelt dokument om til elementer i de tre feltene', () => {
+        const draft = draftFrom(oldBoard());
+        assert.deepEqual(draft.screen.top.map((e) => e.type), ['welcome']);
+        assert.deepEqual(draft.screen.middle.map((e) => e.type), ['weather', 'floorplan', 'departures', 'advent']);
+        assert.deepEqual(draft.screen.bottom, []);
+    });
+
+    it('leser velkomstbildet', () => {
+        const welcome = draftFrom(oldBoard()).screen.top[0];
+        assert.equal(welcome.id, 'velkomst');
+        assert.deepEqual(welcome.schedule, EMPTY_SCHEDULE);
+        assert.equal(welcome.greetingMode, 'text');
+        assert.equal(welcome.greetingText, 'Hei og velkommen');
+        assert.equal(welcome.openingHoursEnabled, true);
+        assert.equal(welcome.days.length, 7);
+        assert.deepEqual(welcome.days[0], { day: 'mon', closed: false, opens: '08:00', closes: '16:00' });
+        assert.equal(welcome.showAnimal, true);
+        assert.deepEqual(welcome.seasons, DEFAULT_SEASONS);
+    });
+
+    it('leser automatisk hilsen som auto, og ingen hilsen som none', () => {
+        const auto = draftFrom(normalizeBoardConfig('x', { middle: [{ type: 'greeting', text: 'auto' }] }));
+        assert.equal(auto.screen.top[0].greetingMode, 'auto');
+        assert.equal(auto.screen.top[0].greetingText, '');
+        const none = draftFrom(normalizeBoardConfig('x', {}));
+        assert.equal(none.screen.top[0].greetingMode, 'none');
+        assert.equal(none.screen.top[0].openingHoursEnabled, false);
+        assert.equal(none.screen.top[0].days.length, 7);
     });
 
     // Koordinatene er strenger i skjemaet: et halvskrevet «60.» er ikke et
     // tall, og feltet skal ikke hoppe mens man skriver.
     it('gjør koordinatene til strenger', () => {
-        const draft = draftFrom(fullBoard());
-        assert.equal(draft.weatherLat, '60.39299');
-        assert.equal(draft.weatherLng, '5.32415');
+        const weather = element(draftFrom(oldBoard()), 'middle', 'weather');
+        assert.equal(weather.name, 'Bergen');
+        assert.equal(weather.lat, '60.39299');
+        assert.equal(weather.lng, '5.32415');
     });
 
-    it('leser automatisk hilsen som automatisk, med tom tekst', () => {
-        const board = normalizeBoardConfig('x', { middle: [{ type: 'greeting', text: 'auto' }] });
-        const draft = draftFrom(board);
-        assert.equal(draft.greetingEnabled, true);
-        assert.equal(draft.greetingAuto, true);
-        assert.equal(draft.greetingText, '');
+    it('leser været i bunnstripa', () => {
+        const draft = draftFrom(screenBoard());
+        assert.deepEqual(draft.screen.bottom.map((e) => e.type), ['weather']);
+        assert.equal(draft.screen.bottom[0].lat, '60.39299');
     });
 
-    it('gir av som værplassering når været ikke finnes', () => {
-        assert.equal(draftFrom(normalizeBoardConfig('x', {})).weatherPlacement, 'av');
-    });
-
-    it('leser været fra karusellen som karusell', () => {
-        const board = normalizeBoardConfig('x', {
-            carousel: [{ type: 'weather', name: 'Bergen', lat: 60.4, lng: 5.3 }],
+    it('gjør visningstiden om til skjemafelt', () => {
+        const draft = draftFrom(screenBoard());
+        assert.deepEqual(element(draft, 'top', 'fokus').schedule, {
+            days: [3, 4], timeFrom: '12:00', timeTo: '14:00', periodFrom: '', periodTo: '',
         });
-        assert.equal(draftFrom(board).weatherPlacement, 'karusell');
+        assert.deepEqual(element(draft, 'middle', 'vinter').schedule, {
+            days: [], timeFrom: '', timeTo: '', periodFrom: '12-01', periodTo: '02-28',
+        });
     });
 
-    it('leser været fra bunnstripa som stripe', () => {
-        const board = normalizeBoardConfig('x', {
-            bottom: [{ type: 'weather', name: 'Bergen', lat: 60.4, lng: 5.3 }],
-        });
-        const draft = draftFrom(board);
-        assert.equal(draft.weatherPlacement, 'stripe');
-        assert.equal(draft.weatherName, 'Bergen');
+    it('leser tekstsiden', () => {
+        const text = element(draftFrom(screenBoard()), 'top', 'fokus');
+        assert.equal(text.title, 'Fokustid');
+        assert.equal(text.body, 'Vi ønsker ro på kontoret mellom 12 og 14.');
+        assert.equal(text.illustration, 'animals-beaver');
+    });
+
+    it('leser julekalenderen med fasit-plass og antall lagrede alternativer', () => {
+        const advent = element(draftFrom(oldBoard()), 'middle', 'advent');
+        assert.equal(advent.year, '2026');
+        assert.equal(advent.doors.length, 24);
+        assert.deepEqual(advent.doors[0], { text: 'Gløgg på kjøkkenet', options: [], correct: null, savedOptionCount: 0 });
+        assert.deepEqual(advent.doors[2], { text: 'Quiz', options: ['a', 'b'], correct: null, savedOptionCount: 2 });
+    });
+
+    it('fyller inn året for en kalender som ikke har lagret noe, men beholder et lagret år', () => {
+        assert.equal(element(draftFrom(screenBoard(), { year: 2026 }), 'middle', 'jul').year, '2026');
+        assert.equal(element(draftFrom(screenBoard()), 'middle', 'jul').year, '');
+        assert.equal(element(draftFrom(oldBoard(), { year: 2030 }), 'middle', 'advent').year, '2026');
     });
 });
 
 describe('configFrom', () => {
-    it('går rundturen uten å miste noe', () => {
-        const board = fullBoard();
-        const rundtur = draftFrom(normalizeBoardConfig('bergen-3', configFrom(draftFrom(board))));
-        assert.deepEqual(rundtur, draftFrom(board));
+    // Rundturen er hele poenget: en lagring fra admin uten endringer skal ikke
+    // endre skjermen. Det gjelder også tekstsider, visningstider og årstider,
+    // som det gamle skjemaet ikke kjente.
+    it('går rundturen uten tap for et gammelt dokument', () => {
+        const board = oldBoard();
+        assert.deepEqual(configFrom(draftFrom(board)), board);
     });
 
-    it('setter været i karusellen når plasseringen er karusell', () => {
-        const config = saved(draftFrom(fullBoard()));
-        assert.equal(config.carousel.filter((m) => m.type === 'weather').length, 1);
-        assert.deepEqual(config.bottom, []);
+    it('går rundturen uten tap for et dokument med alle typene', () => {
+        const board = screenBoard();
+        assert.deepEqual(configFrom(draftFrom(board)), board);
     });
 
-    it('setter været i bunnstripa når plasseringen er stripe', () => {
-        const draft = { ...draftFrom(fullBoard()), weatherPlacement: 'stripe' };
-        const config = saved(draft);
-        assert.deepEqual(config.carousel.map((m) => m.type), ['floorplan', 'departures', 'advent']);
-        assert.equal(config.bottom.length, 1);
-        assert.equal(config.bottom[0].name, 'Bergen');
-    });
-
-    it('slipper ikke været ut noe sted når plasseringen er av', () => {
-        const draft = { ...draftFrom(fullBoard()), weatherPlacement: 'av' };
-        const config = saved(draft);
-        assert.equal(config.carousel.some((m) => m.type === 'weather'), false);
-        assert.deepEqual(config.bottom, []);
-    });
-
-    it('gjør koordinatene til tall igjen', () => {
-        const config = saved(draftFrom(fullBoard()));
-        const weather = config.carousel.find((m) => m.type === 'weather');
-        assert.equal(weather.lat, 60.39299);
-        assert.equal(weather.lng, 5.32415);
-    });
-
-    it('skriver de fire flatene', () => {
-        const config = configFrom(draftFrom(fullBoard()));
-        assert.equal(config.topSurface, 'fersken');
-        assert.equal(config.middleSurface, 'lavendel');
-        assert.equal(config.carouselSurface, 'hvit');
-        assert.equal(config.bottomSurface, 'morkebla-lys');
+    it('beholder de gamle feltene når skjermen skrives tilbake', () => {
+        assert.deepEqual(saved(draftFrom(oldBoard())), toFirestoreBoard(oldBoard(), 'ola@entur.org'));
     });
 
     it('trimmer navn og stedsnavn', () => {
-        const draft = { ...draftFrom(fullBoard()), name: '  Tavla  ', placeName: '  Bergen  ' };
+        const draft = { ...draftFrom(oldBoard()), name: '  Tavla  ', placeName: '  Bergen  ' };
         const config = configFrom(draft);
         assert.equal(config.name, 'Tavla');
         assert.equal(config.placeName, 'Bergen');
     });
 
-    it('skriver auto som hilsen-tekst når hilsenen er automatisk', () => {
-        const draft = { ...draftFrom(fullBoard()), greetingAuto: true };
-        const greeting = saved(draft).middle.find((m) => m.type === 'greeting');
-        assert.equal(greeting.text, 'auto');
+    it('gjør koordinatene til tall igjen', () => {
+        const draft = updateElement(draftFrom(oldBoard()), 'middle', 'weather', { lat: '61.5', lng: '-5' });
+        const weather = configFrom(draft).screen.middle.find((e) => e.type === 'weather');
+        assert.equal(weather.lat, 61.5);
+        assert.equal(weather.lng, -5);
+    });
+
+    it('skriver hilsenen etter valget', () => {
+        const draft = draftFrom(oldBoard());
+        const greeting = (mode, text = '') => configFrom(
+            updateElement(draft, 'top', 'velkomst', { greetingMode: mode, greetingText: text }),
+        ).screen.top[0].greeting;
+        assert.equal(greeting('auto', 'ignoreres'), 'auto');
+        assert.equal(greeting('none', 'ignoreres'), null);
+        assert.equal(greeting('text', '  God morgen  '), 'God morgen');
+    });
+
+    it('skriver ikke åpningstider som er slått av, og de gamle feltene følger etter', () => {
+        const draft = updateElement(draftFrom(oldBoard()), 'top', 'velkomst', { openingHoursEnabled: false });
+        assert.equal(configFrom(draft).screen.top[0].openingHours, null);
+        assert.deepEqual(saved(draft).middle.map((m) => m.type), ['greeting']);
+    });
+
+    it('lagrer en ny tekstside med visningstid', () => {
+        let draft = addElement(draftFrom(oldBoard()), 'top', 'text', { id: 'fokus' });
+        draft = updateElement(draft, 'top', 'fokus', {
+            title: '  Fokustid ',
+            body: 'Ro, takk.',
+            schedule: { days: [4, 3], timeFrom: '12:00', timeTo: '14:00', periodFrom: '', periodTo: '' },
+        });
+        const text = configFrom(draft).screen.top[1];
+        assert.deepEqual(text, {
+            id: 'fokus',
+            type: 'text',
+            schedule: { days: [3, 4], time: { from: '12:00', to: '14:00' } },
+            title: 'Fokustid',
+            body: 'Ro, takk.',
+            illustration: null,
+        });
+    });
+
+    it('lagrer egne årstider', () => {
+        const seasons = { ...DEFAULT_SEASONS, christmas: { from: '11-20', to: '01-06' } };
+        const draft = updateElement(draftFrom(oldBoard()), 'top', 'velkomst', { seasons });
+        assert.deepEqual(configFrom(draft).screen.top[0].seasons.christmas, { from: '11-20', to: '01-06' });
+    });
+
+    it('skriver aldri fasiten eller hjelpefeltet til tavla, men skriver årstallet', () => {
+        const draft = draftFrom(oldBoard());
+        const advent = element(draft, 'middle', 'advent');
+        const withCorrect = updateElement(draft, 'middle', 'advent', {
+            doors: advent.doors.map((d) => ({ ...d, correct: 1 })),
+        });
+        const data = saved(withCorrect);
+        const legacy = data.carousel.find((m) => m.type === 'advent');
+        const screen = data.screen.middle.find((e) => e.type === 'advent');
+        for (const door of [legacy.doors[2], screen.doors[2]]) {
+            assert.equal('correct' in door, false);
+            assert.equal('savedOptionCount' in door, false);
+            assert.deepEqual(door, { text: 'Quiz', options: ['a', 'b'] });
+        }
+        assert.equal(legacy.year, 2026);
+        assert.equal(screen.year, 2026);
     });
 });
 
-/** En tom draft: ingen moduler noe sted. */
-function tomDraft() {
-    return draftFrom(normalizeBoardConfig('x', { name: 'Tavla', placeName: 'Bergen' }));
-}
-
-describe('carouselCards', () => {
-    it('gir kortene i katalogens rekkefølge, ikke i draftens', () => {
-        assert.deepEqual(carouselCards(draftFrom(fullBoard())), ['weather', 'floorplan', 'departures', 'advent']);
+describe('scheduleFromDraft', () => {
+    it('gir null for en tom visningstid', () => {
+        assert.equal(scheduleFromDraft(EMPTY_SCHEDULE), null);
     });
 
-    it('gir tom liste når karusellen er tom', () => {
-        assert.deepEqual(carouselCards(tomDraft()), []);
+    it('tar med delene som er fylt ut, hver for seg', () => {
+        assert.deepEqual(scheduleFromDraft({ ...EMPTY_SCHEDULE, days: [5, 1] }), { days: [1, 5] });
+        assert.deepEqual(
+            scheduleFromDraft({ ...EMPTY_SCHEDULE, timeFrom: '12:00', timeTo: '14:00' }),
+            { time: { from: '12:00', to: '14:00' } },
+        );
+        assert.deepEqual(
+            scheduleFromDraft({ ...EMPTY_SCHEDULE, periodFrom: '12-01', periodTo: '02-28' }),
+            { period: { from: '12-01', to: '02-28' } },
+        );
     });
 
-    it('gir ikke vær-kort når været står i bunnstripa', () => {
-        const draft = { ...draftFrom(fullBoard()), weatherPlacement: 'stripe' };
-        assert.deepEqual(carouselCards(draft), ['floorplan', 'departures', 'advent']);
-    });
-});
-
-describe('availableCarouselTypes', () => {
-    it('tilbyr alt på en tom karusell', () => {
-        assert.deepEqual(availableCarouselTypes(tomDraft()), ['weather', 'floorplan', 'departures', 'advent']);
-    });
-
-    it('tilbyr ingenting når alt er lagt til', () => {
-        assert.deepEqual(availableCarouselTypes(draftFrom(fullBoard())), []);
-    });
-
-    // Været bor ett sted: står det i bunnstripa, skal det ikke kunne legges
-    // til i karusellen også. Ellers ville tavla pollet api.met.no to ganger.
-    it('tilbyr ikke været når det står i bunnstripa', () => {
-        const draft = { ...tomDraft(), weatherPlacement: 'stripe' };
-        assert.deepEqual(availableCarouselTypes(draft), ['floorplan', 'departures', 'advent']);
+    it('dropper en halvferdig del i stedet for å gjette', () => {
+        assert.equal(scheduleFromDraft({ ...EMPTY_SCHEDULE, timeFrom: '12:00' }), null);
     });
 });
 
-describe('addCarouselModule og removeCarouselModule', () => {
-    it('legger til og fjerner julekalenderen, og beholder tekstene', () => {
-        const door = (text) => ({ text, options: [], correct: null });
-        const withTexts = { ...tomDraft(), adventDoors: [door('a'), ...Array(23).fill(door(''))] };
-        const added = addCarouselModule(withTexts, 'advent', { year: 2026 });
-        assert.equal(added.adventEnabled, true);
-        assert.deepEqual(carouselCards(added), ['advent']);
-        const removed = removeCarouselModule(added, 'advent');
-        assert.equal(removed.adventEnabled, false);
-        assert.equal(removed.adventDoors[0].text, 'a');
+describe('addElement', () => {
+    it('legger et nytt, tomt kort sist i feltet', () => {
+        const draft = addElement(tomDraft(), 'top', 'text', { id: 'abc' });
+        assert.equal(draft.screen.top.length, 2);
+        assert.deepEqual(draft.screen.top[1], {
+            id: 'abc', type: 'text', schedule: EMPTY_SCHEDULE, title: '', body: '', illustration: null,
+        });
     });
 
-    it('setter årstallet når kalenderen legges til, men overskriver ikke et som finnes', () => {
-        assert.equal(addCarouselModule(tomDraft(), 'advent', { year: 2026 }).adventYear, '2026');
-        assert.equal(addCarouselModule({ ...tomDraft(), adventYear: '2025' }, 'advent', { year: 2026 }).adventYear, '2025');
+    it('gir velkomstbildet standard årstider og automatisk hilsen', () => {
+        const draft = addElement({ ...tomDraft(), screen: { top: [], middle: [], bottom: [] } }, 'top', 'welcome', { id: 'v' });
+        const welcome = draft.screen.top[0];
+        assert.equal(welcome.greetingMode, 'auto');
+        assert.deepEqual(welcome.seasons, DEFAULT_SEASONS);
+        assert.deepEqual(welcome.schedule, EMPTY_SCHEDULE);
     });
 
-    it('skriver aldri fasiten til tavla, men skriver årstallet', () => {
-        const draft = draftFrom(fullBoard());
-        const withCorrect = { ...draft, adventDoors: draft.adventDoors.map((d) => ({ ...d, correct: 1 })) };
-        const advent = saved(withCorrect).carousel.find((m) => m.type === 'advent');
-        assert.equal('correct' in advent.doors[2], false);
-        const element = saved(withCorrect).screen.middle.find((e) => e.type === 'advent');
-        assert.equal('correct' in element.doors[2], false);
-        assert.deepEqual(advent.doors[2], { text: 'Quiz', options: ['a', 'b'] });
-        assert.equal(advent.year, 2026);
+    it('gir julekalenderen 24 tomme luker og årstallet den får', () => {
+        const advent = addElement(tomDraft(), 'middle', 'advent', { id: 'jul', year: 2026 }).screen.middle[0];
+        assert.equal(advent.year, '2026');
+        assert.equal(advent.doors.length, 24);
+        assert.deepEqual(advent.doors[0], { text: '', options: [], correct: null, savedOptionCount: 0 });
     });
 
-    it('legger til og fjerner været', () => {
-        const lagtTil = addCarouselModule(tomDraft(), 'weather');
-        assert.equal(lagtTil.weatherPlacement, 'karusell');
-        assert.equal(removeCarouselModule(lagtTil, 'weather').weatherPlacement, 'av');
+    it('gir de andre typene tomme felt', () => {
+        let draft = tomDraft();
+        draft = addElement(draft, 'middle', 'weather', { id: 'w' });
+        draft = addElement(draft, 'middle', 'departures', { id: 'd' });
+        draft = addElement(draft, 'middle', 'floorplan', { id: 'f' });
+        assert.deepEqual(element(draft, 'middle', 'w'), { id: 'w', type: 'weather', schedule: EMPTY_SCHEDULE, name: '', lat: '', lng: '' });
+        assert.deepEqual(element(draft, 'middle', 'd'), { id: 'd', type: 'departures', schedule: EMPTY_SCHEDULE, stopPlaceId: '', stopPlaceName: '' });
+        // Repoet har nøyaktig én plantegning, så den er valgt fra start.
+        assert.deepEqual(element(draft, 'middle', 'f'), { id: 'f', type: 'floorplan', schedule: EMPTY_SCHEDULE, plan: 'bergen-3' });
     });
 
-    it('legger til plantegningen med den eneste planen som finnes', () => {
-        const lagtTil = addCarouselModule(tomDraft(), 'floorplan');
-        assert.equal(lagtTil.floorplanEnabled, true);
-        assert.equal(lagtTil.floorplanPlan, 'bergen-3');
-        assert.equal(removeCarouselModule(lagtTil, 'floorplan').floorplanEnabled, false);
+    it('lager en id når den ikke får en', () => {
+        const draft = addElement(tomDraft(), 'middle', 'text');
+        assert.match(draft.screen.middle[0].id, /^[a-z0-9]{8}$/);
     });
 
-    it('legger til og fjerner avgangstidene', () => {
-        const lagtTil = addCarouselModule(tomDraft(), 'departures');
-        assert.equal(lagtTil.departuresEnabled, true);
-        assert.equal(removeCarouselModule(lagtTil, 'departures').departuresEnabled, false);
+    it('legger ikke til en type feltet ikke tilbyr', () => {
+        const draft = tomDraft();
+        assert.equal(addElement(draft, 'top', 'welcome', { id: 'v2' }), draft);
+        assert.equal(addElement(draft, 'bottom', 'text', { id: 't' }), draft);
     });
 
     it('rører ikke draften den fikk inn', () => {
         const draft = tomDraft();
-        addCarouselModule(draft, 'weather');
-        assert.equal(draft.weatherPlacement, 'av');
-    });
-
-    // Koordinatene skal ikke forsvinne av å fjerne kortet: legger du det til
-    // igjen, skal stedet stå der fortsatt.
-    it('beholder koordinatene når vær-kortet fjernes', () => {
-        const draft = removeCarouselModule(draftFrom(fullBoard()), 'weather');
-        assert.equal(draft.weatherName, 'Bergen');
-        assert.equal(draft.weatherLat, '60.39299');
+        addElement(draft, 'top', 'text', { id: 'abc' });
+        assert.equal(draft.screen.top.length, 1);
     });
 });
 
-describe('bottomModule og setBottomModule', () => {
-    it('gir null når bunnstripa er tom', () => {
-        assert.equal(bottomModule(tomDraft()), null);
-        assert.equal(bottomModule(draftFrom(fullBoard())), null);
+describe('availableTypes', () => {
+    it('tilbyr typene som kan stå i feltet', () => {
+        assert.deepEqual(availableTypes(tomDraft(), 'middle'), ['text', 'weather', 'floorplan', 'departures', 'advent']);
+        assert.deepEqual(availableTypes(tomDraft(), 'bottom'), ['weather']);
     });
 
-    it('gir weather når været står i stripa', () => {
-        assert.equal(bottomModule({ ...tomDraft(), weatherPlacement: 'stripe' }), 'weather');
+    // Været bor ett sted: står det i bunnstripa, skal det ikke kunne legges
+    // til i midten også. Ellers ville tavla pollet api.met.no to ganger.
+    it('tilbyr ikke været i midten når det står i bunnstripa', () => {
+        const draft = addElement(tomDraft(), 'bottom', 'weather', { id: 'w' });
+        assert.equal(availableTypes(draft, 'middle').includes('weather'), false);
     });
 
-    it('tar været fra karusellen når stripa velger det', () => {
-        const draft = setBottomModule(draftFrom(fullBoard()), 'weather');
-        assert.equal(draft.weatherPlacement, 'stripe');
-        assert.deepEqual(carouselCards(draft), ['floorplan', 'departures', 'advent']);
+    it('tilbyr fortsatt tekstsider ved siden av velkomstbildet, men ikke et velkomstbilde til', () => {
+        const top = availableTypes(tomDraft(), 'top');
+        assert.ok(top.includes('text'));
+        assert.equal(top.includes('welcome'), false);
     });
 
-    it('gjør været tilgjengelig i karusellen igjen når stripa settes til ingen', () => {
-        const stripe = setBottomModule(tomDraft(), 'weather');
-        const ingen = setBottomModule(stripe, null);
-        assert.equal(ingen.weatherPlacement, 'av');
-        assert.ok(availableCarouselTypes(ingen).includes('weather'));
+    it('tilbyr ingenting når feltet er fullt', () => {
+        let draft = addElement(tomDraft(), 'bottom', 'weather', { id: 'w' });
+        assert.deepEqual(availableTypes(draft, 'bottom'), []);
+        for (let i = 0; i < 11; i += 1) {
+            draft = addElement(draft, 'top', 'text', { id: `t${i}` });
+        }
+        assert.equal(draft.screen.top.length, 12);
+        assert.deepEqual(availableTypes(draft, 'top'), []);
+    });
+});
+
+describe('removeElement, moveElement og updateElement', () => {
+    function abc() {
+        let draft = tomDraft();
+        for (const id of ['a', 'b', 'c']) {
+            draft = addElement(draft, 'middle', 'text', { id });
+        }
+        return draft;
+    }
+
+    it('fjerner elementet', () => {
+        assert.deepEqual(removeElement(abc(), 'middle', 'b').screen.middle.map((e) => e.id), ['a', 'c']);
     });
 
-    // «Ingen» i stripa skal bare rive ned stripa. Et vær-kort som står i
-    // karusellen har ingenting med det valget å gjøre.
-    it('rører ikke et vær-kort i karusellen når stripa settes til ingen', () => {
-        const draft = setBottomModule(draftFrom(fullBoard()), null);
-        assert.equal(draft.weatherPlacement, 'karusell');
-        assert.deepEqual(carouselCards(draft), ['weather', 'floorplan', 'departures', 'advent']);
+    it('bytter plass med naboen', () => {
+        assert.deepEqual(moveElement(abc(), 'middle', 'b', -1).screen.middle.map((e) => e.id), ['b', 'a', 'c']);
+        assert.deepEqual(moveElement(abc(), 'middle', 'b', 1).screen.middle.map((e) => e.id), ['a', 'c', 'b']);
+    });
+
+    it('lar draften være når elementet allerede står ytterst', () => {
+        const draft = abc();
+        assert.equal(moveElement(draft, 'middle', 'a', -1), draft);
+        assert.equal(moveElement(draft, 'middle', 'c', 1), draft);
+    });
+
+    it('endrer bare elementet det gjelder, uten å røre draften den fikk inn', () => {
+        const draft = abc();
+        const updated = updateElement(draft, 'middle', 'b', { title: 'Hei' });
+        assert.equal(element(updated, 'middle', 'b').title, 'Hei');
+        assert.equal(element(updated, 'middle', 'a').title, '');
+        assert.equal(element(draft, 'middle', 'b').title, '');
+    });
+});
+
+describe('elementSummary', () => {
+    const draft = draftFrom(screenBoard());
+
+    it('viser tittelen på en tekstside', () => {
+        assert.equal(elementSummary(element(draft, 'top', 'fokus')), '«Fokustid»');
+    });
+
+    it('viser stoppestedet, eller at det mangler', () => {
+        assert.equal(elementSummary(element(draft, 'middle', 'avganger')), 'Bergen busstasjon');
+        const tom = addElement(tomDraft(), 'middle', 'departures', { id: 'd' }).screen.middle[0];
+        assert.equal(elementSummary(tom), 'Ingen holdeplass valgt');
+    });
+
+    it('viser værstedet, plantegningen og kalenderens år', () => {
+        assert.equal(elementSummary(draft.screen.bottom[0]), 'Bergen');
+        assert.equal(elementSummary(element(draft, 'middle', 'plan')), 'Bergen, 3. etasje');
+        const advent = updateElement(draft, 'middle', 'jul', { year: '2026' });
+        assert.equal(elementSummary(element(advent, 'middle', 'jul')), 'Julekalender 2026');
+    });
+
+    // Velkomstbildet viser årstiden etter tavlas egne perioder: her starter
+    // jula 20. november.
+    it('viser årstiden velkomstbildet har nå, etter tavlas egne perioder', () => {
+        const welcome = element(draft, 'top', 'velkomst');
+        assert.equal(elementSummary(welcome, { now: new Date('2026-11-25T12:00:00Z') }), 'Jul nå');
+        assert.equal(elementSummary(welcome, { now: new Date('2026-07-01T12:00:00Z') }), 'Sommer nå');
+        assert.equal(elementSummary(welcome, { now: new Date('2027-01-10T12:00:00Z') }), 'Vinter nå');
+        const standard = draftFrom(oldBoard()).screen.top[0];
+        assert.equal(elementSummary(standard, { now: new Date('2026-11-25T12:00:00Z') }), 'Høst nå');
+        assert.equal(elementSummary(standard, { now: new Date('2026-04-01T12:00:00Z') }), 'Vår nå');
     });
 });
 
 describe('adventKeysFrom', () => {
+    const empty = () => Array.from({ length: 24 }, () => ({ text: '', options: [], correct: null, savedOptionCount: 0 }));
+
+    function adventDraft(doors) {
+        const draft = addElement(tomDraft(), 'middle', 'advent', { id: 'jul', year: 2026 });
+        return updateElement(draft, 'middle', 'jul', { doors });
+    }
+
     it('lager én fasit per quizluke, med vindu, og sletter resten', () => {
-        const doors = Array.from({ length: 24 }, () => ({ text: '', options: [], correct: null }));
-        doors[13] = { text: 'Q', options: ['a', 'b'], correct: 1 };
-        const { keys, removedDates } = adventKeysFrom({ adventYear: '2026', adventDoors: doors }, { now: new Date('2026-11-30T12:00:00Z') });
+        const doors = empty();
+        doors[13] = { text: 'Q', options: ['a', 'b'], correct: 1, savedOptionCount: 0 };
+        const { keys, removedDates } = adventKeysFrom(adventDraft(doors), { now: new Date('2026-11-30T12:00:00Z') });
         assert.equal(keys.length, 1);
         assert.equal(keys[0].date, '2026-12-14');
         assert.equal(keys[0].correct, 1);
@@ -319,43 +488,28 @@ describe('adventKeysFrom', () => {
         assert.ok(!removedDates.includes('2026-12-14'));
         assert.ok(removedDates.includes('2026-12-01'));
     });
-});
-
-describe('rettelser fra gjennomgangen', () => {
-    const empty = () => Array.from({ length: 24 }, () => ({ text: '', options: [], correct: null, savedOptionCount: 0 }));
 
     it('sletter aldri fasiten til en luke som har åpnet', () => {
         // Kalenderen fjernet og lagt til igjen midt i desember: alle luker er tomme.
-        const { removedDates } = adventKeysFrom({ adventYear: '2026', adventDoors: empty() }, { now: new Date('2026-12-14T10:00:00Z') });
+        const { removedDates } = adventKeysFrom(adventDraft(empty()), { now: new Date('2026-12-14T10:00:00Z') });
         assert.ok(!removedDates.includes('2026-12-01'));
         assert.ok(!removedDates.includes('2026-12-14'));
         assert.ok(removedDates.includes('2026-12-15'));
         assert.equal(removedDates.length, 10);
     });
 
-    it('husker hvor mange alternativer luka hadde da den ble lastet', () => {
-        const draft = draftFrom(fullBoard());
-        assert.equal(draft.adventDoors[2].savedOptionCount, 2);
-        assert.equal(draft.adventDoors[0].savedOptionCount, 0);
+    // Uten kalender rører lagringen ikke fasitene: de hører til en kalender
+    // som kan legges til igjen.
+    it('gir ingenting å skrive eller slette når tavla ikke har kalender', () => {
+        assert.deepEqual(adventKeysFrom(tomDraft(), { now: new Date('2026-11-30T12:00:00Z') }), { keys: [], removedDates: [] });
     });
+});
 
+describe('canEditOption', () => {
     it('låser bare alternativene som fantes da luka åpnet', () => {
         const door = { options: ['a', 'b', ''], savedOptionCount: 2 };
         assert.equal(canEditOption(door, 1, true), false);
         assert.equal(canEditOption(door, 2, true), true);
         assert.equal(canEditOption(door, 1, false), true);
-    });
-
-    it('fyller inn året for en kalender som ikke har lagret noe', () => {
-        const board = normalizeBoardConfig('x', { carousel: [{ type: 'advent', doors: [] }] });
-        assert.equal(draftFrom(board, { year: 2026 }).adventYear, '2026');
-        assert.equal(draftFrom(fullBoard(), { year: 2030 }).adventYear, '2026');
-    });
-
-    it('skriver ikke hjelpefeltet til tavla', () => {
-        const data = saved(draftFrom(fullBoard()));
-        const advent = data.carousel.find((m) => m.type === 'advent');
-        assert.equal('savedOptionCount' in advent.doors[2], false);
-        assert.equal('savedOptionCount' in data.screen.middle.find((e) => e.type === 'advent').doors[2], false);
     });
 });

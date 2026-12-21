@@ -1,44 +1,47 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { hasErrors, validateBoardInput } from './boardValidation.js';
+import { errorsFor, hasErrors, validateBoardInput } from './boardValidation.js';
+import { addElement, draftFrom, updateElement } from './boardDraft.js';
+import { normalizeBoardConfig } from './boardConfig.js';
+import { DEFAULT_SEASONS } from './season.js';
 import { SURFACES } from './surfaces.js';
 
+/** En gyldig tavle: velkomstbildet i toppen, vær og plantegning i midten. */
 function validDraft(overrides = {}) {
-    return {
-        id: 'bergen-3',
+    const board = normalizeBoardConfig('bergen-3', {
         name: 'Bergen 3. etasje',
         placeName: 'Bergen',
-        topKind: 'video',
-        greetingEnabled: true,
-        greetingAuto: true,
-        greetingText: '',
-        staffImage: true,
-        openingHoursEnabled: false,
-        days: [
-            { day: 'mon', closed: false, opens: '08:00', closes: '16:00' },
-            { day: 'tue', closed: true },
-            { day: 'wed', closed: true },
-            { day: 'thu', closed: true },
-            { day: 'fri', closed: true },
-            { day: 'sat', closed: true },
-            { day: 'sun', closed: true },
+        middle: [{ type: 'greeting', text: 'auto' }],
+        carousel: [
+            { type: 'weather', name: 'Bergen', lat: 60.39299, lng: 5.32415 },
+            { type: 'floorplan', plan: 'bergen-3' },
         ],
-        weatherPlacement: 'karusell',
-        weatherName: 'Bergen',
-        weatherLat: '60.39299',
-        weatherLng: '5.32415',
-        floorplanEnabled: true,
-        floorplanPlan: 'bergen-3',
-        departuresEnabled: false,
-        stopPlaceId: '',
-        stopPlaceName: '',
-        topSurface: 'morkebla',
-        middleSurface: 'morkebla',
-        carouselSurface: 'lys-lavendel',
-        bottomSurface: 'morkebla',
-        ...overrides,
-    };
+    });
+    return { ...draftFrom(board), ...overrides };
+}
+
+/** Draften med ett element lagt til og endret, og feilene for det elementet. */
+function withElement(field, type, changes = {}, draft = validDraft()) {
+    const added = addElement(draft, field, type, { id: 'el', year: 2026 });
+    const changed = updateElement(added, field, 'el', changes);
+    return { draft: changed, errors: errorsFor(validateBoardInput(changed), 'el') };
+}
+
+function welcomeErrors(changes) {
+    const draft = updateElement(validDraft(), 'top', 'velkomst', changes);
+    return errorsFor(validateBoardInput(draft), 'velkomst');
+}
+
+function weatherErrors(changes) {
+    const draft = updateElement(validDraft(), 'middle', 'weather', changes);
+    return errorsFor(validateBoardInput(draft), 'weather');
+}
+
+const SCHEDULE = { days: [], timeFrom: '', timeTo: '', periodFrom: '', periodTo: '' };
+
+function scheduleError(changes) {
+    return withElement('top', 'text', { title: 'Fokustid', schedule: { ...SCHEDULE, ...changes } }).errors.schedule;
 }
 
 describe('validateBoardInput', () => {
@@ -60,46 +63,94 @@ describe('validateBoardInput', () => {
         assert.equal(errors.placeName, 'Stedsnavn kan være maks 40 tegn');
     });
 
-    it('krever tekst når hilsenen ikke er automatisk', () => {
-        const errors = validateBoardInput(validDraft({ greetingAuto: false, greetingText: '  ' }));
-        assert.equal(errors.greetingText, 'Skriv en tekst, eller velg automatisk hilsen');
+    it('nøkler feilene i et element med id-en til elementet', () => {
+        const draft = updateElement(validDraft(), 'middle', 'weather', { name: '' });
+        assert.deepEqual(validateBoardInput(draft), { 'weather.weatherName': 'Stedsnavn for været er påkrevd' });
+    });
+});
+
+describe('errorsFor', () => {
+    it('gir feilene til ett element, uten prefikset', () => {
+        const errors = { name: 'x', 'a.title': 'Tittel er påkrevd', 'a.schedule': 'y', 'ab.title': 'z' };
+        assert.deepEqual(errorsFor(errors, 'a'), { title: 'Tittel er påkrevd', schedule: 'y' });
+        assert.deepEqual(errorsFor(errors, 'c'), {});
+    });
+});
+
+describe('visningstider', () => {
+    it('godtar en tom visningstid og en fullstendig en', () => {
+        assert.equal(scheduleError({}), undefined);
+        assert.equal(scheduleError({
+            days: [3, 4], timeFrom: '12:00', timeTo: '14:00', periodFrom: '12-01', periodTo: '02-28',
+        }), undefined);
+    });
+
+    it('krever både fra og til for klokkeslettet', () => {
+        assert.equal(scheduleError({ timeFrom: '12:00' }), 'Fyll inn både fra og til, eller ingen av dem');
+        assert.equal(scheduleError({ timeTo: '12:00' }), 'Fyll inn både fra og til, eller ingen av dem');
+    });
+
+    it('krever at til er etter fra, også over midnatt', () => {
+        assert.equal(scheduleError({ timeFrom: '12:00', timeTo: '11:00' }), 'Til må være etter fra');
+        assert.equal(scheduleError({ timeFrom: '12:00', timeTo: '12:00' }), 'Til må være etter fra');
+        assert.equal(scheduleError({ timeFrom: '22:00', timeTo: '02:00' }), 'Til må være etter fra');
+    });
+
+    it('avviser klokkeslett som ikke finnes', () => {
+        assert.equal(scheduleError({ timeFrom: '12', timeTo: '14:00' }), 'Skriv klokkeslett som TT:MM, for eksempel 12:00');
+        assert.equal(scheduleError({ timeFrom: '12:00', timeTo: '24:00' }), 'Skriv klokkeslett som TT:MM, for eksempel 12:00');
+    });
+
+    it('krever både fra og til for perioden', () => {
+        assert.equal(scheduleError({ periodFrom: '12-01' }), 'Fyll inn både fra og til, eller ingen av dem');
+        assert.equal(scheduleError({ periodTo: '12-01' }), 'Fyll inn både fra og til, eller ingen av dem');
+    });
+
+    it('avviser datoer som ikke finnes', () => {
+        assert.equal(scheduleError({ periodFrom: '02-30', periodTo: '03-10' }), 'Skriv datoen som DD.MM, for eksempel 01.12');
+        assert.equal(scheduleError({ periodFrom: '01-12', periodTo: '13-01' }), 'Skriv datoen som DD.MM, for eksempel 01.12');
+    });
+
+    // Perioden gjentas hvert år, og kan gå over nyttår.
+    it('godtar en periode over nyttår og 29. februar', () => {
+        assert.equal(scheduleError({ periodFrom: '12-01', periodTo: '02-29' }), undefined);
+    });
+});
+
+describe('tekstsiden', () => {
+    it('godtar en tekstside med tittel', () => {
+        assert.deepEqual(withElement('top', 'text', { title: 'Fokustid', body: 'Ro, takk.' }).errors, {});
+    });
+
+    it('krever en tittel', () => {
+        assert.equal(withElement('top', 'text', { title: '  ' }).errors.title, 'Tittel er påkrevd');
+    });
+
+    it('setter en øvre grense på tittel og tekst', () => {
+        const { errors } = withElement('middle', 'text', { title: 'a'.repeat(61), body: 'b'.repeat(281) });
+        assert.equal(errors.title, 'Tittel kan være maks 60 tegn');
+        assert.equal(errors.body, 'Teksten kan være maks 280 tegn');
+    });
+});
+
+describe('velkomstbildet', () => {
+    it('krever tekst når hilsenen er en fast tekst', () => {
+        assert.equal(welcomeErrors({ greetingMode: 'text', greetingText: '  ' }).greetingText,
+            'Skriv en tekst, eller velg automatisk hilsen');
     });
 
     it('setter en øvre grense på hilsen-teksten', () => {
-        const errors = validateBoardInput(validDraft({ greetingAuto: false, greetingText: 'a'.repeat(121) }));
-        assert.equal(errors.greetingText, 'Hilsen kan være maks 120 tegn');
+        assert.equal(welcomeErrors({ greetingMode: 'text', greetingText: 'a'.repeat(121) }).greetingText,
+            'Hilsen kan være maks 120 tegn');
     });
 
-    it('ser bort fra hilsen-teksten når hilsenen er slått av', () => {
-        const errors = validateBoardInput(validDraft({ greetingEnabled: false, greetingAuto: false, greetingText: '' }));
-        assert.equal(errors.greetingText, undefined);
-    });
-
-    it('krever brukbare koordinater når vær er på', () => {
-        const errors = validateBoardInput(validDraft({ weatherLat: 'nord', weatherLng: '' }));
-        assert.equal(errors.weatherLat, 'Breddegrad må være et tall mellom -90 og 90');
-        assert.equal(errors.weatherLng, 'Lengdegrad må være et tall mellom -180 og 180');
-    });
-
-    it('avviser koordinater utenfor kloden', () => {
-        const errors = validateBoardInput(validDraft({ weatherLat: '91', weatherLng: '181' }));
-        assert.equal(errors.weatherLat, 'Breddegrad må være et tall mellom -90 og 90');
-        assert.equal(errors.weatherLng, 'Lengdegrad må være et tall mellom -180 og 180');
-    });
-
-    it('krever stedsnavn på værmodulen', () => {
-        const errors = validateBoardInput(validDraft({ weatherName: '' }));
-        assert.equal(errors.weatherName, 'Stedsnavn for været er påkrevd');
-    });
-
-    it('ser bort fra været når modulen er slått av', () => {
-        const errors = validateBoardInput(validDraft({ weatherPlacement: 'av', weatherLat: 'nord', weatherName: '' }));
-        assert.equal(errors.weatherLat, undefined);
-        assert.equal(errors.weatherName, undefined);
+    it('ser bort fra hilsen-teksten når hilsenen er automatisk eller av', () => {
+        assert.equal(welcomeErrors({ greetingMode: 'auto', greetingText: '' }).greetingText, undefined);
+        assert.equal(welcomeErrors({ greetingMode: 'none', greetingText: '' }).greetingText, undefined);
     });
 
     it('peker på første dag med ugyldig åpningstid', () => {
-        const errors = validateBoardInput(validDraft({
+        const errors = welcomeErrors({
             openingHoursEnabled: true,
             days: [
                 { day: 'mon', closed: true },
@@ -110,175 +161,141 @@ describe('validateBoardInput', () => {
                 { day: 'sat', closed: true },
                 { day: 'sun', closed: true },
             ],
-        }));
+        });
         assert.equal(errors.openingHours, 'Tirsdag: stengetid må være etter åpningstid');
     });
 
     it('krever at åpningstider har minst én åpen dag', () => {
-        const errors = validateBoardInput(validDraft({
-            openingHoursEnabled: true,
-            days: [
-                { day: 'mon', closed: true }, { day: 'tue', closed: true },
-                { day: 'wed', closed: true }, { day: 'thu', closed: true },
-                { day: 'fri', closed: true }, { day: 'sat', closed: true },
-                { day: 'sun', closed: true },
-            ],
-        }));
-        assert.equal(errors.openingHours, 'Minst én dag må ha en åpningstid');
+        const days = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((day) => ({ day, closed: true }));
+        assert.equal(welcomeErrors({ openingHoursEnabled: true, days }).openingHours, 'Minst én dag må ha en åpningstid');
     });
 
-    it('ser bort fra åpningstidene når modulen er slått av', () => {
-        const errors = validateBoardInput(validDraft({
-            openingHoursEnabled: false,
-            days: [
-                { day: 'mon', closed: false, opens: '16:00', closes: '08:00' },
-                { day: 'tue', closed: true }, { day: 'wed', closed: true },
-                { day: 'thu', closed: true }, { day: 'fri', closed: true },
-                { day: 'sat', closed: true }, { day: 'sun', closed: true },
-            ],
-        }));
-        assert.equal(errors.openingHours, undefined);
+    it('ser bort fra åpningstidene når de er slått av', () => {
+        const days = [{ day: 'mon', closed: false, opens: '16:00', closes: '08:00' }];
+        assert.equal(welcomeErrors({ openingHoursEnabled: false, days }).openingHours, undefined);
     });
 
-    it('avviser en plantegning som ikke finnes', () => {
-        const errors = validateBoardInput(validDraft({ floorplanPlan: 'oslo-7' }));
-        assert.equal(errors.floorplan, 'Velg en plantegning');
+    it('godtar standardårstidene og egne perioder over nyttår', () => {
+        assert.deepEqual(welcomeErrors({ seasons: DEFAULT_SEASONS }), {});
+        const seasons = { ...DEFAULT_SEASONS, christmas: { from: '11-20', to: '01-06' } };
+        assert.deepEqual(welcomeErrors({ seasons }), {});
+    });
+
+    it('avviser en årstid med en dato som ikke finnes, og sier hvilken', () => {
+        const seasons = { ...DEFAULT_SEASONS, spring: { from: '02-30', to: '05-31' } };
+        assert.equal(welcomeErrors({ seasons }).seasons, 'Vår: skriv datoen som DD.MM, for eksempel 01.12');
+        const tom = { ...DEFAULT_SEASONS, autumn: { from: '09-01', to: '' } };
+        assert.equal(welcomeErrors({ seasons: tom }).seasons, 'Høst: skriv datoen som DD.MM, for eksempel 01.12');
     });
 });
 
-describe('validateBoardInput — avganger', () => {
-    it('godtar en avgangsmodul med valgt stoppested', () => {
-        const errors = validateBoardInput(validDraft({
-            departuresEnabled: true,
-            stopPlaceId: 'NSR:StopPlace:59983',
-            stopPlaceName: 'Bergen stasjon',
-        }));
-        assert.equal(errors.stopPlace, undefined);
+describe('været', () => {
+    it('krever brukbare koordinater', () => {
+        const errors = weatherErrors({ lat: 'nord', lng: '' });
+        assert.equal(errors.weatherLat, 'Breddegrad må være et tall mellom -90 og 90');
+        assert.equal(errors.weatherLng, 'Lengdegrad må være et tall mellom -180 og 180');
     });
 
-    it('krever at et stoppested er valgt når modulen er på', () => {
-        const errors = validateBoardInput(validDraft({ departuresEnabled: true }));
-        assert.equal(errors.stopPlace, 'Søk opp og velg et stoppested');
+    it('avviser koordinater utenfor kloden', () => {
+        const errors = weatherErrors({ lat: '91', lng: '181' });
+        assert.equal(errors.weatherLat, 'Breddegrad må være et tall mellom -90 og 90');
+        assert.equal(errors.weatherLng, 'Lengdegrad må være et tall mellom -180 og 180');
     });
 
-    it('avviser en id som ikke er et stoppested', () => {
-        const errors = validateBoardInput(validDraft({
-            departuresEnabled: true,
-            stopPlaceId: 'NSR:Quay:1',
-            stopPlaceName: 'Noe',
-        }));
-        assert.equal(errors.stopPlace, 'Søk opp og velg et stoppested');
-    });
-
-    it('ser bort fra stoppestedet når modulen er slått av', () => {
-        assert.equal(validateBoardInput(validDraft({ stopPlaceId: 'tull' })).stopPlace, undefined);
-    });
-});
-
-describe('flater og plassering av været', () => {
-    /** Et minimalt gyldig utkast, slik at testene bare måler det de handler om. */
-    function draft(overrides = {}) {
-        return {
-            name: 'Tavla',
-            placeName: 'Bergen',
-            weatherPlacement: 'av',
-            topSurface: 'morkebla',
-            middleSurface: 'morkebla',
-            carouselSurface: 'lys-lavendel',
-            bottomSurface: 'morkebla',
-            ...overrides,
-        };
-    }
-
-    it('godtar et utkast uten vær', () => {
-        assert.deepEqual(validateBoardInput(draft()), {});
-    });
-
-    it('krever sted og koordinater når været står i karusellen', () => {
-        const errors = validateBoardInput(draft({ weatherPlacement: 'karusell' }));
-        assert.ok(errors.weatherName);
-        assert.ok(errors.weatherLat);
-        assert.ok(errors.weatherLng);
+    it('krever stedsnavn', () => {
+        assert.equal(weatherErrors({ name: '' }).weatherName, 'Stedsnavn for været er påkrevd');
     });
 
     // Samme krav uansett hvilket felt været står i: det er de samme
     // koordinatene som sendes til api.met.no.
-    it('krever det samme når været står i stripa', () => {
-        const errors = validateBoardInput(draft({ weatherPlacement: 'stripe' }));
+    it('krever det samme når været står i bunnstripa', () => {
+        const { errors } = withElement('bottom', 'weather', {}, validDraft({
+            screen: { ...validDraft().screen, middle: [] },
+        }));
         assert.ok(errors.weatherName);
         assert.ok(errors.weatherLat);
         assert.ok(errors.weatherLng);
     });
+});
 
-    it('godtar gyldige koordinater i begge feltene', () => {
-        for (const placement of ['karusell', 'stripe']) {
-            const errors = validateBoardInput(draft({
-                weatherPlacement: placement,
-                weatherName: 'Bergen',
-                weatherLat: '60.39299',
-                weatherLng: '5.32415',
-            }));
-            assert.deepEqual(errors, {}, placement);
-        }
+describe('plantegningen', () => {
+    it('avviser en plantegning som ikke finnes', () => {
+        const draft = updateElement(validDraft(), 'middle', 'floorplan', { plan: 'oslo-7' });
+        assert.equal(errorsFor(validateBoardInput(draft), 'floorplan').floorplan, 'Velg en plantegning');
+    });
+});
+
+describe('avganger', () => {
+    it('godtar et valgt stoppested', () => {
+        const { errors } = withElement('middle', 'departures', { stopPlaceId: 'NSR:StopPlace:59983', stopPlaceName: 'Bergen stasjon' });
+        assert.deepEqual(errors, {});
     });
 
+    it('krever at et stoppested er valgt', () => {
+        assert.equal(withElement('middle', 'departures').errors.stopPlace, 'Søk opp og velg et stoppested');
+    });
+
+    it('avviser en id som ikke er et stoppested', () => {
+        const { errors } = withElement('middle', 'departures', { stopPlaceId: 'NSR:Quay:1', stopPlaceName: 'Noe' });
+        assert.equal(errors.stopPlace, 'Søk opp og velg et stoppested');
+    });
+});
+
+describe('flater', () => {
     it('avviser ukjente flatenavn i alle fire feltene', () => {
-        assert.ok(validateBoardInput(draft({ topSurface: 'lilla' })).topSurface);
-        assert.ok(validateBoardInput(draft({ middleSurface: 'lilla' })).middleSurface);
-        assert.ok(validateBoardInput(draft({ carouselSurface: 'lilla' })).carouselSurface);
-        assert.ok(validateBoardInput(draft({ bottomSurface: 'lilla' })).bottomSurface);
+        assert.ok(validateBoardInput(validDraft({ topSurface: 'lilla' })).topSurface);
+        assert.ok(validateBoardInput(validDraft({ middleSurface: 'lilla' })).middleSurface);
+        assert.ok(validateBoardInput(validDraft({ carouselSurface: 'lilla' })).carouselSurface);
+        assert.ok(validateBoardInput(validDraft({ bottomSurface: 'lilla' })).bottomSurface);
     });
 
-    // Listemedlemskap, ikke likhet mot standardverdien: hver av de seks
-    // flatene skal godtas, ikke bare 'lys-lavendel'/'morkebla'.
+    // Listemedlemskap, ikke likhet mot standardverdien: hver av flatene skal
+    // godtas, ikke bare standarden.
     it('godtar alle definerte flatenavn i alle fire feltene', () => {
         for (const surface of SURFACES) {
-            assert.deepEqual(validateBoardInput(draft({ topSurface: surface })), {}, surface);
-            assert.deepEqual(validateBoardInput(draft({ middleSurface: surface })), {}, surface);
-            assert.deepEqual(validateBoardInput(draft({ carouselSurface: surface })), {}, surface);
-            assert.deepEqual(validateBoardInput(draft({ bottomSurface: surface })), {}, surface);
+            for (const field of ['topSurface', 'middleSurface', 'carouselSurface', 'bottomSurface']) {
+                assert.deepEqual(validateBoardInput(validDraft({ [field]: surface })), {}, `${field}: ${surface}`);
+            }
         }
     });
 });
 
 describe('julekalenderen', () => {
-    const tekst = (text = '') => ({ text, options: [], correct: null });
-    function adventDraft(door3, overrides = {}) {
+    const tekst = (text = '') => ({ text, options: [], correct: null, savedOptionCount: 0 });
+
+    function adventErrors(door3, changes = {}) {
         const doors = Array.from({ length: 24 }, () => tekst());
-        doors[2] = door3;
-        return validDraft({ adventEnabled: true, adventYear: '2026', adventDoors: doors, ...overrides });
+        doors[2] = { savedOptionCount: 0, ...door3 };
+        return withElement('middle', 'advent', { doors, ...changes }).errors;
     }
 
     it('godtar tekstluker og en fullstendig quizluke', () => {
-        assert.deepEqual(validateBoardInput(adventDraft({ text: 'Q', options: ['a', 'b'], correct: 0 })), {});
+        assert.deepEqual(adventErrors({ text: 'Q', options: ['a', 'b'], correct: 0 }), {});
     });
 
     it('krever minst to alternativer, eller ingen', () => {
-        assert.equal(validateBoardInput(adventDraft({ text: 'Q', options: ['a'], correct: 0 })).advent,
+        assert.equal(adventErrors({ text: 'Q', options: ['a'], correct: 0 }).advent,
             'Luke 3: legg inn minst 2 alternativer, eller fjern alle');
     });
 
     it('avviser tomme alternativer', () => {
-        assert.equal(validateBoardInput(adventDraft({ text: 'Q', options: ['a', ' ', 'c'], correct: 0 })).advent,
+        assert.equal(adventErrors({ text: 'Q', options: ['a', ' ', 'c'], correct: 0 }).advent,
             'Luke 3: alternativ 2 er tomt');
     });
 
     it('krever at riktig svar er valgt', () => {
-        assert.equal(validateBoardInput(adventDraft({ text: 'Q', options: ['a', 'b'], correct: null })).advent,
-            'Luke 3: velg riktig svar');
-        assert.equal(validateBoardInput(adventDraft({ text: 'Q', options: ['a', 'b'], correct: 2 })).advent,
-            'Luke 3: velg riktig svar');
+        assert.equal(adventErrors({ text: 'Q', options: ['a', 'b'], correct: null }).advent, 'Luke 3: velg riktig svar');
+        assert.equal(adventErrors({ text: 'Q', options: ['a', 'b'], correct: 2 }).advent, 'Luke 3: velg riktig svar');
     });
 
     it('avviser for lange alternativer', () => {
-        assert.equal(validateBoardInput(adventDraft({ text: 'Q', options: ['x'.repeat(41), 'b'], correct: 0 })).advent,
+        assert.equal(adventErrors({ text: 'Q', options: ['x'.repeat(41), 'b'], correct: 0 }).advent,
             'Luke 3: alternativ 1 kan være maks 40 tegn');
     });
 
     it('krever et rimelig årstall', () => {
-        for (const adventYear of ['', '26', '2026.5', 'i år']) {
-            assert.equal(validateBoardInput(adventDraft(tekst(), { adventYear })).adventYear,
-                'Skriv et årstall, for eksempel 2026');
+        for (const year of ['', '26', '2026.5', 'i år']) {
+            assert.equal(adventErrors(tekst(), { year }).adventYear, 'Skriv et årstall, for eksempel 2026');
         }
     });
 });

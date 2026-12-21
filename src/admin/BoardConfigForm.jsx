@@ -2,35 +2,28 @@ import { useEffect, useState } from 'react';
 import { SmallAlertBox } from '@entur/alert';
 import { PrimaryButton } from '@entur/button';
 import { TextField } from '@entur/form';
+import { Paragraph } from '@entur/typography';
 
-import BottomSection from './BottomSection';
-import CarouselSection from './CarouselSection';
-import WelcomeSection from './WelcomeSection';
-import { NAME_MAX_LENGTH } from '../boards/boardConfig';
-import {
-    addCarouselModule,
-    adventKeysFrom,
-    configFrom,
-    draftFrom,
-    removeCarouselModule,
-    setBottomModule,
-} from '../boards/boardDraft';
+import FormSection from './FormSection';
+import SurfacePicker from './SurfacePicker';
+import { NAME_MAX_LENGTH, PLACE_NAME_MAX_LENGTH, findElement } from '../boards/boardConfig';
+import { adventKeysFrom, configFrom, draftFrom, updateElement } from '../boards/boardDraft';
 import { hasErrors, validateBoardInput } from '../boards/boardValidation';
 import { saveBoardConfig, saveBoardConfigWithAdventKeys } from '../boards/boardsRepository';
 import { adventDate } from '../boards/advent';
-import { findElement } from '../boards/boardConfig';
 import { fetchAdventKeys } from '../quiz/quizRepository';
 import { networkNow } from '../time/networkClock';
 
 /**
- * Oppsettet for én tavle, som tre seksjoner: logo og velkomstmelding,
- * karusellen og bunnstripa. Toppen og midtfeltet var to seksjoner før, men
- * står nå i ett bilde (`WelcomeScene.jsx`) uten valg for toppen.
+ * Oppsettet for én tavle.
  *
- * Denne komponenten eier draften og har ingen felt selv utenom navnet.
- * Seksjonene får `draft`, `errors` og handlerne de trenger, og leser bare sine
- * egne felt. Oversettelsen til og fra config, og operasjonene på draften, bor i
- * boardDraft.js — utenfor .jsx, slik at de kan testes.
+ * Overgang: draften har fått elementene fra `screen`, men skjemaene for dem
+ * kommer i neste steg. Til da står navn, stedsnavn og flatene her, og skjermen
+ * lagres uendret: `draftFrom` → `configFrom` er tapsfri.
+ *
+ * Denne komponenten eier draften. Oversettelsen til og fra config, og
+ * operasjonene på draften, bor i boardDraft.js — utenfor .jsx, slik at de kan
+ * testes.
  */
 function BoardConfigForm({ board, userEmail }) {
     const [draft, setDraft] = useState(() => draftFrom(board, { year: networkNow().getFullYear() }));
@@ -68,20 +61,6 @@ function BoardConfigForm({ board, userEmail }) {
         setDraft((current) => ({ ...current, [field]: value }));
     }
 
-    function updateDay(dayKey, changes) {
-        setSaved(false);
-        setDraft((current) => ({
-            ...current,
-            days: current.days.map((day) => (day.day === dayKey ? { ...day, ...changes } : day)),
-        }));
-    }
-
-    /** Kortoperasjonene er rene funksjoner; her sendes bare resultatet inn. */
-    function apply(operation) {
-        setSaved(false);
-        setDraft(operation);
-    }
-
     async function handleSubmit(event) {
         event.preventDefault();
         setSaveError(null);
@@ -94,7 +73,7 @@ function BoardConfigForm({ board, userEmail }) {
 
         setSaving(true);
         try {
-            if (draft.adventEnabled) {
+            if (findElement(draft.screen.middle, 'advent')) {
                 await saveBoardConfigWithAdventKeys(configFrom(draft), userEmail, adventKeysFrom(draft, { now: networkNow() }));
             } else {
                 await saveBoardConfig(configFrom(draft), userEmail);
@@ -108,11 +87,15 @@ function BoardConfigForm({ board, userEmail }) {
         }
     }
 
+    // Feil i elementene har ikke noe felt å stå ved før skjemaene for dem
+    // kommer. De vises samlet, så lagringen ikke stopper uten forklaring.
+    const elementErrors = Object.keys(errors)
+        .filter((key) => key.indexOf('.') !== -1)
+        .map((key) => errors[key]);
+
     return (
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-            {/* Navnet hører ikke til noen seksjon: det er en etikett i admin og
-                står ingen steder på skjermen. */}
-            <div style={{ maxWidth: '20rem' }}>
+            <div style={{ maxWidth: '20rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 <TextField
                     label="Navn"
                     value={draft.name}
@@ -121,35 +104,39 @@ function BoardConfigForm({ board, userEmail }) {
                     variant={errors.name ? 'negative' : undefined}
                     feedback={errors.name ?? 'Vises bare her i admin.'}
                 />
+                <TextField
+                    label="Stedsnavn"
+                    value={draft.placeName}
+                    maxLength={PLACE_NAME_MAX_LENGTH}
+                    onChange={(event) => update('placeName', event.target.value)}
+                    variant={errors.placeName ? 'negative' : undefined}
+                    feedback={errors.placeName ?? `Gir «Velkommen til Entur ${draft.placeName || '…'}»`}
+                />
             </div>
 
+            <FormSection title="Skjermen">
+                <Paragraph>Oppsett av skjermen kommer i neste steg.</Paragraph>
+                <SurfacePicker
+                    name="carouselSurface"
+                    label="Farge på karusellen"
+                    value={draft.carouselSurface}
+                    onChange={(surface) => update('carouselSurface', surface)}
+                    error={errors.carouselSurface}
+                />
+                <SurfacePicker
+                    name="bottomSurface"
+                    label="Farge på bunnstripa"
+                    value={draft.bottomSurface}
+                    onChange={(surface) => update('bottomSurface', surface)}
+                    error={errors.bottomSurface}
+                />
+            </FormSection>
 
-            <WelcomeSection draft={draft} errors={errors} update={update} updateDay={updateDay} />
-
-            <CarouselSection
-                draft={draft}
-                errors={errors}
-                update={update}
-                onAdd={(type) => apply((current) => addCarouselModule(current, type, { year: networkNow().getFullYear() }))}
-                onRemove={(type) => apply((current) => removeCarouselModule(current, type))}
-                onStopPlaceChange={(valgt) => apply((current) => ({
-                    ...current,
-                    stopPlaceId: valgt.id,
-                    stopPlaceName: valgt.name,
-                }))}
-                onDoorChange={(index, changes) => apply((current) => ({
-                    ...current,
-                    adventDoors: current.adventDoors.map((door, i) => (i === index ? { ...door, ...changes } : door)),
-                }))}
-            />
-
-            <BottomSection
-                draft={draft}
-                errors={errors}
-                update={update}
-                onModuleChange={(type) => apply((current) => setBottomModule(current, type))}
-            />
-
+            {elementErrors.length > 0 && (
+                <SmallAlertBox variant="negative">
+                    Skjermen har feil som må rettes før den kan lagres: {elementErrors.join(' ')}
+                </SmallAlertBox>
+            )}
             {keysStatus === 'feil' && (
                 <SmallAlertBox variant="negative">
                     Kunne ikke hente fasitene til julekalenderen. Last siden på nytt før du lagrer.
@@ -172,18 +159,22 @@ function BoardConfigForm({ board, userEmail }) {
 }
 
 /**
- * Fletter fasitene fra `adventKeys` inn i draftens luker. En fasit fra et
- * annet år enn kalenderens hører ikke til denne kalenderen og hoppes over.
+ * Fletter fasitene fra `adventKeys` inn i lukene til julekalenderen. En fasit
+ * fra et annet år enn kalenderens hører ikke til denne kalenderen og hoppes
+ * over.
  */
 function withCorrectAnswers(draft, keys) {
+    const advent = findElement(draft.screen.middle, 'advent');
+    if (!advent) {
+        return draft;
+    }
     const byDate = new Map(keys.map((key) => [key.date, key.correct]));
-    return {
-        ...draft,
-        adventDoors: draft.adventDoors.map((door, index) => {
-            const date = adventDate(Number(draft.adventYear), index + 1);
+    return updateElement(draft, 'middle', advent.id, {
+        doors: advent.doors.map((door, index) => {
+            const date = adventDate(Number(advent.year), index + 1);
             return byDate.has(date) ? { ...door, correct: byDate.get(date) } : door;
         }),
-    };
+    });
 }
 
 export default BoardConfigForm;

@@ -356,6 +356,44 @@ describe('skjemaets nyttelast og reglene er enige', () => {
 
         await assertSucceeds(setDoc(doc(as('ola@entur.org'), 'boards/bergen-3'), payload, { merge: true }));
     });
+
+    // Skjemaet bygger `screen` rett fra elementene. En tavle med alle typene,
+    // visningstider og egne årstider skal gi en nyttelast reglene godtar, og
+    // de gamle feltene avledet fra den skal holde seg innenfor grensene.
+    it('en tavle med alle elementtypene i screen, rundtrippet gjennom draften, godtas', async () => {
+        const config = normalizeBoardConfig('bergen-3', {
+            name: 'Teamskjerm',
+            placeName: 'Bergen',
+            topSurface: 'fersken',
+            middleSurface: 'hvit',
+            top: { kind: 'video' },
+            carouselSurface: 'morkebla-lys',
+            bottomSurface: 'lavendel',
+            screen: {
+                top: [
+                    {
+                        id: 'velkomst', type: 'welcome', schedule: null, greeting: 'auto', openingHours: null,
+                        showAnimal: true, seasons: { christmas: { from: '11-20', to: '01-06' } },
+                    },
+                    {
+                        id: 'fokus', type: 'text', schedule: { days: [3, 4], time: { from: '12:00', to: '14:00' } },
+                        title: 'Fokustid', body: 'Ro, takk.', illustration: 'animals-beaver',
+                    },
+                ],
+                middle: [
+                    { id: 'refleks', type: 'text', schedule: { period: { from: '12-01', to: '02-28' } }, title: 'Husk refleks', body: '', illustration: null },
+                    { id: 'plan', type: 'floorplan', schedule: null, plan: 'bergen-3' },
+                    { id: 'avganger', type: 'departures', schedule: null, stopPlaceId: 'NSR:StopPlace:548', stopPlaceName: 'Bergen stasjon' },
+                    { id: 'jul', type: 'advent', schedule: null, year: 2026, doors: ['Gløgg'] },
+                ],
+                bottom: [{ id: 'vaer', type: 'weather', schedule: null, name: 'Bergen', lat: 60.4, lng: 5.3 }],
+            },
+        });
+        const payload = toFirestoreBoard(configFrom(draftFrom(config)), 'ola@entur.org');
+        assert.deepEqual(payload.screen, config.screen);
+
+        await assertSucceeds(setDoc(doc(as('ola@entur.org'), 'boards/bergen-3'), payload, { merge: true }));
+    });
 });
 
 describe('memberships', () => {
