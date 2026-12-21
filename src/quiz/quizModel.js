@@ -6,7 +6,7 @@
  * når; her regnes det bare ut hva svarene er verdt.
  */
 import { adventDate, isQuizDoor, osloDateParts } from '../boards/advent.js';
-import { findModule } from '../boards/boardConfig.js';
+import { findElement } from '../boards/boardConfig.js';
 
 /** ID-en til fasiten for én luke: `{tavle}_{YYYY-MM-DD}`. Samme form som reglene krever. */
 export function adventKeyId(boardId, date) {
@@ -130,7 +130,7 @@ export function createExpiringCache(ttlMs, clock) {
  * et svar godtas; dette er bare for å vise riktig side.
  */
 export function quizStatus(board, now) {
-    const advent = findModule(board.carousel, 'advent');
+    const advent = findElement(board.screen.middle, 'advent');
     if (!advent) {
         return { kind: 'noCalendar' };
     }

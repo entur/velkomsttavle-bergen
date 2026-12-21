@@ -18,7 +18,7 @@ import {
 import { hasErrors, validateBoardInput } from '../boards/boardValidation';
 import { saveBoardConfig, saveBoardConfigWithAdventKeys } from '../boards/boardsRepository';
 import { adventDate } from '../boards/advent';
-import { findModule } from '../boards/boardConfig';
+import { findElement } from '../boards/boardConfig';
 import { fetchAdventKeys } from '../quiz/quizRepository';
 import { networkNow } from '../time/networkClock';
 
@@ -40,7 +40,7 @@ function BoardConfigForm({ board, userEmail }) {
     const [saving, setSaving] = useState(false);
     // Fasitene ligger ikke i tavla, så de hentes for seg. Til de er hentet kan
     // ikke skjemaet lagres: en lagring uten dem ville slettet alle fasitene.
-    const hasAdvent = Boolean(findModule(board.carousel, 'advent'));
+    const hasAdvent = Boolean(findElement(board.screen.middle, 'advent'));
     const [keysStatus, setKeysStatus] = useState(hasAdvent ? 'laster' : 'ok');
 
     useEffect(() => {

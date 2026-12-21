@@ -13,7 +13,16 @@ import {
     removeCarouselModule,
     setBottomModule,
 } from './boardDraft.js';
-import { normalizeBoardConfig } from './boardConfig.js';
+import { normalizeBoardConfig, toFirestoreBoard } from './boardConfig.js';
+
+/**
+ * Det skjemaet faktisk skriver til tavla. Configen har ikke lenger de gamle
+ * listene; de avledes fra `screen` ved lagring. Til skjemaet skrives om i
+ * Task 8, er det de gamle listene testene under ser på.
+ */
+function saved(draft) {
+    return toFirestoreBoard(configFrom(draft), 'ola@entur.org');
+}
 
 /** En tavle med alt påskrudd, så rundturen treffer alle grenene. */
 function fullBoard() {
@@ -116,14 +125,14 @@ describe('configFrom', () => {
     });
 
     it('setter været i karusellen når plasseringen er karusell', () => {
-        const config = configFrom(draftFrom(fullBoard()));
+        const config = saved(draftFrom(fullBoard()));
         assert.equal(config.carousel.filter((m) => m.type === 'weather').length, 1);
         assert.deepEqual(config.bottom, []);
     });
 
     it('setter været i bunnstripa når plasseringen er stripe', () => {
         const draft = { ...draftFrom(fullBoard()), weatherPlacement: 'stripe' };
-        const config = configFrom(draft);
+        const config = saved(draft);
         assert.deepEqual(config.carousel.map((m) => m.type), ['floorplan', 'departures', 'advent']);
         assert.equal(config.bottom.length, 1);
         assert.equal(config.bottom[0].name, 'Bergen');
@@ -131,13 +140,13 @@ describe('configFrom', () => {
 
     it('slipper ikke været ut noe sted når plasseringen er av', () => {
         const draft = { ...draftFrom(fullBoard()), weatherPlacement: 'av' };
-        const config = configFrom(draft);
+        const config = saved(draft);
         assert.equal(config.carousel.some((m) => m.type === 'weather'), false);
         assert.deepEqual(config.bottom, []);
     });
 
     it('gjør koordinatene til tall igjen', () => {
-        const config = configFrom(draftFrom(fullBoard()));
+        const config = saved(draftFrom(fullBoard()));
         const weather = config.carousel.find((m) => m.type === 'weather');
         assert.equal(weather.lat, 60.39299);
         assert.equal(weather.lng, 5.32415);
@@ -160,7 +169,7 @@ describe('configFrom', () => {
 
     it('skriver auto som hilsen-tekst når hilsenen er automatisk', () => {
         const draft = { ...draftFrom(fullBoard()), greetingAuto: true };
-        const greeting = configFrom(draft).middle.find((m) => m.type === 'greeting');
+        const greeting = saved(draft).middle.find((m) => m.type === 'greeting');
         assert.equal(greeting.text, 'auto');
     });
 });
@@ -222,8 +231,10 @@ describe('addCarouselModule og removeCarouselModule', () => {
     it('skriver aldri fasiten til tavla, men skriver årstallet', () => {
         const draft = draftFrom(fullBoard());
         const withCorrect = { ...draft, adventDoors: draft.adventDoors.map((d) => ({ ...d, correct: 1 })) };
-        const advent = configFrom(withCorrect).carousel.find((m) => m.type === 'advent');
+        const advent = saved(withCorrect).carousel.find((m) => m.type === 'advent');
         assert.equal('correct' in advent.doors[2], false);
+        const element = saved(withCorrect).screen.middle.find((e) => e.type === 'advent');
+        assert.equal('correct' in element.doors[2], false);
         assert.deepEqual(advent.doors[2], { text: 'Quiz', options: ['a', 'b'] });
         assert.equal(advent.year, 2026);
     });
@@ -342,7 +353,9 @@ describe('rettelser fra gjennomgangen', () => {
     });
 
     it('skriver ikke hjelpefeltet til tavla', () => {
-        const advent = configFrom(draftFrom(fullBoard())).carousel.find((m) => m.type === 'advent');
+        const data = saved(draftFrom(fullBoard()));
+        const advent = data.carousel.find((m) => m.type === 'advent');
         assert.equal('savedOptionCount' in advent.doors[2], false);
+        assert.equal('savedOptionCount' in data.screen.middle.find((e) => e.type === 'advent').doors[2], false);
     });
 });

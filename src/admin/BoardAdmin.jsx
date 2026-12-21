@@ -8,7 +8,7 @@ import AdventResults from './AdventResults';
 import BoardAlerts from './BoardAlerts';
 import BoardConfigForm from './BoardConfigForm';
 import { deleteBoard, fetchBoard } from '../boards/boardsRepository';
-import { findModule } from '../boards/boardConfig';
+import { findElement } from '../boards/boardConfig';
 
 /**
  * Oppsettet for én tavle.
@@ -80,7 +80,7 @@ function BoardAdmin({ boardId, userEmail }) {
                 <Heading3>Oppsett</Heading3>
                 <BoardConfigForm board={state.board} userEmail={userEmail} />
             </section>
-            {findModule(state.board.carousel, 'advent') && <AdventResults boardId={boardId} />}
+            {findElement(state.board.screen.middle, 'advent') && <AdventResults boardId={boardId} />}
             <BoardAccess boardId={boardId} userEmail={userEmail} />
             <BoardAlerts boardId={boardId} userEmail={userEmail} />
             <section>

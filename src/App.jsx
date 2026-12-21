@@ -15,7 +15,7 @@ import { landscapeOf, sceneAt } from './boards/season';
 import { greetingAt } from './boards/greeting';
 import { osloDateParts } from './boards/advent';
 import { subscribeToBoard } from './boards/boardsRepository';
-import { GREETING_AUTO, boardHeading, findModule } from './boards/boardConfig';
+import { GREETING_AUTO, boardHeading, findElement } from './boards/boardConfig';
 import { DEFAULT_BOARD_ID } from './routing/parseRoute';
 import { surfacePalette } from './boards/surfaces';
 
@@ -51,13 +51,14 @@ function App({ boardId = DEFAULT_BOARD_ID }) {
     }, []);
 
     const config = board.status === 'ready' ? board.config : null;
+    const screen = config ? config.screen : null;
     const carouselPalette = config ? surfacePalette(config.carouselSurface) : null;
     const bottomPalette = config ? surfacePalette(config.bottomSurface) : null;
-    // Været kan stå i karusellen eller i stripa, aldri begge: normaliseringen
-    // lar bottom vinne. Oppslaget må derfor lete begge steder, men finner
+    // Været kan stå i midten eller i stripa, aldri begge: normaliseringen
+    // lar bunnen vinne. Oppslaget må derfor lete begge steder, men finner
     // høyst ett treff — og pollingen under startes bare én gang.
-    const weatherModule = config
-        ? (findModule(config.bottom, 'weather') ?? findModule(config.carousel, 'weather'))
+    const weatherModule = screen
+        ? (findElement(screen.bottom, 'weather') ?? findElement(screen.middle, 'weather'))
         : undefined;
 
     // Avhengighetene er tall, ikke modul-objektet. onSnapshot gir et nytt objekt
@@ -79,7 +80,7 @@ function App({ boardId = DEFAULT_BOARD_ID }) {
     // Samme mønster som været: avhengigheten er en streng, ikke modul-objektet.
     // onSnapshot gir et nytt objekt for hver oppdatering av tavla, og et objekt
     // her ville startet pollingen på nytt hver gang noen lagret i admin.
-    const departuresModule = config ? findModule(config.carousel, 'departures') : undefined;
+    const departuresModule = screen ? findElement(screen.middle, 'departures') : undefined;
     const stopPlaceId = departuresModule ? departuresModule.stopPlaceId : null;
 
     // Pollingen ligger her, ikke i Departures: karusellen rendrer bare den
@@ -100,7 +101,9 @@ function App({ boardId = DEFAULT_BOARD_ID }) {
         return <BoardMissing boardId={boardId} />;
     }
 
-    const slides = config.carousel.map((module) => {
+    // Tekstsidene rendres ikke ennå, og faller bort her sammen med alt annet
+    // karusellen ikke kjenner.
+    const slides = screen.middle.map((module) => {
         if (module.type === 'weather') {
             return {
                 node: <ErrorBoundary><Weather weather={weather} palette={carouselPalette} /></ErrorBoundary>,
@@ -143,24 +146,23 @@ function App({ boardId = DEFAULT_BOARD_ID }) {
     }).filter(Boolean);
 
     const hasCarousel = slides.length > 0;
-    const hasBottom = config.bottom.length > 0;
-    const greeting = findModule(config.middle, 'greeting');
+    const hasBottom = screen.bottom.length > 0;
+    // Uten velkomstbilde i toppen står bildet der likevel, uten hilsen,
+    // åpningstider og dyr.
+    const welcomeElement = findElement(screen.top, 'welcome');
     // Juletemaet og årstiden følger datoen, ikke et valg på tavla. Regnes ved
     // hver rendring; App rendrer minst hvert 15. minutt når hilsenen byttes.
     const now = networkNow();
     const scene = sceneAt(now);
     const christmas = scene === 'christmas';
     const season = landscapeOf(scene);
-    const openingHours = findModule(config.middle, 'openingHours');
 
     const welcome = {
         boardId,
         heading: boardHeading(config.placeName),
-        greetingText: greetingTextFrom(greeting, autoGreeting),
-        openingHoursDays: openingHours ? openingHours.days : null,
-        // Feltet heter fortsatt staffImage: det var en ansatt-illustrasjon før
-        // dyret tok plassen.
-        showAnimal: config.staffImage,
+        greetingText: welcomeElement ? greetingTextFrom(welcomeElement.greeting, autoGreeting) : null,
+        openingHoursDays: welcomeElement ? welcomeElement.openingHours : null,
+        showAnimal: welcomeElement ? welcomeElement.showAnimal : false,
         season,
         hasCarousel,
         hasBottom,
@@ -171,7 +173,7 @@ function App({ boardId = DEFAULT_BOARD_ID }) {
             <WelcomeScene christmas={christmas} {...welcome} />
             {hasCarousel && <Carousel slides={slides} palette={carouselPalette} />}
             {hasBottom && (
-                <BottomBand modules={config.bottom} palette={bottomPalette} weather={weather} />
+                <BottomBand modules={screen.bottom} palette={bottomPalette} weather={weather} />
             )}
         </div>
     );
@@ -179,10 +181,10 @@ function App({ boardId = DEFAULT_BOARD_ID }) {
 
 /** Hilsenen slik den skal stå på skjermen, eller null når tavla ikke har noen. */
 function greetingTextFrom(greeting, autoGreeting) {
-    if (!greeting) {
+    if (greeting === null) {
         return null;
     }
-    return greeting.text === GREETING_AUTO ? autoGreeting : greeting.text;
+    return greeting === GREETING_AUTO ? autoGreeting : greeting;
 }
 
 export default App;

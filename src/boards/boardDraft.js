@@ -10,7 +10,9 @@ import {
     CAROUSEL_TYPES,
     FLOORPLAN_PLANS,
     GREETING_AUTO,
-    findModule,
+    findElement,
+    legacyFieldsFrom,
+    normalizeBoardConfig,
 } from './boardConfig.js';
 import { adventDate, adventWindow, isDoorLocked, isQuizDoor, normalizeDoors } from './advent.js';
 import { normalizeDays } from './openingHours.js';
@@ -23,14 +25,17 @@ import { normalizeDays } from './openingHours.js';
  * lagring — også av en hilsen som ikke har noe med kalenderen å gjøre.
  */
 export function draftFrom(board, { year } = {}) {
-    const greeting = findModule(board.middle, 'greeting');
-    const openingHours = findModule(board.middle, 'openingHours');
-    const weather = findModule(board.carousel, 'weather');
-    const bottomWeather = findModule(board.bottom, 'weather');
+    // Overgang til Task 8: skjemaet jobber fortsatt på de gamle feltene, og får
+    // dem avledet fra skjermen. Tekstsider og visningstider vises ikke her.
+    const legacy = legacyFieldsFrom(board.screen);
+    const greeting = findElement(legacy.middle, 'greeting');
+    const openingHours = findElement(legacy.middle, 'openingHours');
+    const weather = findElement(legacy.carousel, 'weather');
+    const bottomWeather = findElement(legacy.bottom, 'weather');
     const weatherModule = bottomWeather ?? weather;
-    const floorplan = findModule(board.carousel, 'floorplan');
-    const departures = findModule(board.carousel, 'departures');
-    const advent = findModule(board.carousel, 'advent');
+    const floorplan = findElement(legacy.carousel, 'floorplan');
+    const departures = findElement(legacy.carousel, 'departures');
+    const advent = findElement(legacy.carousel, 'advent');
     return {
         id: board.id,
         name: board.name,
@@ -38,7 +43,7 @@ export function draftFrom(board, { year } = {}) {
         topKind: board.top.kind,
         topSurface: board.topSurface,
         middleSurface: board.middleSurface,
-        staffImage: board.staffImage,
+        staffImage: legacy.staffImage,
         greetingEnabled: Boolean(greeting),
         greetingAuto: !greeting || greeting.text === GREETING_AUTO,
         greetingText: greeting && greeting.text !== GREETING_AUTO ? greeting.text : '',
@@ -76,7 +81,14 @@ export function draftFrom(board, { year } = {}) {
     };
 }
 
-/** Den flate formen → config, slik repositoryet vil ha den. */
+/**
+ * Den flate formen → config, slik repositoryet vil ha den.
+ *
+ * Overgang til Task 8: skjemaet bygger de gamle feltene, og normaliseringen
+ * gjør dem om til `screen`. Det betyr at en lagring her erstatter skjermen med
+ * det skjemaet kjenner: velkomstbildet, de gamle modulene i katalogens
+ * rekkefølge, standard årstider og ingen visningstider.
+ */
 export function configFrom(draft) {
     const middle = [];
     if (draft.greetingEnabled) {
@@ -128,8 +140,7 @@ export function configFrom(draft) {
 
     const bottom = draft.weatherPlacement === 'stripe' ? [weatherModule] : [];
 
-    return {
-        id: draft.id,
+    return normalizeBoardConfig(draft.id, {
         name: draft.name.trim(),
         placeName: draft.placeName.trim(),
         topSurface: draft.topSurface,
@@ -141,7 +152,7 @@ export function configFrom(draft) {
         middle,
         carousel,
         bottom,
-    };
+    });
 }
 
 /**
