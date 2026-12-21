@@ -6,12 +6,22 @@
  * `node --test`.
  *
  * Normaliseringen er kiosken sitt vern. Firestore-reglene kan ikke iterere over
- * en liste og validerer derfor bare grovformen på `middle`, `carousel` og
- * `bottom`; et dokument skrevet for hånd i konsollet kan altså inneholde tull.
- * Alt som ikke går an å rendre blir derfor kastet her, ikke i komponentene.
+ * en liste og validerer derfor bare grovformen på `screen` og de gamle listene;
+ * et dokument skrevet for hånd i konsollet kan altså inneholde tull. Alt som
+ * ikke går an å rendre blir derfor kastet her, ikke i komponentene.
+ *
+ * Skjermen er tre felt (`screen.top`, `screen.middle`, `screen.bottom`) med
+ * elementer. Tavler lagret før elementmodellen har bare de gamle feltene
+ * (`middle`, `carousel`, `bottom`, `staffImage`), og da bygges `screen` fra dem
+ * (`legacyScreen`). Ved lagring skrives begge formene (`toFirestoreBoard`):
+ * kiosken laster seg aldri på nytt av seg selv, så skjermer med gammel kode
+ * leser de gamle feltene i ukevis.
  */
 import { normalizeAdventYear, normalizeDoors } from './advent.js';
 import { normalizeDays } from './openingHours.js';
+import { normalizeSchedule } from './schedule.js';
+import { normalizeSeasons } from './season.js';
+import { isIllustrationId } from '../illustrations/illustrations.js';
 import {
     DEFAULT_BOTTOM_SURFACE,
     DEFAULT_CAROUSEL_SURFACE,
@@ -37,20 +47,62 @@ export const MODULE_LABELS = {
     floorplan: 'Plantegning',
     departures: 'Avgangstider',
     advent: 'Julekalender',
+    welcome: 'Velkomstbilde',
+    text: 'Tekstside',
 };
 
+/** Feltene på skjermen, ovenfra og ned. */
+export const FIELDS = ['top', 'middle', 'bottom'];
+
 /**
- * Midtfeltet rendrer disse typene eksplisitt i `MiddleBand.jsx`, ikke ved å
- * iterere over listen. En ny type må derfor også legges inn der.
+ * Bunnstripa er én stripe, ikke en karusell. 12 i de andre er et tak som
+ * holder dokumentet og admin-raden i en fornuftig størrelse.
+ */
+export const FIELD_LIMITS = { top: 12, middle: 12, bottom: 1 };
+
+/**
+ * Hvor hver elementtype kan stå, og om den kan stå flere ganger.
+ *
+ * Bare tekstsiden kan stå flere ganger. Været og avgangene har én polling i
+ * `App`, julekalenderen har én fasit per tavle og dato, og det finnes bare én
+ * plantegning. Velkomstbildet er ett bilde.
+ */
+export const ELEMENT_TYPES = {
+    welcome: { fields: ['top'], multiple: false },
+    text: { fields: ['top', 'middle'], multiple: true },
+    weather: { fields: ['middle', 'bottom'], multiple: false },
+    floorplan: { fields: ['middle'], multiple: false },
+    departures: { fields: ['middle'], multiple: false },
+    advent: { fields: ['middle'], multiple: false },
+};
+
+export const TEXT_TITLE_MAX_LENGTH = 60;
+export const TEXT_BODY_MAX_LENGTH = 280;
+
+/** Id-ene genereres i admin og er nøkkelen i React og i admin-raden. */
+export const ELEMENT_ID_PATTERN = /^[a-z0-9-]{1,40}$/;
+const ELEMENT_ID_MAX_LENGTH = 40;
+
+/** Id-en velkomstbildet får når det bygges fra de gamle feltene. */
+const LEGACY_WELCOME_ID = 'velkomst';
+
+/**
+ * De gamle katalogene. De bestemmer hva de gamle feltene kan inneholde, både når
+ * `screen` bygges fra dem og når de skrives for skjermer med gammel kode.
+ *
+ * `middle` var hilsen og åpningstider. Nå er det velkomstbildet.
  */
 export const MIDDLE_TYPES = ['greeting', 'openingHours'];
 
-/** Rekkefølgen her er rekkefølgen på skjermen. */
+/**
+ * Rekkefølgen her var rekkefølgen på skjermen, og er det fortsatt for en tavle
+ * uten `screen`: et gammelt dokument skal gi nøyaktig samme skjerm som før.
+ */
 export const CAROUSEL_TYPES = ['weather', 'floorplan', 'departures', 'advent'];
 
 /**
- * Bunnstripa rendrer disse typene eksplisitt i `BottomBand.jsx`, ikke ved å
- * iterere over listen. En ny type må derfor også legges inn der.
+ * Bunnstripa rendrer typene eksplisitt i `BottomBand.jsx`, ikke ved å iterere
+ * over en registry. En ny type må derfor også legges inn der.
  *
  * Bare vær foreløpig. Plantegningen hører ikke hjemme her: kartet trenger
  * høyde, og etikettene blir ubrukelige på 16vh.
@@ -81,15 +133,155 @@ export function normalizeBoardConfig(id, data = {}) {
         placeName: asText(source.placeName, PLACE_NAME_MAX_LENGTH),
         topSurface: bandSurfaceFrom(source, 'topSurface'),
         middleSurface: bandSurfaceFrom(source, 'middleSurface'),
-        staffImage: staffImageFrom(source),
         top: { kind: TOP_KINDS.includes(source.top?.kind) ? source.top.kind : DEFAULT_TOP_KIND },
         carouselSurface: carouselSurfaceFrom(source),
         bottomSurface: SURFACES.includes(source.bottomSurface)
             ? source.bottomSurface
             : DEFAULT_BOTTOM_SURFACE,
-        middle: normalizeModules(source.middle, MIDDLE_TYPES, MIDDLE_NORMALIZERS),
-        ...screenModules(source),
+        screen: isPlainObject(source.screen) ? normalizeScreen(source.screen) : legacyScreen(source),
     };
+}
+
+/**
+ * Skjermen bygget fra de gamle feltene, for tavler lagret før elementmodellen.
+ *
+ * Gir nøyaktig det den gamle koden viste:
+ * - `middle` og `staffImage` blir ett velkomstbilde i toppen, med standard
+ *   årstider. Velkomstbildet er alltid med, for den gamle koden viste det
+ *   alltid, også uten hilsen og åpningstider.
+ * - `carousel` blir midten, i katalogens rekkefølge.
+ * - `bottom` blir bunnstripa, og vinner været.
+ *
+ * Id-ene er faste (`velkomst`, ellers typen), så de er de samme ved hver
+ * lesing. Det kan bare være én av hver type her, så de kolliderer ikke.
+ */
+export function legacyScreen(data) {
+    const source = data ?? {};
+    const middle = normalizeModules(source.middle, MIDDLE_TYPES, MIDDLE_NORMALIZERS);
+    const greeting = findElement(middle, 'greeting');
+    const openingHours = findElement(middle, 'openingHours');
+    const welcome = {
+        id: LEGACY_WELCOME_ID,
+        type: 'welcome',
+        schedule: null,
+        greeting: greeting ? greeting.text : null,
+        openingHours: openingHours ? openingHours.days : null,
+        showAnimal: staffImageFrom(source),
+        seasons: normalizeSeasons(undefined),
+    };
+    const { carousel, bottom } = screenModules(source);
+    return {
+        top: [welcome],
+        middle: carousel.map(legacyElement),
+        bottom: bottom.map(legacyElement),
+    };
+}
+
+function legacyElement(module) {
+    return { id: module.type, schedule: null, ...module };
+}
+
+/**
+ * Går gjennom dokumentlisten i rekkefølge. Rekkefølgen bestemmes i admin, ikke
+ * av katalogen lenger.
+ *
+ * Typer som bare kan stå én gang, følges på tvers av feltene. Bunnen
+ * normaliseres først, slik at været der vinner: et dokument redigert for hånd i
+ * konsollet skal ikke kunne gi to værmoduler, og dermed to pollinger mot
+ * api.met.no.
+ */
+function normalizeScreen(screen) {
+    const taken = new Set();
+    const ids = new Set();
+    const result = { top: [], middle: [], bottom: [] };
+    for (const field of ['bottom', 'top', 'middle']) {
+        const list = Array.isArray(screen[field]) ? screen[field] : [];
+        list.forEach((raw, index) => {
+            if (result[field].length >= FIELD_LIMITS[field] || !isPlainObject(raw)) {
+                return;
+            }
+            const { type } = raw;
+            const spec = Object.prototype.hasOwnProperty.call(ELEMENT_TYPES, type) ? ELEMENT_TYPES[type] : null;
+            if (!spec || spec.fields.indexOf(field) === -1 || (!spec.multiple && taken.has(type))) {
+                return;
+            }
+            const fields = ELEMENT_NORMALIZERS[type](raw);
+            if (!fields) {
+                return;
+            }
+            if (!spec.multiple) {
+                taken.add(type);
+            }
+            const wanted = typeof raw.id === 'string' && ELEMENT_ID_PATTERN.test(raw.id) ? raw.id : `${type}-${index}`;
+            result[field].push({
+                ...fields,
+                id: uniqueId(wanted, ids),
+                type,
+                schedule: normalizeSchedule(raw.schedule),
+            });
+        });
+    }
+    return result;
+}
+
+/**
+ * Id-en må være unik på tvers av tavla, ellers blander React og admin sammen to
+ * elementer. En id som er tatt, får et tall bak og holdes innenfor mønsteret.
+ */
+function uniqueId(wanted, ids) {
+    let id = wanted;
+    for (let n = 2; ids.has(id); n += 1) {
+        const suffix = `-${n}`;
+        id = `${wanted.slice(0, ELEMENT_ID_MAX_LENGTH - suffix.length)}${suffix}`;
+    }
+    ids.add(id);
+    return id;
+}
+
+/**
+ * De gamle feltene, avledet fra skjermen, for kiosker med gammel kode.
+ *
+ * Det er det nærmeste den gamle koden kan vise:
+ * - `middle` og `staffImage` fra det første velkomstbildet i toppen. Uten
+ *   velkomstbilde blir `middle` tom og illustrasjonen av.
+ * - `carousel` med den første av hver gammel type i midten. Tekstsider og
+ *   visningstider forstår ikke den gamle koden. Det er fire gamle typer, så
+ *   listen holder seg innenfor regelen om høyst fem.
+ * - `bottom` fra bunnstripa.
+ */
+export function legacyFieldsFrom(screen) {
+    const welcome = findElement(screen.top, 'welcome');
+    const middle = [];
+    if (welcome && welcome.greeting !== null) {
+        middle.push({ type: 'greeting', text: welcome.greeting });
+    }
+    if (welcome && welcome.openingHours !== null) {
+        middle.push({ type: 'openingHours', days: welcome.openingHours });
+    }
+    return {
+        staffImage: welcome ? welcome.showAnimal : false,
+        middle,
+        carousel: legacyModules(screen.middle, CAROUSEL_TYPES),
+        bottom: legacyModules(screen.bottom, BOTTOM_TYPES),
+    };
+}
+
+function legacyModules(list, types) {
+    const seen = new Set();
+    const result = [];
+    for (const element of list) {
+        if (types.indexOf(element.type) === -1 || seen.has(element.type)) {
+            continue;
+        }
+        seen.add(element.type);
+        const { id, schedule, ...module } = element;
+        result.push(module);
+    }
+    return result;
+}
+
+function isPlainObject(value) {
+    return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
 /**
@@ -145,8 +337,9 @@ function bandSurfaceFrom(source, field) {
 }
 
 /**
- * Karusellen og bunnstripa normaliseres sammen fordi de deler modulkatalog, og
- * fordi regelen «en modul bor ett sted» krever begge listene på én gang.
+ * Den gamle karusellen og bunnstripa normaliseres sammen fordi de deler
+ * modulkatalog, og fordi regelen «en modul bor ett sted» krever begge listene
+ * på én gang.
  *
  * `bottom` vinner. Regelen håndheves her og ikke bare i admin: et dokument
  * redigert for hånd i Firestore-konsollet skal ikke kunne gi to værmoduler, og
@@ -160,9 +353,12 @@ function screenModules(source) {
     return { carousel, bottom };
 }
 
-export function findModule(list, type) {
-    return list.find((module) => module.type === type);
+export function findElement(list, type) {
+    return list.find((element) => element.type === type);
 }
+
+/** Det gamle navnet. Kan fjernes når ingen kall bruker det lenger. */
+export const findModule = findElement;
 
 export function boardHeading(placeName) {
     return `Velkommen til Entur ${placeName}`;
@@ -174,13 +370,12 @@ export function toFirestoreBoard(config, userEmail) {
         placeName: config.placeName.trim(),
         topSurface: config.topSurface,
         middleSurface: config.middleSurface,
-        staffImage: config.staffImage,
         top: { kind: config.top.kind },
         carouselSurface: config.carouselSurface,
         bottomSurface: config.bottomSurface,
-        middle: config.middle,
-        carousel: config.carousel,
-        bottom: config.bottom,
+        screen: config.screen,
+        // Dobbeltskrivingen kan fjernes når alle skjermer er lastet på nytt.
+        ...legacyFieldsFrom(config.screen),
         updatedBy: userEmail,
     };
 }
@@ -198,7 +393,7 @@ const MIDDLE_NORMALIZERS = {
     openingHours: (module) => ({ type: 'openingHours', days: normalizeDays(module.days) }),
 };
 
-/** Delt av karusellen og bunnstripa. Middle har sin egen tabell. */
+/** Delt av den gamle karusellen, bunnstripa og elementene. Middle har sin egen tabell. */
 const MODULE_NORMALIZERS = {
     // Vær uten koordinater kan ikke hente noe. Da er det bedre å la modulen
     // falle bort enn å vise et tomt felt — en slide karusellen står 30
@@ -237,7 +432,63 @@ const MODULE_NORMALIZERS = {
 };
 
 /**
- * Går gjennom katalogen, ikke gjennom dokumentet. Det gir tre ting på én gang:
+ * Typefeltene til elementene. Gir null når elementet ikke kan rendres, og da
+ * faller det bort. Id, type og visningstid legges på i `normalizeScreen`.
+ */
+const ELEMENT_NORMALIZERS = {
+    welcome: (element) => ({
+        greeting: welcomeGreeting(element.greeting),
+        openingHours: Array.isArray(element.openingHours) ? normalizeDays(element.openingHours) : null,
+        showAnimal: typeof element.showAnimal === 'boolean' ? element.showAnimal : true,
+        seasons: normalizeSeasons(element.seasons),
+    }),
+    // Tittelen er påkrevd. En tekstside uten tittel er en tom flate karusellen
+    // står på, så den faller bort. En illustrasjon som ikke finnes i katalogen
+    // (for eksempel fordi den er fjernet fra Linje), blir ingen, ikke et
+    // ødelagt bilde.
+    text: (element) => {
+        const title = asText(element.title, TEXT_TITLE_MAX_LENGTH);
+        if (title === '') {
+            return null;
+        }
+        return {
+            title,
+            body: asText(element.body, TEXT_BODY_MAX_LENGTH),
+            illustration: isIllustrationId(element.illustration) ? element.illustration : null,
+        };
+    },
+    weather: moduleFields('weather'),
+    floorplan: moduleFields('floorplan'),
+    departures: moduleFields('departures'),
+    advent: moduleFields('advent'),
+};
+
+/**
+ * Hilsenen: `null` er ingen hilsen. En tom tekst er automatisk, som i den gamle
+ * hilsen-modulen. Alt som ikke er tekst eller null, regnes som ingen hilsen.
+ */
+function welcomeGreeting(value) {
+    if (typeof value !== 'string') {
+        return null;
+    }
+    return MIDDLE_NORMALIZERS.greeting({ text: value }).text;
+}
+
+/** De gamle modulene har allerede en normaliserer. Elementet bruker den samme. */
+function moduleFields(type) {
+    return (element) => {
+        const module = MODULE_NORMALIZERS[type](element);
+        if (!module) {
+            return null;
+        }
+        const { type: _type, ...fields } = module;
+        return fields;
+    };
+}
+
+/**
+ * Går gjennom katalogen, ikke gjennom dokumentet. Brukes bare for de gamle
+ * feltene. Det gir tre ting på én gang:
  * ukjente typer faller bort, rekkefølgen blir katalogens, og en type som står
  * to ganger blir til én.
  */
