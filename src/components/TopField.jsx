@@ -1,5 +1,3 @@
-import { Contrast } from '@entur/layout';
-
 import { useBoardAlerts } from '../alerts/useBoardAlerts';
 import AlertBanner from './AlertBanner';
 import Carousel from './Carousel';
@@ -17,8 +15,8 @@ const TOP_TYPES = ['welcome', 'text'];
  * Feltet skal ikke endre høyde når sliden bytter, så høyden er fast og ikke
  * styrt av innholdet. 42vh er et utgangspunkt, ikke et mål: Task 11 måler den
  * på høykant 1080×1920 med varsler, tekstsider og velkomstbildet som slide.
- * Velkomstbildet har logoen sin i de øverste 36vh (`LOGO_AREA` i
- * WelcomeScene.jsx), så i et felt på 42vh er det lite plass igjen til hilsenen.
+ * Velkomstbildet tegnes kompakt i et felt med denne høyden (`compact` i
+ * WelcomeScene.jsx), så overskrift, hilsen og åpningstider får plass.
  */
 export const TOP_FIELD_HEIGHT = '42vh';
 
@@ -37,6 +35,7 @@ export const TOP_FIELD_HEIGHT = '42vh';
  * - **Ingen aktive elementer.** Bare varslene, øverst på skjermen.
  * - **Ellers** en karusell med `topSurface`. Varslene står øverst i feltet,
  *   over sliden. Er velkomstbildet sliden, står de inne i bildet som før.
+ *   Har feltet fast høyde (det er et midtfelt under), tegnes bildet kompakt.
  */
 function TopField({ boardId, elements: allElements, palette, welcomeProps, hasMiddle, hasBottom }) {
     const alerts = useBoardAlerts(boardId);
@@ -65,6 +64,10 @@ function TopField({ boardId, elements: allElements, palette, welcomeProps, hasMi
         );
     }
 
+    // Fast høyde bare når det er et midtfelt under. Uten fyller toppen resten,
+    // og da er det plass til bildet i full størrelse.
+    const fixedHeight = hasMiddle;
+
     const slides = elements.map((element) => {
         if (element.type === 'welcome') {
             return {
@@ -73,7 +76,13 @@ function TopField({ boardId, elements: allElements, palette, welcomeProps, hasMi
                 // `fillsField` (flex: 1) en høyde å fylle.
                 node: (
                     <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column' }}>
-                        <WelcomeScene {...welcomeProps} alertSlot={alertSlot} fillsField hasBottom={hasBottom} />
+                        <WelcomeScene
+                            {...welcomeProps}
+                            alertSlot={alertSlot}
+                            fillsField
+                            hasBottom={hasBottom}
+                            compact={fixedHeight}
+                        />
                     </div>
                 ),
             };
@@ -81,20 +90,18 @@ function TopField({ boardId, elements: allElements, palette, welcomeProps, hasMi
         if (element.type === 'text') {
             return {
                 id: element.id,
+                // Varslene går inn i tekstsiden, så flaten og `Contrast` er én
+                // wrapper for begge. Ingen ErrorBoundary rundt hele sliden:
+                // TextSlide har en rundt innholdet sitt, og `alertSlot` sin egen,
+                // så en feil i teksten tar ikke med seg varslene.
                 node: (
-                    <OnSurface palette={palette}>
-                        {alerts.length > 0 && <div style={{ paddingTop: '1.5rem', flex: '0 0 auto' }}>{alertSlot}</div>}
-                        <div style={{ flex: 1, minHeight: 0 }}>
-                            <ErrorBoundary>
-                                <TextSlide
-                                    title={element.title}
-                                    body={element.body}
-                                    illustration={element.illustration}
-                                    palette={palette}
-                                />
-                            </ErrorBoundary>
-                        </div>
-                    </OnSurface>
+                    <TextSlide
+                        title={element.title}
+                        body={element.body}
+                        illustration={element.illustration}
+                        palette={palette}
+                        above={alerts.length > 0 ? <div style={{ paddingTop: '1.5rem' }}>{alertSlot}</div> : null}
+                    />
                 ),
             };
         }
@@ -105,7 +112,7 @@ function TopField({ boardId, elements: allElements, palette, welcomeProps, hasMi
     // fast høyde ville latt resten av skjermen stå tom. Da fyller toppen
     // resten, som velkomstbildet gjør alene. Høyden endrer seg fortsatt ikke
     // når sliden bytter.
-    const height = hasMiddle
+    const height = fixedHeight
         ? { flex: `0 0 ${TOP_FIELD_HEIGHT}`, height: TOP_FIELD_HEIGHT }
         : { flex: 1, minHeight: 0 };
 
@@ -113,28 +120,6 @@ function TopField({ boardId, elements: allElements, palette, welcomeProps, hasMi
         <div style={{ ...height, width: '100vw', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
             <Carousel slides={slides} palette={palette} />
         </div>
-    );
-}
-
-/**
- * Flaten under en slide som ikke har sin egen himmel. Varslene står på den,
- * så den mørke varianten av `BannerAlertBox` må følge flaten via `Contrast`,
- * slik den gjør inne i velkomstbildet.
- */
-function OnSurface({ palette, children }) {
-    const Surface = palette.mode === 'dark' ? Contrast : 'div';
-    return (
-        <Surface style={{
-            width: '100%',
-            height: '100%',
-            boxSizing: 'border-box',
-            display: 'flex',
-            flexDirection: 'column',
-            backgroundColor: palette.background,
-            color: palette.text,
-        }}>
-            {children}
-        </Surface>
     );
 }
 

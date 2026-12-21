@@ -3,6 +3,7 @@ import { Contrast } from '@entur/layout';
 import { Heading1, LeadParagraph } from '@entur/typography';
 
 import { illustrationSrc } from '../illustrations/illustrations';
+import ErrorBoundary from './ErrorBoundary';
 
 /**
  * En side med tittel, tekst og eventuelt en illustrasjon fra Linje, på flaten
@@ -23,7 +24,14 @@ import { illustrationSrc } from '../illustrations/illustrations';
  * En full side (60 tegn tittel, 280 tegn tekst og en illustrasjon) får ikke
  * plass i den størrelsen i et felt på 42vh. Da krymper skriften i steg til den
  * får det, ned til halvparten (`MIN_FIT`). Under det klippes den nederst, som
- * resten av tavla.
+ * resten av tavla: innholdet sentreres med `margin: auto`, ikke med
+ * `justify-content: center`. Auto-marger blir null når innholdet er for høyt,
+ * så det renner over bare nedover. Med `center` renner det over i begge ender,
+ * og toppen av tittelen klippes. (`safe center` er for nytt for Chromium 85.)
+ *
+ * `above` er noe som skal stå øverst på flaten, over den målte sliden:
+ * varslene, når sliden står i toppfeltet. Flaten og `Contrast` er da én og
+ * samme wrapper for begge.
  */
 const TITLE_SCALE = 0.068;
 const BODY_SCALE = 0.045;
@@ -36,7 +44,7 @@ const MAX_BODY_PX = 40;
 const MIN_FIT = 0.5;
 const FIT_STEP = 0.9;
 
-function TextSlide({ title, body, illustration, palette }) {
+function TextSlide({ title, body, illustration, palette, above = null }) {
     const boxRef = useRef(null);
     const [size, setSize] = useState(null);
 
@@ -68,28 +76,36 @@ function TextSlide({ title, body, illustration, palette }) {
 
     return (
         <Surface
-            ref={boxRef}
             style={{
                 width: '100%',
                 height: '100%',
                 boxSizing: 'border-box',
                 overflow: 'hidden',
+                display: 'flex',
+                flexDirection: 'column',
                 backgroundColor: palette.background,
                 color: palette.text,
             }}
         >
-            {size && size.width > 0 && size.height > 0 && (
-                // Nøkkelen starter tilpasningen på nytt når feltet eller teksten
-                // endrer seg, og ikke ellers.
-                <Content
-                    key={`${size.width}x${size.height}|${title}|${body}|${src}`}
-                    title={title}
-                    body={body}
-                    src={src}
-                    palette={palette}
-                    size={size}
-                />
-            )}
+            {above && <div style={{ flex: '0 0 auto' }}>{above}</div>}
+            <div ref={boxRef} style={{ flex: 1, minHeight: 0, width: '100%', overflow: 'hidden' }}>
+                {size && size.width > 0 && size.height > 0 && (
+                    // Nøkkelen starter tilpasningen på nytt når feltet eller
+                    // teksten endrer seg, og ikke ellers.
+                    // Grensen står rundt innholdet, ikke rundt hele flaten, så
+                    // en feil her ikke tar med seg varslene i `above`.
+                    <ErrorBoundary>
+                        <Content
+                            key={`${size.width}x${size.height}|${title}|${body}|${src}`}
+                            title={title}
+                            body={body}
+                            src={src}
+                            palette={palette}
+                            size={size}
+                        />
+                    </ErrorBoundary>
+                )}
+            </div>
         </Surface>
     );
 }
@@ -125,38 +141,46 @@ function Content({ title, body, src, palette, size }) {
             overflow: 'hidden',
             padding: `${padding}px`,
             display: 'flex',
-            flexDirection: stacked ? 'column' : 'row',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: `${padding}px`,
         }}>
-            {src && (
-                // Dekorativ illustrasjon: tom alt. Teksten bærer budskapet.
-                <img
-                    src={src}
-                    alt=""
-                    style={{ width: `${illustrationPx}px`, height: `${illustrationPx}px`, objectFit: 'contain', flex: '0 0 auto', display: 'block' }}
-                />
-            )}
-            <div style={{ minWidth: 0, textAlign: stacked || !src ? 'center' : 'left' }}>
-                <Heading1 margin="none" style={{ color: palette.text, fontSize: `${titlePx}px`, lineHeight: 1.2, overflowWrap: 'break-word' }}>
-                    {title}
-                </Heading1>
-                {body && (
-                    <LeadParagraph
-                        margin="none"
-                        style={{
-                            color: palette.text,
-                            fontSize: `${bodyPx}px`,
-                            lineHeight: 1.4,
-                            marginTop: `${Math.round(titlePx * 0.5)}px`,
-                            overflowWrap: 'break-word',
-                            whiteSpace: 'pre-line',
-                        }}
-                    >
-                        {body}
-                    </LeadParagraph>
+            {/* margin: auto sentrerer, men lar innhold som er for høyt renne
+                over bare nedover. Se kommentaren øverst. */}
+            <div style={{
+                margin: 'auto',
+                minWidth: 0,
+                maxWidth: '100%',
+                display: 'flex',
+                flexDirection: stacked ? 'column' : 'row',
+                alignItems: 'center',
+                gap: `${padding}px`,
+            }}>
+                {src && (
+                    // Dekorativ illustrasjon: tom alt. Teksten bærer budskapet.
+                    <img
+                        src={src}
+                        alt=""
+                        style={{ width: `${illustrationPx}px`, height: `${illustrationPx}px`, objectFit: 'contain', flex: '0 0 auto', display: 'block' }}
+                    />
                 )}
+                <div style={{ minWidth: 0, textAlign: stacked || !src ? 'center' : 'left' }}>
+                    <Heading1 margin="none" style={{ color: palette.text, fontSize: `${titlePx}px`, lineHeight: 1.2, overflowWrap: 'break-word' }}>
+                        {title}
+                    </Heading1>
+                    {body && (
+                        <LeadParagraph
+                            margin="none"
+                            style={{
+                                color: palette.text,
+                                fontSize: `${bodyPx}px`,
+                                lineHeight: 1.4,
+                                marginTop: `${Math.round(titlePx * 0.5)}px`,
+                                overflowWrap: 'break-word',
+                                whiteSpace: 'pre-line',
+                            }}
+                        >
+                            {body}
+                        </LeadParagraph>
+                    )}
+                </div>
             </div>
         </div>
     );

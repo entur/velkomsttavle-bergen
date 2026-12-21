@@ -11,10 +11,14 @@ const RETRY_MS = 5 * 60 * 1000;
  * selvhelbredende: uten en vei tilbake ville et forbigående problem (et
  * ugyldig dokument som senere blir rettet, en periode uten nett) holde
  * subtreet skjult for alltid, siden ingenting her trigger en ny remount.
- * Etter `RETRY_MS` nullstilles feiltilstanden, subtreet monteres på nytt og
- * får et helt nytt abonnement. Er problemet fortsatt der, feiler det bare på
- * nytt og prøver igjen senere — helt greit, og selvkorrigerende når data blir
- * fikset.
+ * Etter `RETRY_MS` nullstilles feiltilstanden, og subtreet monteres på nytt
+ * med egne effekter og timere, og med abonnementene det eier selv. Er
+ * problemet fortsatt der, feiler det bare på nytt og prøver igjen senere —
+ * helt greit, og selvkorrigerende når data blir fikset.
+ *
+ * Et abonnement som eies over grensen, startes ikke på nytt. Varslenes
+ * abonnement ligger i `useBoardAlerts`, som `TopField` kaller utenfor grensen
+ * rundt banneret, slik at det ikke kobles til på nytt ved hvert slidebytte.
  *
  * Generisk med vilje: komponenten vet ingenting om varsler eller Firestore,
  * den bare pakker inn et subtre.

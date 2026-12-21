@@ -24,10 +24,22 @@ export function useBoardAlerts(boardId) {
     const [alerts, setAlerts] = useState([]);
     const [now, setNow] = useState(() => networkNow());
 
-    useEffect(() => subscribeToBoardAlerts(boardId, setAlerts, (error) => {
-        console.error('Kunne ikke hente varsler', error);
-        setAlerts([]);
-    }), [boardId]);
+    useEffect(() => {
+        const failed = (error) => {
+            console.error('Kunne ikke hente varsler', error);
+            setAlerts([]);
+        };
+        // Et kast her ville ikke blitt fanget av noen ErrorBoundary: `TopField`
+        // står ikke inni en, og det gjør ikke `App` heller. Da ville hele tavla
+        // blitt hvit, ikke bare varslene borte. Kastet behandles derfor som en
+        // feil fra abonnementet.
+        try {
+            return subscribeToBoardAlerts(boardId, setAlerts, failed);
+        } catch (error) {
+            failed(error);
+            return undefined;
+        }
+    }, [boardId]);
 
     useEffect(() => {
         const interval = setInterval(() => setNow(networkNow()), REEVALUATE_MS);

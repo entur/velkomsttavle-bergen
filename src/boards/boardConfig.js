@@ -34,8 +34,9 @@ import {
  *
  * Feltet `top.kind` normaliseres og lagres likevel som før, fordi
  * firestore.rules krever det (`d.top.kind in ['video', 'logo']`). Ingenting på
- * skjermen leser det. Det samme gjelder `topSurface` og `middleSurface`: bildet
- * har sin egen himmel.
+ * skjermen leser det. Det samme gjelder `middleSurface`. `topSurface` leses
+ * igjen: den er flaten bak tekstsidene i toppkarusellen (`TopField.jsx`), mens
+ * velkomstbildet fortsatt har sin egen himmel.
  */
 export const TOP_KINDS = ['video', 'logo'];
 
