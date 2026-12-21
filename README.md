@@ -434,11 +434,18 @@ skjermer leser `screen` og ville da stått med et utdatert oppsett.
 
 Reglene stopper det (`staleSave` i `firestore.rules`): har tavla allerede
 `screen`, og en lagring endrer `carousel`, `middle`, `bottom` eller
-`staffImage` uten å endre `screen`, avvises den. Ny admin endrer alltid
-`screen` når et gammelt felt endres, fordi de gamle feltene er avledet fra det,
-så regelen rammer bare gamle faner. De får en lagringsfeil og må lastes på
-nytt. En tavle som aldri er lagret av ny admin, kan fortsatt lagres
+`staffImage` uten å endre `screen`, avvises den. Ny admin endrer `screen` ved
+hver lagring, fordi `toFirestoreBoard` legger en ny tilfeldig `screen.rev` i
+den hver gang, så regelen rammer bare gamle faner. De får en lagringsfeil og må
+lastes på nytt. En tavle som aldri er lagret av ny admin, kan fortsatt lagres
 gammeldags, så utrullingen låser ingen ute.
+
+Det er ikke nok at de gamle feltene er avledet fra `screen`. De kan skli fra
+det, for eksempel ved en redigering i Firestore-konsollet eller når en senere
+versjon avleder dem annerledes. Ny admin retter dem da opp, mens resten av
+`screen` er uendret. Uten `rev` ville regelen tatt den lagringen for en gammel
+fane, og å laste siden på nytt hjelper aldri. Normaliseringen ser bort fra
+`rev`, så den påvirker ikke skjermen.
 
 Ny admin viser «Du har ikke lov til å lagre denne tavla. Last siden på nytt.
 Hjelper ikke det, har du mistet tilgangen – be noen som har tilgang om å

@@ -638,6 +638,32 @@ describe('toFirestoreBoard', () => {
         assert.deepEqual(found, []);
     });
 
+    // Reglene skiller en gammel admin-fane fra ny admin på om screen endres.
+    // En ny merkelapp per lagring gjør at screen alltid endres, også når de
+    // gamle feltene har sklidd og innholdet i screen er det samme.
+    it('skriver en ny screen.rev for hver lagring', () => {
+        const config = normalizeBoardConfig('bergen-3', bergenDocument());
+        const first = toFirestoreBoard(config, 'ola@entur.org');
+        const second = toFirestoreBoard(config, 'ola@entur.org');
+        assert.equal(typeof first.screen.rev, 'string');
+        assert.ok(first.screen.rev.length > 0);
+        assert.notEqual(first.screen.rev, second.screen.rev);
+    });
+
+    it('bruker rev-en den får, så tester kan være deterministiske', () => {
+        const config = normalizeBoardConfig('bergen-3', bergenDocument());
+        assert.equal(toFirestoreBoard(config, 'ola@entur.org', 'fast').screen.rev, 'fast');
+    });
+
+    it('lar rev ligge utenfor elementene, og normaliseringen ser bort fra den', () => {
+        const config = normalizeBoardConfig('bergen-3', bergenDocument());
+        const data = toFirestoreBoard(config, 'ola@entur.org', 'fast');
+        const { rev, ...screen } = data.screen;
+        assert.deepEqual(screen, config.screen);
+        assert.deepEqual(normalizeBoardConfig('bergen-3', data).screen, config.screen);
+        assert.equal('rev' in normalizeBoardConfig('bergen-3', data).screen, false);
+    });
+
     it('skriver de nye flatefeltene og ikke det gamle', () => {
         const config = normalizeBoardConfig('x', {
             name: 'Tavla', placeName: 'Bergen', carouselTheme: 'dark',

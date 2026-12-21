@@ -18,6 +18,7 @@
  * leser de gamle feltene i ukevis.
  */
 import { normalizeAdventYear, normalizeDoors } from './advent.js';
+import { newElementId } from './elementId.js';
 import { normalizeDays } from './openingHours.js';
 import { normalizeSchedule } from './schedule.js';
 import { normalizeSeasons } from './season.js';
@@ -365,7 +366,17 @@ export function boardHeading(placeName) {
     return `Velkommen til Entur ${placeName}`;
 }
 
-export function toFirestoreBoard(config, userEmail) {
+/**
+ * `rev` er en ny merkelapp for hver lagring, lagt i `screen`. Reglene
+ * (`staleSave`) kjenner igjen en gammel admin-fane på at den endrer de gamle
+ * feltene uten å endre `screen`. Uten merkelappen ville ny admin sett lik ut
+ * når de gamle feltene har sklidd fra `screen` — redigert i konsollet, eller
+ * avledet annerledes av en senere versjon — og lagringen rettet dem opp med
+ * uendret `screen`. Da avvises lagringen, og å laste siden på nytt hjelper
+ * aldri. Normaliseringen ser bort fra `rev`, så skjermen påvirkes ikke.
+ * Parameteren er der for tester som vil sammenligne hele dokumentet.
+ */
+export function toFirestoreBoard(config, userEmail, rev = newElementId()) {
     return {
         name: config.name.trim(),
         placeName: config.placeName.trim(),
@@ -374,7 +385,7 @@ export function toFirestoreBoard(config, userEmail) {
         top: { kind: config.top.kind },
         carouselSurface: config.carouselSurface,
         bottomSurface: config.bottomSurface,
-        screen: config.screen,
+        screen: { ...config.screen, rev },
         // Dobbeltskrivingen kan fjernes når alle skjermer er lastet på nytt.
         ...legacyFieldsFrom(config.screen),
         updatedBy: userEmail,

@@ -81,6 +81,8 @@ service cloud.firestore {
         && d.middle is list && d.middle.size() <= 5
         && d.carousel is list && d.carousel.size() <= 5
         // Grovvalidering av screen. Valgfri fordi eldre tavler ikke har feltet.
+        // Andre nøkler enn de tre feltene er lov: ny admin skriver screen.rev
+        // (se staleSave), og normaliseringen ser bort fra ukjente nøkler.
         && (!d.keys().hasAny(['screen']) || (d.screen is map
           && d.screen.top is list && d.screen.top.size() <= 12
           && d.screen.middle is list && d.screen.middle.size() <= 12
@@ -107,11 +109,19 @@ service cloud.firestore {
     // En admin-fane som ble lastet før utrullingen kjører gammel kode, som
     // lagrer med merge og bare skriver de gamle feltene — aldri screen. Nye
     // kiosker leser screen og ville da blitt stående med en utdatert skjerm.
-    // Den nye admin skriver alltid screen når et gammelt felt endres (de gamle
-    // feltene er avledet fra screen), så kravet rammer bare gamle faner, som
-    // får en lagringsfeil og må lastes på nytt. Kravet gjelder bare når
-    // tavla allerede har screen: en tavle som aldri er lagret av ny admin må
-    // fortsatt kunne lagres gammeldags, så utrullingen låser ingen ute.
+    //
+    // Ny admin endrer screen ved hver lagring: toFirestoreBoard legger en ny
+    // screen.rev i den hver gang. Det er rev-en, ikke at de gamle feltene er
+    // avledet fra screen, som gjør at kravet bare rammer gamle faner. De gamle
+    // feltene kan nemlig skli fra screen — redigert i konsollet, eller avledet
+    // annerledes av en senere versjon — og da retter ny admin dem opp med et
+    // ellers uendret screen. Uten rev-en ville den lagringen blitt avvist, og
+    // å laste siden på nytt hjelper aldri. Gamle faner skriver aldri screen,
+    // så de får en lagringsfeil og må lastes på nytt.
+    //
+    // Kravet gjelder bare når tavla allerede har screen: en tavle som aldri er
+    // lagret av ny admin må fortsatt kunne lagres gammeldags, så utrullingen
+    // låser ingen ute.
     function staleSave() {
       return resource.data.keys().hasAny(['screen'])
         && request.resource.data.diff(resource.data).affectedKeys()

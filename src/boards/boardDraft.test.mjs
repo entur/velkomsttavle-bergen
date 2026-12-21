@@ -19,7 +19,7 @@ import { DEFAULT_SEASONS } from './season.js';
 
 /** Det skjemaet faktisk skriver til tavla. */
 function saved(draft) {
-    return toFirestoreBoard(configFrom(draft), 'ola@entur.org');
+    return toFirestoreBoard(configFrom(draft), 'ola@entur.org', 'fast');
 }
 
 /** Et gammelt dokument, uten `screen`, med alt påskrudd. */
@@ -220,7 +220,7 @@ describe('configFrom', () => {
     });
 
     it('beholder de gamle feltene når skjermen skrives tilbake', () => {
-        assert.deepEqual(saved(draftFrom(oldBoard())), toFirestoreBoard(oldBoard(), 'ola@entur.org'));
+        assert.deepEqual(saved(draftFrom(oldBoard())), toFirestoreBoard(oldBoard(), 'ola@entur.org', 'fast'));
     });
 
     it('trimmer navn og stedsnavn', () => {

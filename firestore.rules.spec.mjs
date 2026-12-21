@@ -321,6 +321,53 @@ describe('boards', () => {
             await seed(true);
             await assertSucceeds(setDoc(doc(ola(), 'boards/bergen-3'), board({ name: 'Nytt navn' }), { merge: true }));
         });
+
+        // De gamle feltene kan skli fra screen: en redigering i konsollet, eller
+        // en senere endring i hvordan de avledes. Ny admin skriver dem da riktig
+        // på nytt, men med samme screen som før. Uten en endring i screen ville
+        // regelen tatt det for en gammel fane, og «last siden på nytt» hjelper
+        // aldri.
+        function lagretAvNyAdmin(endringer) {
+            const config = normalizeBoardConfig('bergen-3', {
+                name: 'Bergen 3. etasje',
+                placeName: 'Bergen',
+                screen: {
+                    top: [{ id: 'velkomst', type: 'welcome', greeting: 'auto', showAnimal: true }],
+                    middle: [{ id: 'plan', type: 'floorplan', plan: 'bergen-3' }],
+                    bottom: [],
+                },
+            });
+            return { config, stored: { ...toFirestoreBoard(config, 'ola@entur.org'), createdBy: 'ola@entur.org', ...endringer } };
+        }
+
+        async function seedDoc(data) {
+            await testEnv.withSecurityRulesDisabled(async (context) => {
+                await setDoc(doc(context.firestore(), 'boards/bergen-3'), data);
+            });
+        }
+
+        it('(e) godtar en ny lagring når de gamle feltene har sklidd fra screen', async () => {
+            const { config, stored } = lagretAvNyAdmin({ carousel: [] });
+            await seedDoc(stored);
+            const payload = toFirestoreBoard(config, 'ola@entur.org');
+            assert.notDeepEqual(payload.carousel, stored.carousel, 'lagringen skal rette opp carousel');
+            await assertSucceeds(setDoc(doc(ola(), 'boards/bergen-3'), payload, { merge: true }));
+        });
+
+        it('(f) godtar en ny lagring som bare endrer topSurface', async () => {
+            // staffImage har sklidd i konsollet; brukeren endret bare flaten.
+            const { config, stored } = lagretAvNyAdmin({ staffImage: false });
+            await seedDoc(stored);
+            const payload = toFirestoreBoard({ ...config, topSurface: 'fersken' }, 'ola@entur.org');
+            await assertSucceeds(setDoc(doc(ola(), 'boards/bergen-3'), payload, { merge: true }));
+        });
+
+        it('(f) godtar en ny lagring som bare endrer topSurface, uten sklidde felt', async () => {
+            const { config, stored } = lagretAvNyAdmin({});
+            await seedDoc(stored);
+            const payload = toFirestoreBoard({ ...config, topSurface: 'fersken' }, 'ola@entur.org');
+            await assertSucceeds(setDoc(doc(ola(), 'boards/bergen-3'), payload, { merge: true }));
+        });
     });
 });
 
@@ -390,7 +437,8 @@ describe('skjemaets nyttelast og reglene er enige', () => {
             },
         });
         const payload = toFirestoreBoard(configFrom(draftFrom(config)), 'ola@entur.org');
-        assert.deepEqual(payload.screen, config.screen);
+        const { rev, ...screen } = payload.screen;
+        assert.deepEqual(screen, config.screen);
 
         await assertSucceeds(setDoc(doc(as('ola@entur.org'), 'boards/bergen-3'), payload, { merge: true }));
     });
