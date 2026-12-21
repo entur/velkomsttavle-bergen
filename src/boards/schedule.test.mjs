@@ -30,6 +30,9 @@ describe('normalizeSchedule', () => {
             normalizeSchedule({ period: { from: '12-01', to: '02-29' } }),
             { period: { from: '12-01', to: '02-29' } });
     });
+    it('dropper periode med umulig dato', () => {
+        assert.equal(normalizeSchedule({ period: { from: '02-30', to: '03-01' } }), null);
+    });
     it('avviser tid med fra lik til', () => {
         assert.equal(normalizeSchedule({ time: { from: '12:00', to: '12:00' } }), null);
     });
@@ -46,6 +49,13 @@ describe('isMonthDay', () => {
         assert.equal(isMonthDay('13-01'), false);
         assert.equal(isMonthDay('00-10'), false);
         assert.equal(isMonthDay(1201), false);
+        assert.equal(isMonthDay('02-30'), false);
+        assert.equal(isMonthDay('02-31'), false);
+        assert.equal(isMonthDay('04-31'), false);
+        assert.equal(isMonthDay('06-31'), false);
+        assert.equal(isMonthDay('09-31'), false);
+        assert.equal(isMonthDay('11-31'), false);
+        assert.equal(isMonthDay('12-31'), true);
         assert.equal(MONTH_DAY_PATTERN.test('12-31'), true);
     });
 });

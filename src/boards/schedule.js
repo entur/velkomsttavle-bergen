@@ -12,17 +12,21 @@ import { isTimeOfDay } from './openingHours.js';
 
 export const MONTH_DAY_PATTERN = /^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/;
 
+// Februar har 29, siden perioden gjelder alle år. Mønsteret alene slipper gjennom 02-30 og 04-31.
+const DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
 /** Om verdien er en dato uten år på formen MM-DD. 02-29 er lov (perioden gjelder alle år). */
 export function isMonthDay(value) {
-    return typeof value === 'string' && MONTH_DAY_PATTERN.test(value);
+    if (typeof value !== 'string' || !MONTH_DAY_PATTERN.test(value)) {
+        return false;
+    }
+    return Number(value.slice(3, 5)) <= DAYS_IN_MONTH[Number(value.slice(0, 2)) - 1];
 }
-
-const WEEKDAY_NUMBERS = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 };
 
 // Felles formatter, så vi slipper å bygge en ny hvert sekund når skjermen sjekker tidene.
 const OSLO_PARTS = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Europe/Oslo',
-    weekday: 'short',
+    year: 'numeric',
     month: 'numeric',
     day: 'numeric',
     hour: '2-digit',
@@ -41,10 +45,15 @@ export function osloClock(date) {
     OSLO_PARTS.formatToParts(date).forEach((part) => {
         parts[part.type] = part.value;
     });
+    const month = Number(parts.month);
+    const day = Number(parts.day);
+    // Ukedagen regnes fra dato-tallene i stedet for å slå opp navnet Intl gir,
+    // så en annen ICU-versjon ikke kan gi `undefined` uten at noen merker det.
+    const weekday = new Date(Date.UTC(Number(parts.year), month - 1, day)).getUTCDay() || 7;
     return {
-        month: Number(parts.month),
-        day: Number(parts.day),
-        weekday: WEEKDAY_NUMBERS[parts.weekday],
+        month,
+        day,
+        weekday,
         // Noen eldre motorer skriver «24» rett etter midnatt selv med h23.
         minutes: (Number(parts.hour) % 24) * 60 + Number(parts.minute),
     };
