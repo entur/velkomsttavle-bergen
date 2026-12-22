@@ -10,6 +10,11 @@ const TICK = 100; // ms mellom hver progress-oppdatering
  * Karusell som bytter mellom flere slides på et fast intervall, med en
  * full-bredde progress-bar øverst som fylles fram til neste bytte.
  *
+ * `progressOnTop` legger baren over sliden i stedet for å skyve den ned. Det
+ * bruker toppfeltet: Entur-logoen skal stå på de samme pikslene enten feltet er
+ * en karusell eller viser én ting, og de 6 pikslene flyttet den. Baren har
+ * fortsatt flatens farge bak seg, så den synes like godt over velkomstbildet.
+ *
  * Brukes både i toppfeltet (`TopField`, med `topSurface`) og i midten (`App`,
  * med `carouselSurface`). Bakgrunn og tekstfarge kommer derfor inn som
  * `palette`; komponenten slår den ikke opp selv.
@@ -20,7 +25,7 @@ const TICK = 100; // ms mellom hver progress-oppdatering
  * sliden følges med id, så en ny liste med de samme id-ene hvert 30. sekund
  * (fra `App`) verken bytter slide eller nullstiller nedtellinga.
  */
-function Carousel({ slides, palette }) {
+function Carousel({ slides, palette, progressOnTop = false }) {
     const ids = slides.map((slide) => slide.id);
     const [state, setState] = useState(() => initialCarouselState(ids));
     const stateRef = useRef(state);
@@ -55,12 +60,18 @@ function Carousel({ slides, palette }) {
     // finnes.
     const slide = slides[currentIndex(state, ids)];
 
+    const progressBar = slides.length > 1 && (
+        <ProgressBar progress={progressOf(state, ids, SLIDE_DURATION)} palette={palette} />
+    );
+
     return (
-        <div style={{ flex: 1, minHeight: 0, width: '100vw', backgroundColor: palette.background, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-            {slides.length > 1 && (
-                <ProgressBar progress={progressOf(state, ids, SLIDE_DURATION)} palette={palette} />
-            )}
-            <div style={{ flex: 1, minHeight: 0, width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+        <div style={{ position: 'relative', flex: 1, minHeight: 0, width: '100vw', backgroundColor: palette.background, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+            {progressBar && progressOnTop
+                ? <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', zIndex: 1 }}>{progressBar}</div>
+                : progressBar}
+            {/* isolation: z-index inne i sliden gjelder bare der. Ellers lå
+                julelysene i velkomstbildet over baren. */}
+            <div style={{ isolation: 'isolate', flex: 1, minHeight: 0, width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
                 {/* Nøkkelen er id-en, så hver slide får sin egen instans. Uten
                     den gjenbrukte React ErrorBoundary-en rundt forrige slide, og
                     en slide som feilet, skjulte også den neste. */}

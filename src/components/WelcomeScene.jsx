@@ -6,7 +6,7 @@ import ErrorBoundary from './ErrorBoundary';
 import Falling, { FALLING_BY_SEASON } from './Falling';
 import OpeningHours from './OpeningHours';
 import TopLogo from './TopLogo';
-import { logoArea } from './topLogoSize';
+import { LOGO_AREA } from './topLogoSize';
 
 /**
  * Logoen og velkomstmeldingen som ett bilde: én himmel fra toppen av skjermen
@@ -32,10 +32,10 @@ import { logoArea } from './topLogoSize';
  * Skjermen kan ikke trykkes på, så her er ingen trykke-effekter.
  *
  * Bildet har sin egen mørke himmel, så logoen er alltid den hvite og korale og
- * teksten hvit. Logoen er `TopLogo`, den samme som på de andre slidene i
- * toppfeltet, så den står i ro når karusellen bytter. `topSurface` gjelder de
- * andre slidene (se TopField.jsx), ikke bildet. `middleSurface` lagres
- * fortsatt, men ingenting leser den.
+ * teksten hvit. Logoen er `TopLogo`, den samme og på samme plass som på de
+ * andre slidene i toppfeltet, uansett om bildet er i full størrelse eller
+ * kompakt. `topSurface` gjelder de andre slidene (se TopField.jsx), ikke
+ * bildet. `middleSurface` lagres fortsatt, men ingenting leser den.
  *
  * Skjermen i Bergen står på høykant (1080×1920), men tavla skal også se riktig
  * ut liggende. Pynten plasseres derfor i vh, og landskapet beskjæres på sidene
@@ -51,19 +51,27 @@ import { logoArea } from './topLogoSize';
 /** Hvor høyt landskapet nederst er, i vh. Teksten står over det, dyrene i det. */
 const GROUND = 11;
 
+/**
+ * Himmelen over varslene og hilsenen i full størrelse, med logoen øverst i den.
+ * Logoen fylte tidligere hele dette området. Høyden er beholdt da logoen ble
+ * lik på alle sidene, så varsler, hilsen, dyr og høyden på bildet ikke flyttet
+ * seg. Skyene driver i det samme området.
+ */
+const SKY_AREA = '36vh';
+
 /*
  * Kompakt bilde: velkomstbildet som slide i toppkarusellen, der feltet har
- * fast høyde (`TOP_FIELD_HEIGHT` i TopField.jsx, 42vh). Med logoen på faste
- * 36vh var det rundt 6vh igjen til hilsenen, og overskriften forsvant.
+ * fast høyde (`TOP_FIELD_HEIGHT` i TopField.jsx, 42vh). Med en himmel på 36vh
+ * var det rundt 6vh igjen til hilsenen, og overskriften forsvant.
  *
- * Logoen får da et lavere område (`COMPACT_LOGO_AREA` i topLogoSize.js), og alt
- * det andre som er målt i vh — bakken, dyrene, sola, skyene, treet, stjernen og
- * julelysene — krympes med `COMPACT_SCALE`, så bildet henger sammen. Teksten
- * krympes ikke: den skal leses like godt som ellers. Målt på høykant 1080×1920
- * med ett varsel, overskrift, hilsen og åpningstider: alt får plass i 42vh.
+ * Himmelen er da ikke høyere enn logoområdet (`LOGO_AREA` i topLogoSize.js), og
+ * alt det andre som er målt i vh — bakken, dyrene, sola, skyene, treet, stjernen
+ * og julelysene — krympes med `COMPACT_SCALE`, så bildet henger sammen. Logoen
+ * krympes ikke, den er lik overalt. Teksten krympes heller ikke: den skal leses
+ * like godt som ellers. Målt på høykant 1080×1920 med ett varsel, overskrift,
+ * hilsen og åpningstider: alt får plass i 42vh.
  *
- * Bildet i full størrelse regner alt med skala 1, og gir nøyaktig de samme
- * verdiene som før kompakt-modusen kom.
+ * Bildet i full størrelse regner alt med skala 1.
  */
 const COMPACT_SCALE = 0.55;
 
@@ -100,7 +108,7 @@ function sceneSizes(compact) {
     const scale = compact ? COMPACT_SCALE : 1;
     return {
         scale,
-        logoArea: logoArea(compact),
+        sky: compact ? LOGO_AREA : SKY_AREA,
         vh: (value) => `${value * scale}vh`,
     };
 }
@@ -153,7 +161,9 @@ function WelcomeScene({ alertSlot, heading, greetingText, openingHoursDays, show
             {season === 'autumn' && <AutumnTree sizes={sizes} />}
             {christmas && <HangingStar sizes={sizes} />}
 
-            <TopLogo compact={compact} mode="dark" />
+            <div style={{ height: sizes.sky, flexShrink: 0 }}>
+                <TopLogo mode="dark" />
+            </div>
 
             {/* marginTop: auto setter velkomstmeldingen ned på bakken når bildet
                 er høyere enn innholdet (når bildet fyller feltet). */}
@@ -400,7 +410,7 @@ const CLOUDS = {
 
 function Clouds({ clouds, sizes }) {
     return (
-        <div aria-hidden="true" className="drifting" style={{ height: sizes.logoArea }}>
+        <div aria-hidden="true" className="drifting" style={{ height: sizes.sky }}>
             {clouds.map((cloud) => (
                 <div
                     key={`${cloud.top}-${cloud.seconds}`}

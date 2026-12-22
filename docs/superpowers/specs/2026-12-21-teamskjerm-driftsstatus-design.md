@@ -62,14 +62,16 @@ Driftsstatusen lages på nytt, fra helsesjekkene til appene (del 2).
   «Fremgangsmåter»).
 - **Ingen backend.** Alt tavla henter, hentes fra nettleseren på skjermen.
 - **Ingen omorganisering** av velkomstbildets innhold: logo, landskap, dyr,
-  hilsen og åpningstider beholdes.
+  hilsen og åpningstider beholdes. (Unntak fra 22.12.: logoen har fått fast
+  plass og størrelse, se del 2.)
 
 ## Anti-mål
 
 Dette ville vært feil selv om det teknisk virker:
 
 - **En tavle i resepsjonen ser annerledes ut etter oppgraderingen**, uten at
-  noen har endret den. Gamle dokumenter skal gi nøyaktig samme skjerm.
+  noen har endret den. Gamle dokumenter skal gi nøyaktig samme skjerm. (Unntak
+  fra 22.12.: logoen, se del 2.)
 - **En skjerm som ikke er lastet på nytt, svartner eller mister moduler** fordi
   noen lagret i ny admin. Kiosken laster seg aldri på nytt av seg selv (README),
   så gammel kode kan leve i uker.
@@ -395,15 +397,24 @@ velkomstbildet.
 Slik løses det (mine valg):
 
 - Logoen står øverst på **alle** sider i toppfeltet: velkomstbildet,
-  tekstsider og driftsstatus. Den har samme plass og størrelse på alle, så den
-  står i ro når karusellen bytter.
+  tekstsider og driftsstatus.
+- Den står på **nøyaktig de samme pikslene uansett hva toppen viser** (Sturle,
+  22.12.: «samme plassering og dimensjon uavhengig av hvilket vindu som vises
+  øverst»): velkomstbildet alene, en karusell, én side alene eller en tom topp,
+  med og uten midtfelt, bunnstripe og meldinger. Da står den i ro både når
+  karusellen bytter, og når en visningstid begynner eller slutter.
+- Logoområdet er 9.2vh øverst, og bildefila fyller 75 % av høyden. Med 85 % kom
+  ordmerket borti gløden rundt julelysene i velkomstbildet.
+- Progress-baren i toppkarusellen ligger over innholdet, så den ikke skyver
+  logoen ned.
 - Den er hvit og korall på mørke flater (`logo.svg`), og mørkeblå og korall på
   lyse (`logo-on-light.svg`).
 - Meldingene står rett under logoen, som i velkomstbildet.
 - Har ingen elementer i toppen visningstid nå, står logoen (og eventuelle
   meldinger) i en smal stripe på `topSurface`.
 - Tekstsider i midten har ingen logo. Den står allerede i toppen.
-- En tavle med bare velkomstbildet ser ut nøyaktig som før.
+- På en tavle med bare velkomstbildet er logoen mindre og høyere oppe enn før.
+  Alt annet i bildet står der det sto.
 
 ### Driftsstatus
 
@@ -564,7 +575,8 @@ plattform og kvalitet gir tilgang. Det hører ikke med her.
 
 ## Avgjort av Sturle
 
-- Entur-logoen står alltid i toppen, uansett hvilken side som vises (22.12.).
+- Entur-logoen står alltid i toppen, uansett hvilken side som vises, og med
+  samme plassering og dimensjon (22.12.).
 - Toppen kan konfigureres og være en karusell. Velkomstbildet og
   driftsstatusen er elementer i den.
 - Elementer i karusellen har visningstider. Eksempelet er en side som bare

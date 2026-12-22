@@ -33,19 +33,21 @@ stripa.
 Et felt med flere elementer er en **karusell** som bytter hvert 30. sekund. Et
 felt uten elementer som skal vises nå, faller bort, og de andre får plassen.
 
-**Entur-logoen står alltid øverst i toppen**, uansett hva feltet viser. Den har
-samme plass og størrelse på alle sidene (`TopLogo.jsx`), så den står i ro når
-karusellen bytter. Den er hvit og korall på mørke flater (`logo.svg`), og
+**Entur-logoen står alltid øverst i toppen**, på de samme pikslene uansett hva
+feltet viser (`TopLogo.jsx`, med målene i `topLogoSize.js`). Den står derfor i
+ro både når karusellen bytter, og når en visningstid begynner eller slutter.
+Den er hvit og korall på mørke flater (`logo.svg`), og
 mørkeblå og korall på lyse (`logo-on-light.svg`). Tekstsider i midten har ingen
 logo. Toppen har tre former:
 
-- **Bare velkomstbildet:** bildet tegnes nøyaktig som før toppen ble en
-  karusell, med varslene inne i bildet.
+- **Bare velkomstbildet:** bildet tegnes i full størrelse, med varslene inne i
+  bildet.
 - **Flere elementer:** en karusell. Er det et midtfelt under, har toppen fast
   høyde (`TOP_FIELD_HEIGHT`, 42vh, i `TopField.jsx`), så feltet ikke hopper når
-  sliden bytter. Logoen får da et lavere område på alle sidene, og
-  velkomstbildet tegnes **kompakt**: landskapet og dyret krympes, mens teksten
-  beholder størrelsen. Uten midtfelt fyller toppen resten av skjermen.
+  sliden bytter. Velkomstbildet tegnes da **kompakt**: landskapet og dyret
+  krympes, mens logoen og teksten beholder størrelsen. Uten midtfelt fyller
+  toppen resten av skjermen. Progress-baren ligger over innholdet, så den ikke
+  skyver ned logoen.
 - **Ingen elementer som skal vises nå:** logoen og varslene i en smal stripe på
   `topSurface`. Uten midtfelt fyller stripa resten av skjermen.
 
@@ -61,7 +63,7 @@ Tavler lagret før skjermmodellen har bare de gamle feltene: `middle` (hilsen og
 åpningstider), `staffImage`, `carousel` og `bottom`. Har dokumentet ingen
 `screen`, bygges skjermen fra de gamle feltene (`legacyScreen` i
 [`src/boards/boardConfig.js`](src/boards/boardConfig.js)), og tavla ser ut
-nøyaktig som før.
+som før, bortsett fra at logoen har fått sin faste plass øverst.
 
 Ny admin lagrer `screen` **og** de gamle feltene, avledet fra `screen`
 (`legacyFieldsFrom`). Kiosken laster seg aldri på nytt av seg selv, så skjermer

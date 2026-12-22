@@ -20,32 +20,33 @@ const TOP_TYPES = ['welcome', 'text', 'status'];
  * styrt av innholdet. 42vh er et utgangspunkt, ikke et mål: Task 11 måler den
  * på høykant 1080×1920 med varsler, tekstsider og velkomstbildet som slide.
  * Velkomstbildet tegnes kompakt i et felt med denne høyden (`compact` i
- * WelcomeScene.jsx), så overskrift, hilsen og åpningstider får plass.
+ * WelcomeScene.jsx), så overskrift, hilsen og åpningstider får plass. Logoen er
+ * den samme som ellers.
  */
 export const TOP_FIELD_HEIGHT = '42vh';
 
 /**
  * Toppfeltet: logoen, varslene, og velkomstbildet, tekstsider eller driftsstatus.
  *
- * Entur-logoen står alltid øverst, uansett hva feltet viser. Den har samme
- * plass og størrelse på alle sidene (`TopLogo`), så den står i ro når
- * karusellen bytter.
+ * Entur-logoen står alltid øverst, på de samme pikslene uansett hva feltet
+ * viser (`TopLogo`): i alle tilfellene under, med og uten midtfelt, stripe og
+ * varsler. Derfor ligger progress-baren i karusellen over innholdet
+ * (`progressOnTop`), og ingenting annet kan stå over logoen.
  *
  * Varslene abonneres på her, én gang, og ikke i banneret. Da kobles de ikke til
  * på nytt hver gang karusellen bytter slide og banneret flytter seg.
  *
  * Tre tilfeller:
  *
- * - **Ett velkomstbilde og ingenting annet.** Bildet rendres som før, med
+ * - **Ett velkomstbilde og ingenting annet.** Bildet i full størrelse, med
  *   høyden fra `sceneHeight` i WelcomeScene.jsx og varslene inne i bildet.
- *   En tavle med bare velkomstbildet skal se ut nøyaktig som før toppen ble en
- *   karusell.
+ *   Bortsett fra logoen ser det ut som før toppen ble en karusell.
  * - **Ingen aktive elementer.** Logoen og varslene i en smal stripe på
  *   `topSurface`. Er midten også tom, fyller stripa skjermen.
  * - **Ellers** en karusell med `topSurface`. Logoen og varslene står øverst på
  *   tekstsiden og driftsstatusen. Er velkomstbildet sliden, står de inne i
  *   bildet som før. Har feltet fast høyde (det er et midtfelt under), tegnes
- *   logoen og bildet kompakt.
+ *   bildet kompakt.
  *
  * `health` er svarene fra helsesjekkene, per adresse. `App` eier hentingen, så
  * den går videre mens en annen slide vises. `now` er klokka i `App`.
@@ -68,7 +69,7 @@ function TopField({ boardId, elements: allElements, palette, welcomeProps, healt
         const Surface = palette.mode === 'dark' ? Contrast : 'div';
         return (
             <Surface style={{ flex: hasMiddle ? '0 0 auto' : 1, width: '100vw', backgroundColor: palette.background, color: palette.text }}>
-                <TopLogo compact mode={palette.mode} />
+                <TopLogo mode={palette.mode} />
                 {alertSlot}
             </Surface>
         );
@@ -92,7 +93,7 @@ function TopField({ boardId, elements: allElements, palette, welcomeProps, healt
     // Det som står over innholdet på tekstsiden og driftsstatusen.
     const above = (
         <>
-            <TopLogo compact={fixedHeight} mode={palette.mode} />
+            <TopLogo mode={palette.mode} />
             {alertSlot}
         </>
     );
@@ -164,7 +165,7 @@ function TopField({ boardId, elements: allElements, palette, welcomeProps, healt
 
     return (
         <div style={{ ...height, width: '100vw', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-            <Carousel slides={slides} palette={palette} />
+            <Carousel slides={slides} palette={palette} progressOnTop />
         </div>
     );
 }
