@@ -43,11 +43,11 @@ logo. Toppen har tre former:
 - **Bare velkomstbildet:** bildet tegnes i full størrelse, med varslene inne i
   bildet.
 - **Flere elementer:** en karusell. Er det et midtfelt under, har toppen fast
-  høyde (`TOP_FIELD_HEIGHT`, 42vh, i `TopField.jsx`), så feltet ikke hopper når
-  sliden bytter. Velkomstbildet tegnes da **kompakt**: landskapet og dyret
-  krympes, mens logoen og teksten beholder størrelsen. Uten midtfelt fyller
-  toppen resten av skjermen. Progress-baren ligger over innholdet, så den ikke
-  skyver ned logoen.
+  høyde (`topFieldHeight.js`), så feltet ikke hopper når sliden bytter: 42vh, og
+  6vh mer for hvert varsel utover det første, høyst 54vh. Velkomstbildet tegnes
+  da **kompakt**: landskapet og dyret krympes, mens logoen og teksten beholder
+  størrelsen. Uten midtfelt fyller toppen resten av skjermen. Progress-baren
+  ligger over innholdet, så den ikke skyver ned logoen.
 - **Ingen elementer som skal vises nå:** logoen og varslene i en smal stripe på
   `topSurface`. Uten midtfelt fyller stripa resten av skjermen.
 
@@ -231,9 +231,9 @@ Elementene i detalj:
    offentlige:** de ligger i tavle-dokumentet, som alle kan lese. Ikke bruk en
    adresse med nøkler i.
 
-   Skriften krympes som på tekstsiden når det blir trangt. Varslene står over og
-   tar av plassen, så med tre varsler samtidig kan de nederste radene bli
-   klippet.
+   Skriften krympes som på tekstsiden når det blir trangt. Toppen får mer plass
+   når flere varsler vises, men med mange tjenester nede og lange varsler kan de
+   nederste radene bli klippet. Det verste står øverst.
 
    Logikken ligger i `src/health/`: `healthCheck.js` henter og tolker svaret,
    `healthState.js` teller feil på rad, `healthPolling.js` gjentar hentingen, og

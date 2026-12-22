@@ -13,8 +13,9 @@ import ErrorBoundary from './ErrorBoundary';
  * `children` er en funksjon som får to mål i piksler:
  *
  * - `box`: plassen under `above`. Det er den innholdet må få plass i.
- * - `surface`: hele flaten. Den endrer seg ikke når et varsel kommer, så
- *   skriften kan regnes av den uten å bli mindre av det som står over.
+ * - `surface`: hele flaten. Den blir aldri mindre når et varsel kommer (toppfeltet
+ *   vokser fra det andre varselet, se `topFieldHeight`), så skriften kan regnes
+ *   av den uten å bli mindre av det som står over.
  *
  * Målingen er en ResizeObserver (Chromium 64+), ikke
  * `matchMedia('(orientation: portrait)')`. Den spørringen måler hele skjermen,

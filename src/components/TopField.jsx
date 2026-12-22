@@ -6,24 +6,12 @@ import Carousel from './Carousel';
 import ErrorBoundary from './ErrorBoundary';
 import StatusSlide from './StatusSlide';
 import TextSlide from './TextSlide';
+import { topFieldHeight } from './topFieldHeight';
 import TopLogo from './TopLogo';
 import WelcomeScene from './WelcomeScene';
 
 /** Elementtypene toppfeltet kan rendre. */
 const TOP_TYPES = ['welcome', 'text', 'status'];
-
-/**
- * Høyden på toppfeltet når det er en karusell, altså alt annet enn ett
- * velkomstbilde alene.
- *
- * Feltet skal ikke endre høyde når sliden bytter, så høyden er fast og ikke
- * styrt av innholdet. 42vh er et utgangspunkt, ikke et mål: Task 11 måler den
- * på høykant 1080×1920 med varsler, tekstsider og velkomstbildet som slide.
- * Velkomstbildet tegnes kompakt i et felt med denne høyden (`compact` i
- * WelcomeScene.jsx), så overskrift, hilsen og åpningstider får plass. Logoen er
- * den samme som ellers.
- */
-export const TOP_FIELD_HEIGHT = '42vh';
 
 /**
  * Toppfeltet: logoen, varslene, og velkomstbildet, tekstsider eller driftsstatus.
@@ -158,9 +146,10 @@ function TopField({ boardId, elements: allElements, palette, welcomeProps, healt
     // Uten midtfelt er det ingenting under som trenger plassen, og et felt på
     // fast høyde ville latt resten av skjermen stå tom. Da fyller toppen
     // resten, som velkomstbildet gjør alene. Høyden endrer seg fortsatt ikke
-    // når sliden bytter.
+    // når sliden bytter, bare når et varsel kommer eller går.
+    const fieldHeight = topFieldHeight(alerts.length);
     const height = fixedHeight
-        ? { flex: `0 0 ${TOP_FIELD_HEIGHT}`, height: TOP_FIELD_HEIGHT }
+        ? { flex: `0 0 ${fieldHeight}`, height: fieldHeight }
         : { flex: 1, minHeight: 0 };
 
     return (

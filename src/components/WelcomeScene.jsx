@@ -61,7 +61,7 @@ const SKY_AREA = '36vh';
 
 /*
  * Kompakt bilde: velkomstbildet som slide i toppkarusellen, der feltet har
- * fast høyde (`TOP_FIELD_HEIGHT` i TopField.jsx, 42vh). Med en himmel på 36vh
+ * fast høyde (`topFieldHeight`, 42vh med høyst ett varsel). Med en himmel på 36vh
  * var det rundt 6vh igjen til hilsenen, og overskriften forsvant.
  *
  * Himmelen er da ikke høyere enn logoområdet (`LOGO_AREA` i topLogoSize.js), og
@@ -201,7 +201,7 @@ function WelcomeScene({ alertSlot, heading, greetingText, openingHoursDays, show
  * `fillsField` betyr at bildet skal fylle feltet det står i: enten er det
  * alene i toppen og midten er tom, så det tar resten av skjermen, med eller
  * uten stripe, eller så er det en slide i toppkarusellen, der feltet har fast
- * høyde (`TOP_FIELD_HEIGHT` i TopField.jsx) og bildet skal fylle det.
+ * høyde (`topFieldHeight`) og bildet skal fylle det.
  *
  * Ellers står bildet alene i toppen over midtkarusellen, og da gjelder taket
  * under. Tallene er de samme som før toppen og midtfeltet ble slått sammen:

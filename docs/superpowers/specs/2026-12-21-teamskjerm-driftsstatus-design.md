@@ -304,6 +304,9 @@ element, og det er velkomstbildet, gjelder dagens regel (`sceneHeight`). Ellers
 får feltet en fast høyde, som byggeren bestemmer og måler på høykant. Det
 samme gjelder flaten bak tekst og status i toppen.
 
+Over et midtfelt er høyden 42vh. Den vokser med 6vh per synlig melding utover
+den første, høyst 54vh, så meldingene ikke fortrenger driftsstatusen (22.12.).
+
 ### Flater (farger)
 
 - Toppen får sin egen flate, `topSurface`, som allerede finnes i modellen.
