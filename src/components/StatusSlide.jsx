@@ -14,9 +14,11 @@ import { useFitScale } from './useFitScale';
  *
  * Skriften regnes av hele flaten og krymper om innholdet ikke får plass, som i
  * `TextSlide`. Målt på høykant 1080×1920 i toppfeltet på 42vh, med logo og ett
- * varsel: navnene er 31 piksler og teksten 26. Med fem tjenester nede, lange
- * navn og komponenter blir de 25 og 21. Ti nede med alt dette er verst, med 18
- * og 15, men da er også alle synlige.
+ * kort varsel (tittel og én linje): navnene er 31 piksler og teksten 26. Med fem
+ * tjenester nede, lange navn og komponenter blir de 25 og 21, og med ti nede 18
+ * og 15. Med ett varsel på 400 tegn (fem linjer) blir de samme tallene 20 og 17
+ * for fem nede, og 15 og 13 for ti. Alle radene er synlige i disse tilfellene.
+ * Med tre varsler samtidig kan de nederste bli klippet.
  *
  * Er det fortsatt for høyt, klippes det nederst. Radene står med det verste
  * først, så det er tjenestene som er oppe som forsvinner. Av samme grunn står
