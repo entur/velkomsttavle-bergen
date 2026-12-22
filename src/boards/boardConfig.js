@@ -367,6 +367,18 @@ export function boardHeading(placeName) {
 }
 
 /**
+ * Versjonen av skjermmodellen. Økes når admin får en ny elementtype eller et
+ * nytt felt i `screen`: en eldre fane ville kastet det ved neste lagring, og
+ * reglene (`olderModel`) avviser derfor lagringen fra den.
+ */
+export const MODEL_VERSION = 2;
+
+/** Ny verdi til `screen.rev`: modellversjonen og en tilfeldig merkelapp. */
+export function newRevision() {
+    return `${MODEL_VERSION}-${newElementId()}`;
+}
+
+/**
  * `rev` er en ny merkelapp for hver lagring, lagt i `screen`. Reglene
  * (`staleSave`) kjenner igjen en gammel admin-fane på at den endrer de gamle
  * feltene uten å endre `screen`. Uten merkelappen ville ny admin sett lik ut
@@ -375,8 +387,13 @@ export function boardHeading(placeName) {
  * uendret `screen`. Da avvises lagringen, og å laste siden på nytt hjelper
  * aldri. Normaliseringen ser bort fra `rev`, så skjermen påvirkes ikke.
  * Parameteren er der for tester som vil sammenligne hele dokumentet.
+ *
+ * Modellversjonen står foran i `rev`, ikke i et eget `screen.version`. Lagring
+ * skjer med merge, som slår sammen nøstede felt: et eget felt ville blitt
+ * stående etter en lagring fra en eldre fane, mens `rev` skrives på nytt av
+ * alle.
  */
-export function toFirestoreBoard(config, userEmail, rev = newElementId()) {
+export function toFirestoreBoard(config, userEmail, rev = newRevision()) {
     return {
         name: config.name.trim(),
         placeName: config.placeName.trim(),

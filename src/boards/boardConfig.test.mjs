@@ -655,6 +655,12 @@ describe('toFirestoreBoard', () => {
         assert.notEqual(first.screen.rev, second.screen.rev);
     });
 
+    // Reglene leser versjonen ut av rev og avviser en fane med eldre modell.
+    it('merker lagringen med modellversjonen', () => {
+        const config = normalizeBoardConfig('bergen-3', bergenDocument());
+        assert.match(toFirestoreBoard(config, 'ola@entur.org').screen.rev, /^2-[a-z0-9]{8}$/);
+    });
+
     it('bruker rev-en den får, så tester kan være deterministiske', () => {
         const config = normalizeBoardConfig('bergen-3', bergenDocument());
         assert.equal(toFirestoreBoard(config, 'ola@entur.org', 'fast').screen.rev, 'fast');
