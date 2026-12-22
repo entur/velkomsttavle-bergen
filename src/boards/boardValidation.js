@@ -23,7 +23,7 @@ import {
     isValidStopPlaceId,
 } from './boardConfig.js';
 import { SURFACES } from './surfaces.js';
-import { isHealthUrl } from '../health/healthUrl.js';
+import { HEALTH_URL_MAX_LENGTH, isHealthUrl } from '../health/healthUrl.js';
 import {
     ADVENT_MIN_OPTIONS,
     ADVENT_OPTION_MAX_LENGTH,
@@ -133,8 +133,9 @@ const TYPE_CHECKS = {
             } else if (name.length > STATUS_NAME_MAX_LENGTH) {
                 errors[`check-${check.id}-name`] = `Navn kan være maks ${STATUS_NAME_MAX_LENGTH} tegn`;
             }
-            if (!isHealthUrl(trimmed(check.url))) {
-                errors[`check-${check.id}-url`] = 'Skriv en adresse som starter med https://';
+            const urlError = healthUrlError(trimmed(check.url));
+            if (urlError) {
+                errors[`check-${check.id}-url`] = urlError;
             }
         }
     },
@@ -202,6 +203,34 @@ const TYPE_CHECKS = {
         }
     },
 };
+
+/**
+ * `isHealthUrl` avgjør alene hva som er gyldig. Her velges bare meldingen:
+ * «starter med https://» hjelper ingen når adressen allerede gjør det.
+ */
+function healthUrlError(url) {
+    if (isHealthUrl(url)) {
+        return null;
+    }
+    if (/^https:\/\//i.test(url)) {
+        if (url.length > HEALTH_URL_MAX_LENGTH) {
+            return `Adressen kan være maks ${HEALTH_URL_MAX_LENGTH} tegn`;
+        }
+        if (hasCredentials(url)) {
+            return 'Adressen kan ikke ha brukernavn eller passord i seg';
+        }
+    }
+    return 'Skriv en adresse som starter med https://';
+}
+
+function hasCredentials(value) {
+    try {
+        const url = new URL(value);
+        return url.username !== '' || url.password !== '';
+    } catch {
+        return false;
+    }
+}
 
 /**
  * Første feil i visningstiden. Skjemaet har én feilrad for den.

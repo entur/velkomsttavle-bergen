@@ -412,6 +412,48 @@
     color: #181c56;
 }
 
+.status-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.status-check {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    border: 1px solid #e3e6e8;
+    border-radius: 0.5rem;
+    padding: 0.75rem;
+    background: #ffffff;
+}
+
+/* Adressen er lengst og får mest plass. På smale skjermer står feltene under
+   hverandre. */
+.status-check__fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 0.75rem;
+}
+
+@media (max-width: 40rem) {
+    .status-check__fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.status-check__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+/* Luften ligger på meldingen og ikke på området rundt, som alltid står der. */
+.status-check__result > * {
+    margin-top: 0.5rem;
+}
+
 /* Illustrasjonsvelgeren. Panelet har egen rullefelt, så 66 miniatyrer ikke
    skyver visningstiden og «Fjern element» langt ned. */
 .illustration-picker {

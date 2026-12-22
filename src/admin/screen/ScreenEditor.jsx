@@ -4,6 +4,7 @@ import ElementEditor from './ElementEditor';
 import FieldSection from './FieldSection';
 import ScreenMap from './ScreenMap';
 import { addFocusKey, cardFocusKey } from './focusKeys';
+import { useFocusKey } from './useFocusKey';
 import {
     addElement,
     availableTypes,
@@ -47,9 +48,8 @@ function ScreenEditor({
     boardId, draft, errors, selected, adventWinner, onSelect, onChange, onSurfaceChange, onAdventDraw,
 }) {
     const [now, setNow] = useState(() => networkNow());
-    const [focusTarget, setFocusTarget] = useState(null);
     const sections = useRef({});
-    const root = useRef(null);
+    const { root, focusOn } = useFocusKey();
 
     useEffect(() => {
         const timer = setInterval(() => setNow(networkNow()), NOW_INTERVAL_MS);
@@ -73,29 +73,12 @@ function ScreenEditor({
         }
     }
 
-    // Fokus etter «Legg til» og «Fjern element». Knappen man trykket på,
-    // forsvinner i begge tilfeller, og uten dette havner fokus øverst på siden.
-    // Målet settes som et nytt objekt hver gang, så effekten kjører også når
-    // det er samme kort som sist.
-    useEffect(() => {
-        if (!focusTarget || !root.current) {
-            return;
-        }
-        const nodes = root.current.querySelectorAll('[data-focus-key]');
-        for (let i = 0; i < nodes.length; i += 1) {
-            if (nodes[i].getAttribute('data-focus-key') === focusTarget.key) {
-                nodes[i].focus();
-                return;
-            }
-        }
-    }, [focusTarget]);
-
     function add(field, type) {
         // Id-en lages her, så det nye kortet kan åpnes og få fokus med en gang.
         const id = newElementId();
         onChange((current) => addElement(current, field, type, { year: networkNow().getFullYear(), id }));
         onSelect({ field, id });
-        setFocusTarget({ key: cardFocusKey(id) });
+        focusOn(cardFocusKey(id));
     }
 
     /**
@@ -109,7 +92,7 @@ function ScreenEditor({
         const neighbour = list[index + 1] || list[index - 1];
         onChange((current) => removeElement(current, field, id));
         onSelect(null);
-        setFocusTarget({ key: neighbour ? cardFocusKey(neighbour.id) : addFocusKey(field) });
+        focusOn(neighbour ? cardFocusKey(neighbour.id) : addFocusKey(field));
     }
 
     return (

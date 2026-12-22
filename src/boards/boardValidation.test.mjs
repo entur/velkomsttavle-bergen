@@ -339,6 +339,32 @@ describe('driftsstatus', () => {
         }
     });
 
+    it('sier hva som er galt med en adresse som starter med https://', () => {
+        const urlError = (url) => statusErrors({ checks: [check({ url })] })['check-a-url'];
+        const longest = 'https://entur.io/'.padEnd(300, 'a');
+        assert.equal(urlError(` ${longest} `), undefined);
+        assert.equal(urlError(`${longest}a`), 'Adressen kan være maks 300 tegn');
+        assert.equal(urlError(`HTTPS${longest.slice(5)}a`), 'Adressen kan være maks 300 tegn');
+        assert.equal(urlError('https://ola:hemmelig@entur.io/health'), 'Adressen kan ikke ha brukernavn eller passord i seg');
+        assert.equal(urlError('https://ola@entur.io/health'), 'Adressen kan ikke ha brukernavn eller passord i seg');
+        assert.equal(urlError('https://:hemmelig@entur.io/health'), 'Adressen kan ikke ha brukernavn eller passord i seg');
+    });
+
+    it('sier det samme om alle andre ugyldige adresser', () => {
+        for (const url of [
+            'https://',
+            'https:api.entur.io/health',
+            'http://ola:hemmelig@entur.io/health',
+            'http://entur.io/'.padEnd(301, 'a'),
+        ]) {
+            assert.deepEqual(
+                statusErrors({ checks: [check({ url })] }),
+                { 'check-a-url': 'Skriv en adresse som starter med https://' },
+                url,
+            );
+        }
+    });
+
     it('viser feilene på riktig tjeneste', () => {
         const errors = statusErrors({ checks: [check(), check({ id: 'b', name: '', url: '' })] });
         assert.deepEqual(Object.keys(errors), ['check-b-name', 'check-b-url']);
