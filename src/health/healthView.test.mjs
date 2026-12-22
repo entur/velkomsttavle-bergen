@@ -22,25 +22,23 @@ const statesFor = (checks, kinds) =>
 const view = (kinds, checks = CHECKS) => healthView({ checks, states: statesFor(checks, kinds), now: NOW });
 
 const table = [
-    [['up', 'up', 'up'], 'up', 'Alt i orden'],
-    [['up', 'down', 'up'], 'down', '1 av 3 tjenester er nede'],
-    [['unreachable', 'down', 'up'], 'down', '1 av 3 tjenester er nede'],
-    [['up', 'up', 'unreachable'], 'warning', 'Får ikke svar fra 1 av 3 tjenester'],
-    [['unreachable', 'unreachable', 'unreachable'], 'warning', 'Får ikke svar fra noen av tjenestene'],
-    [['up', 'unknown', 'up'], 'warning', '1 av 3 tjenester har ukjent status'],
-    [['up', 'checking', 'up'], 'checking', 'Sjekker …'],
-    [['up', null, 'up'], 'checking', 'Sjekker …'],
-    [['down', 'down', 'down'], 'down', '3 av 3 tjenester er nede'],
-    [['unknown', 'unknown', 'unknown'], 'warning', '3 av 3 tjenester har ukjent status'],
-    [['checking', 'unknown', 'up'], 'warning', '1 av 3 tjenester har ukjent status'],
-    [['unknown', 'unreachable', 'up'], 'warning', 'Får ikke svar fra 1 av 3 tjenester'],
+    [['up', 'up', 'up'], 'Alt i orden'],
+    [['up', 'down', 'up'], '1 av 3 tjenester er nede'],
+    [['unreachable', 'down', 'up'], '1 av 3 tjenester er nede'],
+    [['up', 'up', 'unreachable'], 'Får ikke svar fra 1 av 3 tjenester'],
+    [['unreachable', 'unreachable', 'unreachable'], 'Får ikke svar fra noen av tjenestene'],
+    [['up', 'unknown', 'up'], '1 av 3 tjenester har ukjent status'],
+    [['up', 'checking', 'up'], 'Sjekker …'],
+    [['up', null, 'up'], 'Sjekker …'],
+    [['down', 'down', 'down'], '3 av 3 tjenester er nede'],
+    [['unknown', 'unknown', 'unknown'], '3 av 3 tjenester har ukjent status'],
+    [['checking', 'unknown', 'up'], '1 av 3 tjenester har ukjent status'],
+    [['unknown', 'unreachable', 'up'], 'Får ikke svar fra 1 av 3 tjenester'],
 ];
 
-for (const [kinds, tone, headline] of table) {
+for (const [kinds, headline] of table) {
     test(`overskrift for ${kinds.join(', ')}`, () => {
-        const result = view(kinds);
-        assert.equal(result.tone, tone);
-        assert.equal(result.headline, headline);
+        assert.equal(view(kinds).headline, headline);
     });
 }
 
@@ -56,7 +54,7 @@ test('med bare én sjekk brukes navnet', () => {
 test('uten states sjekkes alt', () => {
     for (const states of [null, undefined]) {
         const result = healthView({ checks: CHECKS, states, now: NOW });
-        assert.equal(result.tone, 'checking');
+        assert.equal(result.headline, 'Sjekker …');
         assert.equal(result.checkedText, null);
         assert.deepEqual(result.rows.map((row) => row.state), ['checking', 'checking', 'checking']);
     }
@@ -70,9 +68,9 @@ test('verste først, ellers som i checks, uten å endre checks', () => {
     assert.deepEqual(checks, before);
 });
 
-test('en rad har id, navn, tilstand, tekst og komponenter', () => {
+test('en rad har id, navn, tilstand, tekst og komponenttekst', () => {
     assert.deepEqual(view(['up'], [check('p', 'products-API')]).rows, [
-        { id: 'p', name: 'products-API', state: 'up', text: 'Oppe', components: [] },
+        { id: 'p', name: 'products-API', state: 'up', text: 'Oppe', componentsText: '' },
     ]);
 });
 
@@ -98,17 +96,17 @@ test('datoen tas med når det var en annen dag i norsk tid', () => {
     assert.equal(text('2025-12-22T12:47:00Z'), 'Nede siden 22.12. kl. 13:47');
 });
 
-test('høyst tre komponentnavn vises', () => {
-    const components = (names) => {
+test('komponentteksten nevner høyst tre navn', () => {
+    const text = (names) => {
         const one = [check('p')];
         const states = { [one[0].url]: state('down', { components: names }) };
-        const result = healthView({ checks: one, states, now: NOW }).rows[0].components;
-        assert.notEqual(result, names);
-        return result;
+        return healthView({ checks: one, states, now: NOW }).rows[0].componentsText;
     };
-    assert.deepEqual(components(['db', 'redis', 'kafka']), ['db', 'redis', 'kafka']);
+    assert.equal(text([]), '');
+    assert.equal(text(['db']), 'db');
+    assert.equal(text(['db', 'redis', 'kafka']), 'db, redis, kafka');
     const five = ['db', 'redis', 'kafka', 'mail', 'disk'];
-    assert.deepEqual(components(five), ['db', 'redis', 'kafka', 'og 2 til']);
+    assert.equal(text(five), 'db, redis, kafka og 2 til');
     assert.equal(five.length, 5);
 });
 

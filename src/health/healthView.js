@@ -10,8 +10,6 @@ import { CHECKING } from './healthState.js';
 /** Verste først: det som krever noe av leseren skal stå øverst. */
 const SEVERITY = ['down', 'unreachable', 'unknown', 'checking', 'up'];
 
-const TONES = { down: 'down', unreachable: 'warning', unknown: 'warning', checking: 'checking', up: 'up' };
-
 const SINCE_TEXTS = { down: 'Nede siden', unreachable: 'Får ikke svar siden', unknown: 'Ukjent siden' };
 
 const COMPONENTS_SHOWN = 3;
@@ -39,10 +37,10 @@ function rowText({ state, since }, now) {
 }
 
 /** Lange lister sprenger raden, og de første navnene sier nok. */
-function shownComponents(components) {
+function componentsText(components) {
     const rest = components.length - COMPONENTS_SHOWN;
-    const shown = components.slice(0, COMPONENTS_SHOWN);
-    return rest > 0 ? [...shown, `og ${rest} til`] : shown;
+    const shown = components.slice(0, COMPONENTS_SHOWN).join(', ');
+    return rest > 0 ? `${shown} og ${rest} til` : shown;
 }
 
 function headlineFor(worst, rows) {
@@ -72,13 +70,12 @@ export function healthView({ checks, states, now }) {
             name: check.name,
             state: state.state,
             text: rowText(state, now),
-            components: shownComponents(state.components),
+            componentsText: componentsText(state.components),
         }))
         .sort((a, b) => SEVERITY.indexOf(a.state) - SEVERITY.indexOf(b.state));
     const worst = rows[0]?.state ?? 'up';
     const checked = current.map(({ state }) => state.checkedAt).filter(Boolean);
     return {
-        tone: TONES[worst],
         headline: headlineFor(worst, rows),
         checkedText: checked.length ? `Sjekket ${clockText(new Date(Math.max(...checked)))}` : null,
         rows,

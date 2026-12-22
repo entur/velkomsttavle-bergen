@@ -141,8 +141,6 @@ const ELLIPSIS = { minWidth: 0, maxWidth: '100%', overflow: 'hidden', textOverfl
  */
 function Row({ row, narrow, namePx, detailPx, palette }) {
     const below = narrow && row.state !== 'up' && row.state !== 'checking';
-    // Den siste kan være «og 2 til», og foran den skal det ikke stå komma.
-    const components = row.components.join(', ').replace(/, (og \d+ til)$/, ' $1');
     const detail = { ...ELLIPSIS, fontSize: `${detailPx}px`, lineHeight: 1.3 };
 
     return (
@@ -153,7 +151,7 @@ function Row({ row, narrow, namePx, detailPx, palette }) {
                     <span style={{ ...ELLIPSIS, fontSize: `${namePx}px`, lineHeight: 1.3, fontWeight: 600 }}>{row.name}</span>
                     <span style={below ? { ...detail, flexBasis: '100%' } : detail}>{row.text}</span>
                 </div>
-                {components && <div style={detail}>{components}</div>}
+                {row.componentsText && <div style={detail}>{row.componentsText}</div>}
             </div>
         </li>
     );
