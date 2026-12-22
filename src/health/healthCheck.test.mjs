@@ -143,3 +143,20 @@ test('fetchHealth: kallet har ingen headere, og timeren ryddes', async () => {
     assert.ok(signal instanceof AbortSignal);
     assert.equal(timers.pending.size, 0);
 });
+
+for (const status of [200, 503]) {
+    test(`fetchHealth: ${status} der text() avvises gir unreachable`, async () => {
+        const timers = fakeTimers();
+        const result = await fetchHealth(URL_, {
+            fetchImpl: async () => ({
+                status,
+                text: async () => {
+                    throw new TypeError('network error');
+                },
+            }),
+            ...timers,
+        });
+        assert.deepEqual(result, UNREACHABLE);
+        assert.equal(timers.pending.size, 0);
+    });
+}
