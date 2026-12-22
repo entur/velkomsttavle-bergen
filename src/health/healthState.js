@@ -22,15 +22,15 @@ export function nextHealthState(previous, result, now) {
         return { state: 'up', since: null, checkedAt: now, components: [], run: null };
     }
     // Alle slags feil teller sammen, ellers kunne en tjeneste som veksler
-    // mellom «nede» og «får ikke svar» stått som «Oppe» for alltid. `since`
-    // gjelder derimot slaget som vises, så den starter på nytt når det bytter.
+    // mellom «nede» og «får ikke svar» stått som «Oppe» for alltid. En
+    // overbelastet tjeneste gjør nettopp det, så også `since` gjelder hele
+    // feilperioden: den sier hvor lenge tjenesten ikke har vært oppe.
     const run = {
-        kind: result.state,
-        since: previous.run?.kind === result.state ? previous.run.since : now,
+        since: previous.run?.since ?? now,
         count: (previous.run?.count ?? 0) + 1,
     };
     if (run.count < FAILURES_BEFORE_SHOWN) {
         return { ...previous, checkedAt: now, run };
     }
-    return { state: run.kind, since: run.since, checkedAt: now, components: [...result.components], run };
+    return { state: result.state, since: run.since, checkedAt: now, components: [...result.components], run };
 }

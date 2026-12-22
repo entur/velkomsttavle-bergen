@@ -44,10 +44,17 @@ export function startHealthPolling({
             }),
         );
         if (stopped) return;
-        const checkedAt = now();
-        uniqueUrls.forEach((url, i) => states.set(url, nextHealthState(states.get(url), results[i], checkedAt)));
-        onData(Object.fromEntries(states));
-        timer = setTimer(refresh, intervalMs);
+        try {
+            const checkedAt = now();
+            uniqueUrls.forEach((url, i) => states.set(url, nextHealthState(states.get(url), results[i], checkedAt)));
+            onData(Object.fromEntries(states));
+        } catch (error) {
+            console.warn('Driftsstatusen ble ikke oppdatert, prøver igjen i neste runde', error);
+        } finally {
+            // I `finally` av samme grunn som over: et kast her skal ikke stanse
+            // pollingen. `stopped` sjekkes på nytt, for `onData` kan ha stoppet den.
+            if (!stopped) timer = setTimer(refresh, intervalMs);
+        }
     }
 
     refresh();

@@ -123,3 +123,67 @@ test('etter stop() gir et kall underveis verken data eller ny runde', async () =
     assert.equal(polling.data.length, 0);
     assert.equal(polling.timers.size, 0);
 });
+
+/** Fanger `console.warn` mens testen kjører. */
+function captureWarnings(t) {
+    const warn = t.mock.method(console, 'warn', () => {});
+    return () => warn.mock.calls.map((call) => call.arguments);
+}
+
+test('kaster onData, logges det, og neste runde går som før', async (t) => {
+    const warnings = captureWarnings(t);
+    const error = new Error('kunne ikke rendre');
+    const seen = [];
+    const polling = start({
+        onData: (states) => {
+            seen.push(states[A].state);
+            if (seen.length === 1) throw error;
+        },
+    });
+    await flush();
+    assert.equal(polling.timers.size, 1);
+    assert.equal(warnings().length, 1);
+    assert.ok(warnings()[0].includes(error));
+    await polling.fire();
+    assert.deepEqual(seen, ['up', 'up']);
+    assert.equal(polling.timers.size, 1);
+    assert.equal(warnings().length, 1);
+});
+
+test('kaster now, logges det, og neste runde går som før', async (t) => {
+    const warnings = captureWarnings(t);
+    let rounds = 0;
+    const polling = start({
+        now: () => {
+            rounds += 1;
+            if (rounds === 1) throw new Error('ingen klokke');
+            return new Date(Date.UTC(2026, 11, 22, 12, rounds));
+        },
+    });
+    await flush();
+    assert.equal(polling.data.length, 0);
+    assert.equal(polling.timers.size, 1);
+    assert.equal(warnings().length, 1);
+    await polling.fire();
+    assert.equal(polling.data[0][A].state, 'up');
+    assert.equal(polling.timers.size, 1);
+});
+
+test('stop() inne i onData gir ingen ny runde', async () => {
+    const polling = start({ onData: () => polling.stop() });
+    await flush();
+    assert.equal(polling.timers.size, 0);
+    assert.equal(polling.calls.length, 1);
+});
+
+test('stop() inne i onData gir ingen ny runde når onData også kaster', async (t) => {
+    captureWarnings(t);
+    const polling = start({
+        onData: () => {
+            polling.stop();
+            throw new Error('etter stopp');
+        },
+    });
+    await flush();
+    assert.equal(polling.timers.size, 0);
+});

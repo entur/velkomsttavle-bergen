@@ -35,10 +35,22 @@ test('to feil på rad gir down, siden den første', () => {
     assert.deepEqual(state.components, ['redis']);
 });
 
-test('ulike feil teller sammen, og since følger det siste slaget', () => {
+test('ulike feil teller sammen, siden den første av dem', () => {
     const state = run(up, down(), unreachable);
     assert.equal(state.state, 'unreachable');
-    assert.deepEqual(state.since, at(2));
+    assert.deepEqual(state.since, at(1));
+});
+
+test('en tjeneste som veksler mellom to slags feil, beholder tidspunktet', () => {
+    const state = run(down(), unreachable, down());
+    assert.equal(state.state, 'down');
+    assert.deepEqual(state.since, at(0));
+});
+
+test('et godt svar mellom feilene gir en ny feilperiode', () => {
+    const state = run(down(), down(), up, unreachable, down());
+    assert.equal(state.state, 'down');
+    assert.deepEqual(state.since, at(3));
 });
 
 test('fra CHECKING må det to feil til', () => {
@@ -63,7 +75,7 @@ test('ett godt svar gir up igjen', () => {
     assert.deepEqual(state.components, []);
 });
 
-test('since står så lenge slaget er det samme, components oppdateres', () => {
+test('since står gjennom hele feilperioden, components oppdateres', () => {
     const state = run(down('db'), down('db'), down('db', 'redis'));
     assert.deepEqual(state.since, at(0));
     assert.deepEqual(state.components, ['db', 'redis']);
@@ -72,7 +84,7 @@ test('since står så lenge slaget er det samme, components oppdateres', () => {
 test('et bekreftet utfall bytter slag med en gang', () => {
     const state = run(down('db'), down('db'), unreachable);
     assert.equal(state.state, 'unreachable');
-    assert.deepEqual(state.since, at(2));
+    assert.deepEqual(state.since, at(0));
     assert.deepEqual(state.components, []);
 });
 
