@@ -4,7 +4,7 @@ import { PrimaryButton, SecondaryButton } from '@entur/button';
 import { Heading2, Paragraph } from '@entur/typography';
 
 import { adventWindow } from '../boards/advent';
-import { findModule } from '../boards/boardConfig';
+import { findElement } from '../boards/boardConfig';
 import { networkNow } from '../time/networkClock';
 import { quizStatus, scoreParticipants } from './quizModel';
 import { fetchMyAnswers, fetchRevealedKey, submitAnswer } from './quizRepository';
@@ -30,7 +30,7 @@ function letter(index) {
  */
 function QuizBody({ board, user, now }) {
     const status = quizStatus(board, now);
-    const advent = findModule(board.carousel, 'advent');
+    const advent = findElement(board.screen.middle, 'advent');
     const door = status.kind === 'open' ? advent.doors[status.door - 1] : null;
 
     const [answers, setAnswers] = useState(null);

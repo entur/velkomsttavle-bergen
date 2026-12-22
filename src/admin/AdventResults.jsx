@@ -2,9 +2,8 @@ import { useEffect, useState } from 'react';
 import { SmallAlertBox } from '@entur/alert';
 import { PrimaryButton } from '@entur/button';
 import { DataCell, HeaderCell, Table, TableBody, TableHead, TableRow } from '@entur/table';
-import { Paragraph } from '@entur/typography';
+import { Heading5, Paragraph } from '@entur/typography';
 
-import FormSection from './FormSection';
 import { drawWinner, scoreParticipants, secureRandomInt } from '../quiz/quizModel';
 import { fetchAdventKeys, fetchAnswers } from '../quiz/quizRepository';
 import { networkNow } from '../time/networkClock';
@@ -16,12 +15,20 @@ import { networkNow } from '../time/networkClock';
  * og bare stengte luker teller — dagens åpne luke røper ingenting her.
  *
  * Trekningen gir ett lodd per poeng og bruker `crypto.getRandomValues`. Den
- * lagres ikke: vinneren står her til siden lastes på nytt, og kan trekkes på
- * nytt om vinneren ikke er til stede.
+ * lagres ikke: vinneren står til siden lastes på nytt, og kan trekkes på nytt
+ * om vinneren ikke er til stede.
+ *
+ * Vinneren eies derfor ikke her, men av `BoardConfigForm` (`winner` og
+ * `onDraw`). Denne komponenten avmonteres når kortet lukkes — et klikk på et
+ * annet kort, eller en lagring som åpner kortet med feil — og en vinner som
+ * forsvant da, måtte trekkes på nytt foran kollegene. Det ser ut som juks.
+ *
+ * Resultatene står i skjemaet for julekalenderen, under lukene, og hentes på
+ * nytt hver gang skjemaet åpnes. Derfor er det ingen egen ramme her: skjemaet
+ * har sin.
  */
-function AdventResults({ boardId }) {
+function AdventResults({ boardId, winner, onDraw }) {
     const [state, setState] = useState({ status: 'laster' });
-    const [winner, setWinner] = useState(null);
 
     useEffect(() => {
         let current = true;
@@ -42,9 +49,15 @@ function AdventResults({ boardId }) {
     if (state.status === 'laster') {
         content = null;
     } else if (state.status === 'feil') {
-        content = <SmallAlertBox variant="negative">Kunne ikke hente resultatene. Last siden på nytt.</SmallAlertBox>;
+        // Resultatene hentes på nytt når kortet åpnes. Å laste siden på nytt
+        // ville også kastet ulagrede endringer og den trukne vinneren.
+        content = (
+            <SmallAlertBox variant="negative">
+                Kunne ikke hente resultatene. Lukk kortet og åpne det igjen for å prøve på nytt.
+            </SmallAlertBox>
+        );
     } else if (state.participants.length === 0) {
-        content = <Paragraph>Ingen har svart ennå.</Paragraph>;
+        content = <Paragraph margin="none">Ingen har svart ennå.</Paragraph>;
     } else {
         const anyPoints = state.participants.some((person) => person.points > 0);
         content = (
@@ -53,7 +66,7 @@ function AdventResults({ boardId }) {
                     <PrimaryButton
                         type="button"
                         disabled={!anyPoints}
-                        onClick={() => setWinner(drawWinner(state.participants, secureRandomInt))}
+                        onClick={() => onDraw(drawWinner(state.participants, secureRandomInt))}
                     >
                         Trekk vinner
                     </PrimaryButton>
@@ -88,12 +101,13 @@ function AdventResults({ boardId }) {
     }
 
     return (
-        <FormSection
-            title="Julekalender — resultater"
-            help="Ett poeng per riktig svar på luker som er stengt. I trekningen er hvert poeng ett lodd."
-        >
+        <section className="advent-results" aria-labelledby="julekalender-resultater">
+            <Heading5 margin="none" id="julekalender-resultater">Resultater</Heading5>
+            <Paragraph margin="none">
+                Ett poeng per riktig svar på luker som er stengt. I trekningen er hvert poeng ett lodd.
+            </Paragraph>
             {content}
-        </FormSection>
+        </section>
     );
 }
 

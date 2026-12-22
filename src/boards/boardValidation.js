@@ -5,13 +5,19 @@
  * den gode feilmeldingen, der ligger håndhevingen. Endrer du grensene her, endre
  * dem der også.
  *
- * Returnerer et objekt med feilmelding per feltnavn. Tomt objekt = gyldig.
+ * Returnerer et objekt med feilmelding per nøkkel. Tomt objekt = gyldig.
+ * Tavlas egne felt har nøkler som før (`name`, `placeName` og flatene). Feil i
+ * et element har nøkkelen `${elementId}.${felt}`, så admin kan vise feilen på
+ * riktig kort (`errorsFor`).
  */
 import {
+    FIELDS,
     FLOORPLAN_PLANS,
     GREETING_TEXT_MAX_LENGTH,
     NAME_MAX_LENGTH,
     PLACE_NAME_MAX_LENGTH,
+    TEXT_BODY_MAX_LENGTH,
+    TEXT_TITLE_MAX_LENGTH,
     isValidStopPlaceId,
 } from './boardConfig.js';
 import { SURFACES } from './surfaces.js';
@@ -22,6 +28,8 @@ import {
     normalizeAdventYear,
 } from './advent.js';
 import { DAY_LABELS, isTimeOfDay } from './openingHours.js';
+import { isMonthDay } from './schedule.js';
+import { SCENES, SCENE_LABELS } from './season.js';
 
 /**
  * Flatefeltene og meldingen hvert av dem får. Fire felt med samme sjekk, så
@@ -37,6 +45,9 @@ const SURFACE_FIELDS = [
     ['carouselSurface', 'Velg en farge for karusellen'],
     ['bottomSurface', 'Velg en farge for bunnstripa'],
 ];
+
+const BOTH_OR_NEITHER = 'Fyll inn både fra og til, eller ingen av dem';
+const DATE_FORMAT = 'Skriv datoen som DD.MM, for eksempel 01.12';
 
 export function validateBoardInput(draft) {
     const errors = {};
@@ -55,51 +66,12 @@ export function validateBoardInput(draft) {
         errors.placeName = `Stedsnavn kan være maks ${PLACE_NAME_MAX_LENGTH} tegn`;
     }
 
-    if (draft.greetingEnabled && !draft.greetingAuto) {
-        const text = trimmed(draft.greetingText);
-        if (text.length === 0) {
-            errors.greetingText = 'Skriv en tekst, eller velg automatisk hilsen';
-        } else if (text.length > GREETING_TEXT_MAX_LENGTH) {
-            errors.greetingText = `Hilsen kan være maks ${GREETING_TEXT_MAX_LENGTH} tegn`;
-        }
-    }
-
-    if (draft.openingHoursEnabled) {
-        const openingHoursError = firstOpeningHoursError(draft.days);
-        if (openingHoursError) {
-            errors.openingHours = openingHoursError;
-        }
-    }
-
-    // Samme krav uansett hvilket felt været står i: det er de samme
-    // koordinatene som sendes til api.met.no.
-    if (draft.weatherPlacement === 'karusell' || draft.weatherPlacement === 'stripe') {
-        if (trimmed(draft.weatherName).length === 0) {
-            errors.weatherName = 'Stedsnavn for været er påkrevd';
-        }
-        if (!isCoordinate(draft.weatherLat, 90)) {
-            errors.weatherLat = 'Breddegrad må være et tall mellom -90 og 90';
-        }
-        if (!isCoordinate(draft.weatherLng, 180)) {
-            errors.weatherLng = 'Lengdegrad må være et tall mellom -180 og 180';
-        }
-    }
-
-    if (draft.floorplanEnabled && !FLOORPLAN_PLANS.includes(draft.floorplanPlan)) {
-        errors.floorplan = 'Velg en plantegning';
-    }
-
-    if (draft.departuresEnabled && !isValidStopPlaceId(draft.stopPlaceId)) {
-        errors.stopPlace = 'Søk opp og velg et stoppested';
-    }
-
-    if (draft.adventEnabled) {
-        const doorError = firstAdventDoorError(draft.adventDoors);
-        if (doorError) {
-            errors.advent = doorError;
-        }
-        if (!/^[0-9]{4}$/.test(trimmed(draft.adventYear)) || normalizeAdventYear(Number(draft.adventYear)) === null) {
-            errors.adventYear = 'Skriv et årstall, for eksempel 2026';
+    for (const field of FIELDS) {
+        for (const element of draft.screen[field]) {
+            const elementErrors = elementErrorsOf(element);
+            for (const key of Object.keys(elementErrors)) {
+                errors[`${element.id}.${key}`] = elementErrors[key];
+            }
         }
     }
 
@@ -112,12 +84,160 @@ export function validateBoardInput(draft) {
     return errors;
 }
 
+/** Feilene til ett element, med nøklene uten prefikset. */
+export function errorsFor(errors, elementId) {
+    const prefix = `${elementId}.`;
+    const result = {};
+    for (const key of Object.keys(errors)) {
+        if (key.indexOf(prefix) === 0) {
+            result[key.slice(prefix.length)] = errors[key];
+        }
+    }
+    return result;
+}
+
+export function hasErrors(errors) {
+    return Object.keys(errors).length > 0;
+}
+
+function elementErrorsOf(element) {
+    const errors = {};
+    const scheduleError = firstScheduleError(element.schedule);
+    if (scheduleError) {
+        errors.schedule = scheduleError;
+    }
+    const check = TYPE_CHECKS[element.type];
+    if (check) {
+        check(element, errors);
+    }
+    return errors;
+}
+
+const TYPE_CHECKS = {
+    welcome: (element, errors) => {
+        if (element.greetingMode === 'text') {
+            const text = trimmed(element.greetingText);
+            if (text.length === 0) {
+                errors.greetingText = 'Skriv en tekst, eller velg automatisk hilsen';
+            } else if (text.length > GREETING_TEXT_MAX_LENGTH) {
+                errors.greetingText = `Hilsen kan være maks ${GREETING_TEXT_MAX_LENGTH} tegn`;
+            }
+        }
+        if (element.openingHoursEnabled) {
+            const openingHoursError = firstOpeningHoursError(element.days);
+            if (openingHoursError) {
+                errors.openingHours = openingHoursError;
+            }
+        }
+        const seasonsError = firstSeasonError(element.seasons);
+        if (seasonsError) {
+            errors.seasons = seasonsError;
+        }
+    },
+    text: (element, errors) => {
+        const title = trimmed(element.title);
+        if (title.length === 0) {
+            errors.title = 'Tittel er påkrevd';
+        } else if (title.length > TEXT_TITLE_MAX_LENGTH) {
+            errors.title = `Tittel kan være maks ${TEXT_TITLE_MAX_LENGTH} tegn`;
+        }
+        if (trimmed(element.body).length > TEXT_BODY_MAX_LENGTH) {
+            errors.body = `Teksten kan være maks ${TEXT_BODY_MAX_LENGTH} tegn`;
+        }
+    },
+    // Samme krav uansett hvilket felt været står i: det er de samme
+    // koordinatene som sendes til api.met.no.
+    weather: (element, errors) => {
+        if (trimmed(element.name).length === 0) {
+            errors.weatherName = 'Stedsnavn for været er påkrevd';
+        }
+        if (!isCoordinate(element.lat, 90)) {
+            errors.weatherLat = 'Breddegrad må være et tall mellom -90 og 90';
+        }
+        if (!isCoordinate(element.lng, 180)) {
+            errors.weatherLng = 'Lengdegrad må være et tall mellom -180 og 180';
+        }
+    },
+    floorplan: (element, errors) => {
+        if (!FLOORPLAN_PLANS.includes(element.plan)) {
+            errors.floorplan = 'Velg en plantegning';
+        }
+    },
+    departures: (element, errors) => {
+        if (!isValidStopPlaceId(element.stopPlaceId)) {
+            errors.stopPlace = 'Søk opp og velg et stoppested';
+        }
+    },
+    advent: (element, errors) => {
+        const doorError = firstAdventDoorError(element.doors);
+        if (doorError) {
+            errors.advent = doorError;
+        }
+        if (!/^[0-9]{4}$/.test(trimmed(element.year)) || normalizeAdventYear(Number(element.year)) === null) {
+            errors.adventYear = 'Skriv et årstall, for eksempel 2026';
+        }
+    },
+};
+
+/**
+ * Første feil i visningstiden. Skjemaet har én feilrad for den.
+ *
+ * Ukedager, klokkeslett og periode er uavhengige: hver del kan stå tom, men en
+ * del som er påbegynt, må være hel. Klokkeslett over midnatt er ikke lov, så
+ * til må være etter fra. Perioden kan gå over nyttår, så der er alle
+ * rekkefølger lov.
+ */
+function firstScheduleError(schedule) {
+    const source = schedule || {};
+    const timeFrom = trimmed(source.timeFrom);
+    const timeTo = trimmed(source.timeTo);
+    if (timeFrom !== '' || timeTo !== '') {
+        if (timeFrom === '' || timeTo === '') {
+            return BOTH_OR_NEITHER;
+        }
+        if (!isTimeOfDay(timeFrom) || !isTimeOfDay(timeTo)) {
+            return 'Skriv klokkeslett som TT:MM, for eksempel 12:00';
+        }
+        // Tekstsammenlikning er riktig for HH:MM med ledende null.
+        if (timeFrom >= timeTo) {
+            return 'Til må være etter fra';
+        }
+    }
+    const periodFrom = trimmed(source.periodFrom);
+    const periodTo = trimmed(source.periodTo);
+    if (periodFrom !== '' || periodTo !== '') {
+        if (periodFrom === '' || periodTo === '') {
+            return BOTH_OR_NEITHER;
+        }
+        if (!isMonthDay(periodFrom) || !isMonthDay(periodTo)) {
+            return DATE_FORMAT;
+        }
+    }
+    return null;
+}
+
+/**
+ * Første årstid med en dato som ikke finnes. Normaliseringen ville gitt den
+ * standardverdien i stillhet, og da ville tavla vist noe annet enn det som
+ * står i skjemaet.
+ */
+function firstSeasonError(seasons) {
+    const source = seasons || {};
+    for (const scene of SCENES) {
+        const season = source[scene] || {};
+        if (!isMonthDay(season.from) || !isMonthDay(season.to)) {
+            return `${SCENE_LABELS[scene]}: skriv datoen som DD.MM, for eksempel 01.12`;
+        }
+    }
+    return null;
+}
+
 /**
  * Første feil i lukene, ikke 24. Samme grunn som åpningstidene: skjemaet har
  * én feilrad for kalenderen.
  *
  * En luke uten alternativer er en tekstluke og helt i orden. Med alternativer
- * må den være en fullstendig quiz — ellers ville lagringen enten slettet
+ * må den være en fullstendig quiz. Ellers ville lagringen enten slettet
  * fasiten (luka blir tekst på skjermen) eller lagret et spørsmål ingen kan
  * svare riktig på.
  */
@@ -149,10 +269,6 @@ function firstAdventDoorError(doors) {
         }
     }
     return null;
-}
-
-export function hasErrors(errors) {
-    return Object.keys(errors).length > 0;
 }
 
 /**

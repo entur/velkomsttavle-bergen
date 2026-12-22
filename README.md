@@ -1,8 +1,9 @@
 # Velkomsttavle Bergen
 
-Fullskjerms informasjonstavle for Entur-kontoret i Bergen. Kjører på en skjerm i
-resepsjonen/kontoret og viser en velkomsthilsen, værmelding og et kart over
-kontoret.
+Fullskjerms informasjonstavle for Entur-kontoret i Bergen. Kjører på skjermer i
+resepsjonen og kontorlandskapet og viser en velkomsthilsen, værmelding, et kart
+over kontoret, tekstsider og andre elementer — eller en teamskjerm satt sammen
+av de samme elementene.
 
 ## Hva tavla viser
 
@@ -11,34 +12,69 @@ Hva som står på en tavle bestemmes av et dokument i Firestore-collectionen
 dokumentet, og en endring i admin slår ut på skjermen innen sekunder uten at
 noen laster siden på nytt.
 
-Layouten er den samme på alle tavler — tre felt ovenfra og ned: velkomstbildet
-(logoen og velkomstmeldingen i ett bilde), karusellen og bunnstripa. Innholdet
-velges per tavle:
+### Skjermmodellen: tre felt med elementer
 
-| Felt | Moduler |
-|---|---|
-| Farger | `carouselSurface` og `bottomSurface` — karusellen og stripa velger hver sin flate fra en tabell med ti navngitte farger, se under. Velkomstbildet har sin egen himmel |
-| Velkomstbildet | `greeting` (hilsen, automatisk eller fast tekst) og `openingHours` (åpningstider lagt inn dag for dag). Dyret ved velkomstmeldingen (`staffImage`) er et eget valg, uavhengig av begge |
-| Karusellen | `weather` (værmelding for valgte koordinater), `floorplan` (plantegning), `departures` (avgangstider fra ett stoppested) og `advent` (julekalender) |
-| Bunnstripa | `weather` i en kompakt visning — samme værmodul kan stå i karusellen eller i stripa, aldri begge på én gang |
+Skjermen er tre felt ovenfra og ned, og hvert felt er en liste med
+**elementer** under `screen` i dokumentet:
 
-Overskriften «Velkommen til Entur `<stedsnavn>`» og eventuelle **varsler** står
-alltid i velkomstbildet, uansett hvilke moduler tavla har. Ukjente modultyper hoppes
-over, så en skjerm som ikke er lastet på nytt svartner ikke av at noen legger
-til en modul den ikke kjenner. Er karusellen tom, faller feltet bort og
-velkomstbildet får plassen; er bunnstripa tom, faller den bort på samme måte.
+| Felt | Elementer | Høyst |
+|---|---|---|
+| `screen.top` — toppen | `welcome` (velkomstbildet) og `text` (tekstside) | 12 |
+| `screen.middle` — midten | `weather`, `floorplan`, `departures`, `advent` og `text` | 12 |
+| `screen.bottom` — bunnstripa | `weather` i en kompakt visning | 1 |
 
-Karusellen og stripa velger hver sin **flate** fra en lukket liste med ti
-navngitte farger (`carouselSurface` og `bottomSurface`) — ikke en fri fargevelger, slik at kontrasten kan måles for
-alle ti på én gang. Flaten gjelder hele feltet, ikke enkeltmoduler — et felt
-som skifter bakgrunn mellom slides er en feil, ikke et design. Tabellen ligger i
+Hvert element har en `id`, en `type`, typens egne felt og en valgfri
+**visningstid** (`schedule`, se [Visningstider](#visningstider)). Rekkefølgen i
+lista er rekkefølgen på skjermen. Bare tekstsiden kan stå flere ganger; av
+`welcome`, `weather`, `floorplan`, `departures` og `advent` kan det være én
+hver. Været står ett sted: står det både i midten og i stripa, vinner stripa.
+
+Et felt med flere elementer er en **karusell** som bytter hvert 30. sekund. Et
+felt uten elementer som skal vises nå, faller bort, og de andre får plassen.
+Toppen har tre former:
+
+- **Bare velkomstbildet:** bildet tegnes nøyaktig som før toppen ble en
+  karusell, med varslene inne i bildet.
+- **Flere elementer:** en karusell. Er det et midtfelt under, har toppen fast
+  høyde (`TOP_FIELD_HEIGHT`, 42vh, i `TopField.jsx`), så feltet ikke hopper når
+  sliden bytter. Velkomstbildet tegnes da **kompakt**: logoen tar en andel av
+  feltet, og landskapet og dyret krympes, mens teksten beholder størrelsen.
+  Uten midtfelt fyller toppen resten av skjermen.
+- **Ingen elementer som skal vises nå:** bare varslene, øverst på skjermen.
+
+**Varsler** står alltid øverst i toppen: inne i velkomstbildet, over
+tekstsiden, eller alene når toppen er tom.
+
+Ukjente elementtyper hoppes over, så en skjerm som ikke er lastet på nytt
+svartner ikke av at noen legger til en type den ikke kjenner.
+
+### Gamle tavler og dobbeltskriving
+
+Tavler lagret før skjermmodellen har bare de gamle feltene: `middle` (hilsen og
+åpningstider), `staffImage`, `carousel` og `bottom`. Har dokumentet ingen
+`screen`, bygges skjermen fra de gamle feltene (`legacyScreen` i
+[`src/boards/boardConfig.js`](src/boards/boardConfig.js)), og tavla ser ut
+nøyaktig som før.
+
+Ny admin lagrer `screen` **og** de gamle feltene, avledet fra `screen`
+(`legacyFieldsFrom`). Kiosken laster seg aldri på nytt av seg selv, så skjermer
+med gammel kode leser de gamle feltene i ukevis. De får det nærmeste de kan
+vise: velkomstbildet fra det første `welcome`-elementet, og den første av hver
+gammel type i karusellen og stripa. Tekstsider og visningstider forstår ikke
+gammel kode. **Dobbeltskrivingen skal stå til alle skjermene er lastet på
+nytt**; først da kan de gamle feltene fjernes.
+
+### Flater
+
+Toppen, midten og stripa velger hver sin **flate** fra en lukket liste med ti
+navngitte farger (`topSurface`, `carouselSurface` og `bottomSurface`) — ikke
+en fri fargevelger, slik at kontrasten kan måles for alle ti på én gang.
+`topSurface` er flaten bak tekstsidene i toppen; velkomstbildet har sin egen
+himmel. Flaten gjelder hele feltet, ikke enkeltslides — et felt som skifter
+bakgrunn mellom slides er en feil, ikke et design. Tabellen ligger i
 [`src/boards/surfaces.js`](src/boards/surfaces.js), som har en test som
-kontrastmåler seg selv.
-
-Tavla har altså **to uavhengige fargevalg**. Toppen og midten hadde hvert sitt
-(`topSurface`, `middleSurface`), men velkomstbildet har sin egen himmel. De to
-feltene normaliseres og lagres fortsatt, men ingenting på skjermen leser dem. I admin står logoen og
-velkomstmeldingen i én seksjon, uten fargevalg.
+kontrastmåler seg selv. `middleSurface` lagres fortsatt, men ingenting leser
+den.
 
 Feltet `theme` (`dark`/`light`) styrte tidligere toppen og midten samlet, og
 `carouselTheme` styrte karusellen på samme vis. Begge er utgått til fordel for
@@ -50,27 +86,53 @@ dokument skal se identisk ut helt til det lagres på nytt. Lagringen bruker
 en lagring fra det nye skjemaet; det er utgått, ikke lest, men fjernes ikke av
 seg selv.
 
-Modulkatalogen ligger i [`src/boards/boardConfig.js`](src/boards/boardConfig.js).
+Elementkatalogen ligger i [`src/boards/boardConfig.js`](src/boards/boardConfig.js).
 Der ligger også normaliseringen som gjør et dokument om til noe kiosken trygt
 kan rendre — Firestore-reglene kan ikke iterere over en liste og validerer bare
-grovformen, så det er normaliseringen som er vernet mot et dokument skrevet for
-hånd i konsollet.
+grovformen av `screen`, så det er normaliseringen som er vernet mot et dokument
+skrevet for hånd i konsollet.
 
-Modulene i detalj:
+### Visningstider
 
-1. **Velkomstbildet** – logoen og velkomstmeldingen i ett bilde
-   (`WelcomeScene.jsx`): Entur-logoen øverst, varsler og velkomstmeldingen
-   under, og et dyr som står i landskapet nederst. Snø og regn faller over
-   hele bildet, og om våren og sommeren driver skyer sakte over himmelen.
-   Bildet bytter med årstiden:
+Et element kan ha en visningstid. Uten visningstid vises det alltid. En
+visningstid har opptil tre deler, og alle delene som er satt, må stemme:
+
+| Del | Form | Regel |
+|---|---|---|
+| `period` | `{ from: 'MM-DD', to: 'MM-DD' }` | Inklusiv i begge ender. Er `from` etter `to`, går perioden over nyttår (`12-01`–`02-28`) |
+| `days` | ukedager som tall, 1 = mandag … 7 = søndag | Elementet vises bare disse dagene |
+| `time` | `{ from: 'HH:MM', to: 'HH:MM' }` | `from` ≤ klokka < `to`. Over midnatt er ikke lov |
+
+Tida regnes i `Europe/Oslo` fra nettverksklokka (`networkNow()`), ikke
+skjermens egen klokke. Tavla regner ut hva som skal vises hvert 30. sekund, så
+et element kommer og går uten at noe lastes på nytt. En del som ikke kan
+tolkes, droppes for seg, i stedet for å gjøre elementet usynlig. Logikken ligger
+i `src/boards/schedule.js` og `src/boards/activeScreen.js`.
+
+Elementene i detalj:
+
+1. **Velkomstbildet** (`welcome`, bare i toppen) – logoen og
+   velkomstmeldingen i ett bilde (`WelcomeScene.jsx`): Entur-logoen øverst,
+   varsler og velkomstmeldingen under, og et dyr som står i landskapet nederst.
+   Snø og regn faller over hele bildet, og om våren og sommeren driver skyer
+   sakte over himmelen. Elementet har hilsenen (`greeting`), åpningstidene
+   (`openingHours`), om dyret vises (`showAnimal`) og årstidene (`seasons`).
+   Bildet bytter med årstiden (standardperiodene i parentes):
 
    | Årstid | Bevegelse | Dyret | Ellers i bildet |
    |---|---|---|---|
-   | Jul (desember) | snø | snømann med et lite juletre | julelys over toppen og en julestjerne som henger |
-   | Vinter (januar–februar) | snø | isbjørn | snødekte fjell |
-   | Vår (mars–mai) | skyer som driver | elg | grønne fjell med snø igjen på toppen, bjørker og blomster |
-   | Sommer (juni–august) | noen få skyer som driver | hund med en ball | sol, og en fjord med en seilbåt mellom fjellene og enga |
-   | Høst (september–november) | regn | pinnsvin | fjell og et tre i høstfarger, tåke, en rød hytte med lys i vinduet, vanndammer og blader på bakken |
+   | Jul (`12-01`–`12-31`) | snø | snømann med et lite juletre | julelys over toppen og en julestjerne som henger |
+   | Vinter (`01-01`–`02-29`) | snø | isbjørn | snødekte fjell |
+   | Vår (`03-01`–`05-31`) | skyer som driver | elg | grønne fjell med snø igjen på toppen, bjørker og blomster |
+   | Sommer (`06-01`–`08-31`) | noen få skyer som driver | hund med en ball | sol, og en fjord med en seilbåt mellom fjellene og enga |
+   | Høst (`09-01`–`11-30`) | regn | pinnsvin | fjell og et tre i høstfarger, tåke, en rød hytte med lys i vinduet, vanndammer og blader på bakken |
+
+   **Årstidene har egne perioder per tavle** (`MM-DD`–`MM-DD`, inklusiv, kan
+   gå over nyttår), satt i admin. Jul vinner når periodene overlapper, og viser
+   hele julebildet; ellers gjelder rekkefølgen jul, vinter, vår, sommer, høst.
+   Treffer ingen periode dagen, brukes meteorologisk årstid, så skjermen aldri
+   står uten landskap. Uten velkomstbilde gjelder standardperiodene. Logikken
+   ligger i `sceneAt` og `landscapeOf` i `src/boards/season.js`.
 
    Pærene og stjernene gløder sakte. Julelysene er hentet fra julemodusen på
    billettautomatene (`entur/automat-app`). Dyrene er illustrasjoner fra
@@ -86,30 +148,41 @@ Modulene i detalj:
    desember 2026 å spille video i det hele tatt. `top.kind` lagres fortsatt
    fordi firestore.rules krever feltet, men ingenting leser det.
    `public/entur.mp4` og `/videotest.html` ligger igjen som diagnoseverktøy.
-2. **Velkomsthilsen** (`greeting`) – en hilsen under «Velkommen til Entur
-   Bergen». Med `text: 'auto'` varierer hilsenen med klokkeslett og ukedag (god
-   morgen, vel hjem, god helg osv.) og oppdateres hvert 15. minutt; ellers står
-   den faste teksten fra oppsettet.
+2. **Velkomsthilsen** (`greeting` i velkomstbildet) – en hilsen under
+   «Velkommen til Entur Bergen». Med `'auto'` varierer hilsenen med klokkeslett
+   og ukedag (god morgen, vel hjem, god helg osv.) og følger klokka, regnet ut
+   hvert 30. sekund; ellers står den faste teksten fra oppsettet. `null` er
+   ingen hilsen.
 
-   **Dyret** er et eget valg på tavla («Vis dyr ved velkomstmeldingen» i
-   admin), ikke en del av hilsenen: det står til venstre for
-   velkomstmeldingen, uansett om tavla har hilsen, åpningstider eller bare
-   overskriften. Feltet heter fortsatt `staffImage`, fordi det sto en
-   ansatt-illustrasjon der før.
+   **Dyret** er et eget valg på velkomstbildet («Vis dyr ved
+   velkomstmeldingen» i admin), ikke en del av hilsenen: det står til venstre
+   for velkomstmeldingen, uansett om tavla har hilsen, åpningstider eller bare
+   overskriften. I `screen` heter det `showAnimal`; i de gamle feltene heter
+   det fortsatt `staffImage`, fordi det sto en ansatt-illustrasjon der før.
 
-   **Årstid og juletema** slås på av seg selv, på alle tavler. I desember
-   ønsker den automatiske hilsenen god jul (`src/boards/greeting.js`). Det er
-   ingen bryter — datoen (`seasonAt` og `isChristmasSeason` i
-   `src/boards/season.js`) avgjør. Tavler lagret mens det var en bryter, kan ha et `christmas`-felt;
-   det leses ikke. Snøen og regnet (`Falling.jsx`) og skyene (`Clouds` i
-   `WelcomeScene.jsx`) er ren CSS-animasjon på `transform`.
+   **Juletema** følger julperioden: når den gjelder, ønsker den automatiske
+   hilsenen god jul (`src/boards/greeting.js`). Det er ingen bryter. Tavler
+   lagret mens det var en bryter, kan ha et `christmas`-felt; det leses ikke.
+   Snøen og regnet (`Falling.jsx`) og skyene (`Clouds` i `WelcomeScene.jsx`) er
+   ren CSS-animasjon på `transform`.
 
-   **Åpningstider** (`openingHours`) er den andre modulen i velkomstbildet. Sju dager
-   med åpner/stenger eller «Stengt», lagt inn i et skjema. Tavla slår sammen
+   **Åpningstider** (`openingHours` i velkomstbildet). Sju dager med
+   åpner/stenger eller «Stengt», lagt inn i et skjema. Tavla slår sammen
    dager som ligger etter hverandre og har samme verdi, slik at fem like ukedager
    blir «Mandag–Fredag 08:00–16:00». Det finnes ingen «åpent nå»-logikk.
-3. **Karusell** – veksler mellom slidene hvert 30. sekund, med en progress-bar
-   og en ikon-rad som viser hvilken slide som er aktiv:
+3. **Tekstside** (`text`, i toppen og i midten, gjerne flere) – en tittel
+   (påkrevd, maks 60 tegn), en tekst (valgfri, maks 280 tegn) og en
+   illustrasjon fra Linje eller ingen (`TextSlide.jsx`). Teksten står på
+   flaten feltet har valgt, og illustrasjonen tegnes i den lyse varianten på
+   lyse flater og i kontrastvarianten på mørke. Skriften regnes ut fra den
+   korteste siden av sliden. Blir innholdet for høyt for feltet, krympes
+   skriften i steg til det får plass, ned til halvparten; under det klippes det
+   nederst. En tekstside uten tittel, eller
+   med en illustrasjon som ikke lenger finnes i katalogen, blir henholdsvis
+   borte og stående uten bilde. Illustrasjonene synkes fra designsystemet, se
+   [Synk av illustrasjoner](#synk-av-illustrasjoner).
+4. **Midten** – en karusell som veksler mellom elementene hvert 30. sekund,
+   med en progress-bar og en ikon-rad som viser hvilken slide som er aktiv:
    - **Vær** – værmelding for koordinatene i oppsettet, hentet direkte fra MET Norway / Yr sitt
      [locationforecast-API](https://api.met.no/weatherapi/locationforecast/2.0/).
      Viser en «Nå»-blokk (temperatur, vind, nedbør), en stripe med de neste 6
@@ -164,7 +237,7 @@ Modulene i detalj:
 
      Datologikken ligger i `src/boards/advent.js`, poeng og trekning i
      `src/quiz/quizModel.js`, og Firestore-kallene i `src/quiz/quizRepository.js`.
-4. **Bunnstripe** (`bottom: weather`) – en lav stripe nederst med en kompakt
+5. **Bunnstripe** (`screen.bottom`: `weather`) – en lav stripe nederst med en kompakt
    værvisning (`WeatherStripe.jsx`). «Nå»-blokka står fast til venstre med
    symbol, temperatur, vind og nedbør; til høyre veksler feltet hvert 15.
    sekund mellom de neste seks timene og de neste fire dagene. Henter
@@ -175,9 +248,9 @@ Modulene i detalj:
 
    Bare været har fått en kompakt visning; katalogen (`BOTTOM_TYPES` i
    `boardConfig.js`) er generisk, men ingen andre moduler har flyttet ned. En
-   værmodul bor ett sted: settes den til stripa i admin, forsvinner den fra
-   karusellen, og normaliseringen håndhever det samme for et dokument
-   redigert for hånd i Firestore-konsollet.
+   værmodul bor ett sted: står den i midten eller i stripa, tilbyr ikke admin
+   den i det andre feltet, og for et dokument redigert for hånd i Firestore-konsollet lar
+   normaliseringen stripa vinne.
 
 ## Ruter
 
@@ -188,6 +261,8 @@ Modulene i detalj:
 | `/admin` | tavleoversikt og meldinger |
 | `/admin/t/<tavle-id>` | oppsettet for én tavle |
 | `/q/<tavle-id>` | svarsiden til julekalender-quizen (QR-koden på skjermen peker hit) |
+| `/skjermtest.html` | testside for selve skjermen: Looker Studio og helsesjekk, se under |
+| `/videotest.html` | testside for videoavspilling på skjermen |
 
 Rot-ruten finnes fordi skjermen i resepsjonen ble satt opp mot `/` før tavlene
 fikk hver sin id. Den bruker `history.replaceState`, ikke en redirect — tavla
@@ -198,6 +273,15 @@ skjermen peker på `/t/bergen-3`.
 Ruting skjer uten router-avhengighet: `parseRoute` er tre regexer, og kiosken
 skal ikke laste kode den aldri bruker. Firebase Hosting rewriter allerede `**`
 til `/index.html`, så dyplenker virker i produksjon uten ekstra konfigurasjon.
+
+`/skjermtest.html` (`public/skjermtest.html`) er en statisk side uten React og
+uten Firebase, skrevet i ES5 som `/videotest.html`. Den åpnes på
+Samsung-skjermen (Tizen 6.5, Chromium 85) og svarer på to spørsmål før
+driftsstatusen på teamskjermen bygges: om en innebygd Looker Studio-rapport
+virker i nettleseren der, og om skjermen når helsesjekken
+`https://api.entur.io/products/actuator/health` fra kontornettet. Siden viser
+nettleserens user agent, rapporten i en ramme, og resultatet av helsesjekken
+hvert 15. sekund. Begge adressene kan byttes med `?looker=` og `?health=`.
 
 ## Avgangstider
 
@@ -303,7 +387,7 @@ yarn deploy:firebase
 
 ## Varsler og admin-side
 
-Tavla kan vise tidsstyrte meldinger over velkomstmeldingen. Meldingene
+Tavla kan vise tidsstyrte meldinger øverst i toppfeltet. Meldingene
 legges inn på `/admin` og lagres i Firestore i `ent-tavleber-prd`.
 
 Hver melding har tittel, tekst, nivå, et tidsrom og en av/på-bryter. Nivået
@@ -315,6 +399,57 @@ alvorligste og nyeste øverst.
 Tavla abonnerer på Firestore med `onSnapshot`, så en ny melding er på skjermen
 i resepsjonen innen sekunder — uten at noen må laste siden på nytt. Tidsvinduet
 reevalueres hvert 30. sekund.
+
+### Oppsettet for én tavle
+
+`/admin/t/<tavle-id>` har fire faner: **Skjermen**, **Meldinger**, **Tilgang**
+og **Innstillinger** (navn, stedsnavn og sletting).
+
+Skjermen-fanen har et lite **skjermkart** til venstre: de tre feltene i
+omtrent samme forhold som på skjermen, i fargene feltene har valgt. Feltet med
+åpent skjema er markert, og trykk på et felt blar dit. Til høyre står
+**Toppen**, **Midten** og **Bunnstripa**, hver med en rad **elementkort** og
+fargevalget for feltet. Et kort viser typen, det viktigste innholdet,
+visningstiden i kortform og en grønn prikk når elementet vises på skjermen nå.
+Pilene på kortet flytter det. «+ Legg til» tilbyr bare typene feltet kan ha og
+som ikke allerede står et annet sted.
+
+Trykk på et kort åpner skjemaet for typen under raden: velkomstbildet (hilsen,
+åpningstider, dyret og årstidene), tekstsiden (tittel, tekst og en
+illustrasjonsvelger med søk i hele Linje-katalogen), været, plantegningen,
+avgangene og julekalenderen. Alle elementene har det samme feltet for
+visningstider: ukedager, klokkeslett og periode, og «Alltid» for å fjerne
+den. Feil står ved feltet de gjelder, og et kort med feil får rød ramme.
+
+«Lagre» står fast nederst i vinduet og vises bare når det er noe å si:
+ulagrede endringer, en lagring som pågår, eller utfallet av den siste. Lagringen
+skriver `screen` og de gamle feltene i samme skriving, se
+[Gamle tavler og dobbeltskriving](#gamle-tavler-og-dobbeltskriving).
+
+### Gamle admin-faner
+
+En admin-fane som ble lastet før skjermmodellen kom, kjører gammel kode. Den
+lagrer med `merge: true` og skriver bare de gamle feltene, aldri `screen`. Nye
+skjermer leser `screen` og ville da stått med et utdatert oppsett.
+
+Reglene stopper det (`staleSave` i `firestore.rules`): har tavla allerede
+`screen`, og en lagring endrer `carousel`, `middle`, `bottom` eller
+`staffImage` uten å endre `screen`, avvises den. Ny admin endrer `screen` ved
+hver lagring, fordi `toFirestoreBoard` legger en ny tilfeldig `screen.rev` i
+den hver gang, så regelen rammer bare gamle faner. De får en lagringsfeil og må
+lastes på nytt. En tavle som aldri er lagret av ny admin, kan fortsatt lagres
+gammeldags, så utrullingen låser ingen ute.
+
+Det er ikke nok at de gamle feltene er avledet fra `screen`. De kan skli fra
+det, for eksempel ved en redigering i Firestore-konsollet eller når en senere
+versjon avleder dem annerledes. Ny admin retter dem da opp, mens resten av
+`screen` er uendret. Uten `rev` ville regelen tatt den lagringen for en gammel
+fane, og å laste siden på nytt hjelper aldri. Normaliseringen ser bort fra
+`rev`, så den påvirker ikke skjermen.
+
+Ny admin viser «Du har ikke lov til å lagre denne tavla. Last siden på nytt.
+Hjelper ikke det, har du mistet tilgangen – be noen som har tilgang om å
+legge deg til.» når en lagring avvises.
 
 ### Pålogging og tilgang
 
@@ -432,7 +567,12 @@ normaliseringen (`src/boards/boardConfig.test.mjs`), oversettelsen mellom
 config og skjemaets flate draft (`src/boards/boardDraft.test.mjs`),
 valideringen av oppsettskjemaet (`src/boards/boardValidation.test.mjs`),
 tavle-id-er (`src/boards/boardId.test.mjs`) og tilgangslistene
-(`src/access/memberships.test.mjs`).
+(`src/access/memberships.test.mjs`). Visningstidene
+(`src/boards/schedule.test.mjs`), årstidene (`src/boards/season.test.mjs`) og
+utvalget av elementer som skal vises nå (`src/boards/activeScreen.test.mjs`)
+har egne tester, det samme har karusellens slidebytte
+(`src/components/carouselState.test.mjs`) og illustrasjonskatalogen
+(`src/illustrations/illustrations.test.mjs`).
 
 For avganger dekkes mapping fra GraphQL-svaret
 (`src/departures/departureMapper.test.mjs`), nedtellingen
@@ -458,8 +598,9 @@ De ligger i `firestore.rules.spec.mjs` og kjøres mot Firestore-emulatoren via
 opp under vanlige `yarn test` — de ville feilet uten emulator. CI kjører begge.
 
 Testene dekker det som faktisk kan misbrukes: grensen mellom tavler, at en
-melding ikke kan avpubliseres fra en tavle du ikke har tilgang til, og at ingen
-kan gi seg selv tilgang. Kjører du emulatoren fra før på port 8080, må den
+melding ikke kan avpubliseres fra en tavle du ikke har tilgang til, at ingen
+kan gi seg selv tilgang, og at en gammel admin-fane ikke kan lagre bare de
+gamle feltene på en tavle som har `screen`. Kjører du emulatoren fra før på port 8080, må den
 stoppes først — `emulators:exec` vil ha porten selv.
 
 ## Synk av plantegning
@@ -480,3 +621,49 @@ FLOORPLAN_SYNC_TOKEN=<token> node scripts/sync-floorplan.mjs
 
 Transform-logikken er dekket av tester i `scripts/floorplan-transform.test.mjs`
 (se [Tester](#tester)).
+
+## Synk av illustrasjoner
+
+Illustrasjonene til tekstsiden er fra Linje, Enturs designsystem, og holdes
+oppdatert ved en ukentlig GitHub Action
+(`.github/workflows/sync-illustrations.yml`, mandager kl. 06:30 UTC). Den kjører
+`scripts/sync-illustrations.mjs`, som leser
+`apps/documentation/src/downloads/illustrations/` i `entur/design-system` og
+skriver SVG-ene til `public/linje/illustrasjoner/` og katalogen til
+`src/illustrations/catalog.json`. Actionen oppretter en pull request kun når
+kilden faktisk har endret seg.
+
+Før pull requesten opprettes, kjører actionen `yarn test` og `yarn build`.
+Pull requesten lages med `GITHUB_TOKEN`, og da starter ikke CI. Feiler testene
+eller bygget, feiler jobben, og ingen pull request opprettes. Synken stopper
+også før den rører noe hvis den finner 0 illustrasjoner, eller under
+halvparten av dem katalogen har i dag (`catalogShrinkError`). Den laster ned
+til en egen mappe og bytter ut den gamle til slutt.
+
+En kategori i kilden som ikke har norsk navn i `CATEGORY_LABELS`
+(`src/illustrations/illustrations.js`), vises under «Annet», sist i velgeren.
+Testutskriften nevner den, men testene feiler ikke.
+
+Hver illustrasjon i kilden har mange varianter (kontrast, darkmode, bakgrunn,
+venstre/høyre). Synken tar én lys fil og én kontrastfil per illustrasjon
+(`pickVariants` i `scripts/illustrations-pick.mjs`). Mappa erstattes helt ved
+hver synk, så en illustrasjon som er fjernet i kilden, forsvinner også her; en
+tekstside som peker på den, står da uten bilde.
+
+**Ingen fil over 500 KB** (`MAX_FILE_BYTES`). Skjermen skal ikke tegne SVG-er
+på 1–3 MB, og repoet skal ikke bære nærmere 80 MB i en ukentlig synk. Er den
+lyse fila for stor, hoppes hele illustrasjonen over; er bare kontrastfila for
+stor, brukes den lyse også på mørke flater. Ved siste synk ble det 66 av 93
+illustrasjoner. De 27 som hoppes over, er store scener og bakgrunner: 17
+`Scenario`-scener, forsidebildet, og noen fra `Animals`, `Concepts`, `Objects`
+og `Travellers`. Synken skriver ut hvilke den hopper over.
+
+Kjøre synken lokalt (samme token som plantegningen, med lesetilgang til
+`entur/design-system`):
+
+```bash
+FLOORPLAN_SYNC_TOKEN=<token> node scripts/sync-illustrations.mjs
+```
+
+Utvalget, størrelsesgrensen og vakten mot en krympet katalog er dekket av tester i
+`scripts/illustrations-pick.test.mjs`.

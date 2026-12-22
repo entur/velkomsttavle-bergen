@@ -4,17 +4,18 @@ import { TertiaryButton } from '@entur/button';
 import { Heading1, Heading3, Paragraph } from '@entur/typography';
 
 import BoardAccess from './BoardAccess';
-import AdventResults from './AdventResults';
 import BoardAlerts from './BoardAlerts';
 import BoardConfigForm from './BoardConfigForm';
 import { deleteBoard, fetchBoard } from '../boards/boardsRepository';
-import { findModule } from '../boards/boardConfig';
 
 /**
  * Oppsettet for én tavle.
  *
  * Henter configen én gang, ikke som abonnement: skjemaet skal ikke få innholdet
  * byttet under fingrene mens noen skriver i det.
+ *
+ * Fanene bor i `BoardConfigForm`, som eier draften. Meldinger, tilgang og
+ * slettingen hører ikke til draften og sendes inn ferdige herfra.
  */
 function BoardAdmin({ boardId, userEmail }) {
     const [state, setState] = useState({ status: 'laster' });
@@ -76,21 +77,22 @@ function BoardAdmin({ boardId, userEmail }) {
                 Tavla henter oppsettet uten pålogging, så koordinater og åpningstider kan
                 leses av hvem som helst som finner adressen.
             </SmallAlertBox>
-            <section>
-                <Heading3>Oppsett</Heading3>
-                <BoardConfigForm board={state.board} userEmail={userEmail} />
-            </section>
-            {findModule(state.board.carousel, 'advent') && <AdventResults boardId={boardId} />}
-            <BoardAccess boardId={boardId} userEmail={userEmail} />
-            <BoardAlerts boardId={boardId} userEmail={userEmail} />
-            <section>
-                <Heading3>Slett tavla</Heading3>
-                <Paragraph>
-                    Meldingene røres ikke — en melding som også står på andre tavler
-                    blir stående der. Sletting kan ikke angres.
-                </Paragraph>
-                <TertiaryButton onClick={handleDelete}>Slett tavla</TertiaryButton>
-            </section>
+            <BoardConfigForm
+                board={state.board}
+                userEmail={userEmail}
+                alertsPanel={<BoardAlerts boardId={boardId} userEmail={userEmail} />}
+                accessPanel={<BoardAccess boardId={boardId} userEmail={userEmail} />}
+                deletePanel={(
+                    <section>
+                        <Heading3>Slett tavla</Heading3>
+                        <Paragraph>
+                            Meldingene røres ikke — en melding som også står på andre tavler
+                            blir stående der. Sletting kan ikke angres.
+                        </Paragraph>
+                        <TertiaryButton onClick={handleDelete}>Slett tavla</TertiaryButton>
+                    </section>
+                )}
+            />
         </div>
     );
 }

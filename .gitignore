@@ -36,3 +36,6 @@ vite.config.ts.timestamp-*
 
 # Claude Code (worktrees, lokal launch-config)
 .claude/
+
+# Skisser fra brainstorming (superpowers visual companion)
+.superpowers/

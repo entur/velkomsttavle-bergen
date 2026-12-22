@@ -28,9 +28,13 @@ import { networkNow } from '../time/networkClock';
  * til quiz — også samme dag som quizen deployes. Riktig svar kan alltid
  * rettes, og poengene regnes da om.
  */
-function AdventDoorsField({ draft, errors, update, onDoorChange }) {
-    const year = normalizeAdventYear(Number(draft.adventYear));
+function AdventDoorsField({ element, errors, onChange }) {
+    const year = normalizeAdventYear(Number(element.year));
     const now = networkNow();
+
+    function changeDoor(index, changes) {
+        onChange({ doors: element.doors.map((door, i) => (i === index ? { ...door, ...changes } : door)) });
+    }
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -43,16 +47,16 @@ function AdventDoorsField({ draft, errors, update, onDoorChange }) {
             <div style={{ maxWidth: '10rem' }}>
                 <TextField
                     label="År"
-                    value={draft.adventYear}
+                    value={element.year}
                     inputMode="numeric"
-                    onChange={(event) => update('adventYear', event.target.value)}
+                    onChange={(event) => onChange({ year: event.target.value })}
                     variant={errors.adventYear ? 'negative' : undefined}
                     feedback={errors.adventYear}
                 />
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                {draft.adventDoors.map((door, index) => (
+                {element.doors.map((door, index) => (
                     <Door
                         // Lukene har fast plass og flytter seg aldri, så
                         // indeksen er en stabil nøkkel.
@@ -60,7 +64,7 @@ function AdventDoorsField({ draft, errors, update, onDoorChange }) {
                         number={index + 1}
                         door={door}
                         locked={year !== null && isDoorLocked(year, index + 1, now)}
-                        onChange={(changes) => onDoorChange(index, changes)}
+                        onChange={(changes) => changeDoor(index, changes)}
                     />
                 ))}
             </div>

@@ -21,13 +21,17 @@
 		"vite": "^8.1.5"
 	},
 	"dependencies": {
+		"@entur/a11y": "0.2.113",
 		"@entur/alert": "0.20.1",
 		"@entur/button": "4.0.11",
 		"@entur/datepicker": "11.8.1",
+		"@entur/expand": "3.7.12",
 		"@entur/form": "9.3.8",
 		"@entur/grid": "^0.4.1",
 		"@entur/icons": "^9.0.4",
 		"@entur/layout": "^4.0.0",
+		"@entur/modal": "1.8.16",
+		"@entur/tab": "^0.10.3",
 		"@entur/table": "4.10.16",
 		"@entur/tokens": "^3.21.1",
 		"@entur/tooltip": "^5.3.1",

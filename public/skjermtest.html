@@ -1,0 +1,72 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skjermtest</title>
+<style>
+  body { background: #12123a; color: #fff; font: 700 28px/1.4 system-ui, sans-serif; margin: 0; padding: 24px; }
+  h1 { font-size: 34px; margin: 0 0 16px; }
+  .row { margin: 0 0 14px; padding: 14px 18px; border-radius: 10px; background: #1e1e50; }
+  .ok { background: #14532d; }
+  .fail { background: #7f1d1d; }
+  .label { font-size: 22px; opacity: .8; display: block; }
+  #ua { font-size: 18px; font-weight: 400; word-break: break-all; opacity: .8; }
+  iframe { width: 100%; height: 60vh; border: 0; border-radius: 10px; background: #fff; }
+</style>
+
+<h1>Skjermtest for tavla</h1>
+
+<div class="row"><span class="label">Nettleser</span><span id="ua"></span></div>
+
+<div class="row">
+  <span class="label">1. Looker Studio-rapport (se rammen under)</span>
+  <iframe id="looker" title="Looker Studio"></iframe>
+</div>
+
+<div class="row" id="r-health"><span class="label">2. Helsesjekk (hvert 15. sekund)</span><span id="s-health">tester…</span></div>
+
+<script>
+  document.getElementById('ua').textContent = navigator.userAgent;
+
+  function param(name, fallback) {
+    var m = new RegExp('[?&]' + name + '=([^&]*)').exec(location.search);
+    return m ? decodeURIComponent(m[1]) : fallback;
+  }
+
+  var LOOKER = param('looker', 'https://lookerstudio.google.com/embed/reporting/e50f8ab6-81a7-454f-b945-cfc143fc37c1/page/TlJ0C');
+  var HEALTH = param('health', 'https://api.entur.io/products/actuator/health');
+  var INTERVAL = 15000;
+
+  document.getElementById('looker').src = LOOKER;
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function now() {
+    var d = new Date();
+    return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+  }
+
+  function show(text, ok) {
+    document.getElementById('s-health').textContent = text + ' (' + now() + ')';
+    document.getElementById('r-health').className = 'row ' + (ok ? 'ok' : 'fail');
+  }
+
+  function check() {
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, 10000);
+    fetch(HEALTH, { cache: 'no-store', signal: controller.signal })
+      .then(function (res) {
+        var status = res.status;
+        return res.json().then(function (body) {
+          show(status + ' ' + (body && body.status), status === 200);
+        }, function () {
+          show(status + ' (ikke JSON)', false);
+        });
+      })
+      .catch(function (err) {
+        show('Feil: ' + (err && err.message ? err.message : err), false);
+      })
+      .then(function () { clearTimeout(timer); });
+  }
+
+  check();
+  setInterval(check, INTERVAL);
+</script>

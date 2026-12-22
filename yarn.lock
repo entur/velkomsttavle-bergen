@@ -95,7 +95,7 @@
   dependencies:
     tslib "^2.4.0"
 
-"@entur/a11y@^0.2.113":
+"@entur/a11y@0.2.113", "@entur/a11y@^0.2.113":
   version "0.2.113"
   resolved "https://registry.npmjs.org/@entur/a11y/-/a11y-0.2.113.tgz"
   integrity sha512-POXwf0DrMCx5QPeqOGMQVrs6Lz86/3zojFkdeEWIZcXnkmYJa/FCXceJG5/ZaD/b+81Xz904261IYe2nN8tTeg==
@@ -163,7 +163,7 @@
     classnames "^2.5.1"
     react-focus-lock "^2.13.6"
 
-"@entur/expand@^3.7.12":
+"@entur/expand@3.7.12", "@entur/expand@^3.7.12":
   version "3.7.12"
   resolved "https://registry.npmjs.org/@entur/expand/-/expand-3.7.12.tgz"
   integrity sha512-nBuasX8jKwkSOOzdBBFYmajaY/iCiLWimerutmE8D9zro00jCDLA6x5X1NjZbpVcb4r096ySx/uOf/78wdtdlg==
@@ -277,7 +277,7 @@
     "@entur/utils" "^0.14.1"
     classnames "^2.5.1"
 
-"@entur/modal@^1.8.16":
+"@entur/modal@1.8.16", "@entur/modal@^1.8.16":
   version "1.8.16"
   resolved "https://registry.npmjs.org/@entur/modal/-/modal-1.8.16.tgz"
   integrity sha512-RoS7Anbl6vbMh/So47tdccKQUn3dIIzyo4s+arevHI6E6FCV0rc3NSj5WjsOacH08VM0exCCdEe2kRBJuL3ekg==
@@ -292,6 +292,15 @@
     "@reach/dialog" "^0.16.2"
     classnames "^2.5.1"
     react-focus-lock "^2.13.6"
+
+"@entur/tab@^0.10.3":
+  version "0.10.3"
+  resolved "https://registry.yarnpkg.com/@entur/tab/-/tab-0.10.3.tgz#f4e94f3d91934074cc175decbbc75b88e9c89b26"
+  integrity sha512-3kA8mxNkuBpqMLuLYLRfSov++NV8l/pxSwIvdPqU+i86/RGUZrBoU132i23yqyhjUZtjXZwz0bzTZyS0UjdH4A==
+  dependencies:
+    "@entur/tokens" "^4.4.0"
+    "@entur/utils" "^0.17.0"
+    classnames "^2.5.1"
 
 "@entur/table@4.10.16":
   version "4.10.16"
@@ -322,6 +331,13 @@
   version "4.0.1"
   resolved "https://registry.yarnpkg.com/@entur/tokens/-/tokens-4.0.1.tgz#2f24fc7d0bcf1994c358b7ef8c4470ab6a6dff9c"
   integrity sha512-zAHR09+/9VxVXoxJY/Of1th7KMkzhxVNz2mQy+N8D8bSojm7ULdzD0DYhQjOUrksdnngpvItNeGJMlZAmK3GsA==
+  dependencies:
+    hex-rgb "^4.3.0"
+
+"@entur/tokens@^4.4.0":
+  version "4.4.0"
+  resolved "https://registry.yarnpkg.com/@entur/tokens/-/tokens-4.4.0.tgz#5b55048e9af3a713725bd899481952e0131fadbe"
+  integrity sha512-xM4tpk9Eyjtwy/Qdf0/rEDYosmPn8/hASPytuBn1i0I24v+dtON/ap0bEQbSTPGuf+ESKyPXJHL/Vy3aUPsziw==
   dependencies:
     hex-rgb "^4.3.0"
 
@@ -409,6 +425,13 @@
   version "0.15.0"
   resolved "https://registry.yarnpkg.com/@entur/utils/-/utils-0.15.0.tgz#024416d8079e32be8b1b863cade508515abf2e7c"
   integrity sha512-pbHPHRLXACwBGdAW4yqpuqYmNNRyV7ydh69Nlmxqd58PQa42vsIChhTioFT3RvgmQHJXbtgh+jTyaXKpPIC3RA==
+  dependencies:
+    tiny-warning "^1.0.3"
+
+"@entur/utils@^0.17.0":
+  version "0.17.0"
+  resolved "https://registry.yarnpkg.com/@entur/utils/-/utils-0.17.0.tgz#6d5ba103a50c0f232a755c526d2e8ff970981368"
+  integrity sha512-NusK5IA2ABX2MXTS79MVHwYc8tfMbo7dEM13lfi9vm+8/jSjqjxG9qqmAvg9aMTY30FH1d7B/HK+PsvD+Ula4Q==
   dependencies:
     tiny-warning "^1.0.3"
 

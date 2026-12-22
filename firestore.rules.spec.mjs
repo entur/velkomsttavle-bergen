@@ -20,6 +20,7 @@ import {
 import { collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore';
 import { normalizeBoardConfig, toFirestoreBoard } from './src/boards/boardConfig.js';
 import { configFrom, draftFrom } from './src/boards/boardDraft.js';
+import { ILLUSTRATIONS } from './src/illustrations/illustrations.js';
 
 let testEnv;
 
@@ -251,6 +252,124 @@ describe('boards', () => {
             bottom: [1, 2, 3, 4, 5, 6],
         }), { merge: true }));
     });
+
+    describe('screen', () => {
+        const ola = () => as('ola@entur.org');
+        const tomtScreen = { top: [], middle: [], bottom: [] };
+        const elementer = (n) => Array.from({ length: n }, () => ({ type: 'text' }));
+
+        it('godtar en tom screen', async () => {
+            await assertSucceeds(setDoc(doc(ola(), 'boards/bergen-3'), board({ screen: tomtScreen }), { merge: true }));
+        });
+
+        it('avviser screen.middle med 13 elementer', async () => {
+            await assertFails(setDoc(doc(ola(), 'boards/bergen-3'), board({
+                screen: { ...tomtScreen, middle: elementer(13) },
+            }), { merge: true }));
+        });
+
+        it('avviser screen.bottom med 2 elementer', async () => {
+            await assertFails(setDoc(doc(ola(), 'boards/bergen-3'), board({
+                screen: { ...tomtScreen, bottom: elementer(2) },
+            }), { merge: true }));
+        });
+
+        it('avviser screen som ikke er et objekt', async () => {
+            await assertFails(setDoc(doc(ola(), 'boards/bergen-3'), board({ screen: 'tull' }), { merge: true }));
+        });
+    });
+
+    // Et admin-faner lastet før utrullingen kjører gammel kode som bare skriver
+    // de gamle feltene. Reglene må stoppe det, ellers står screen igjen
+    // utdatert og nye kiosker viser feil skjerm.
+    describe('gammel admin-fane mot tavle med screen', () => {
+        const ola = () => as('ola@entur.org');
+        const screen = { top: [], middle: [], bottom: [] };
+
+        async function seed(medScreen) {
+            await testEnv.withSecurityRulesDisabled(async (context) => {
+                await setDoc(doc(context.firestore(), 'boards/bergen-3'), board(medScreen ? { screen } : {}));
+            });
+        }
+
+        it('avviser en gammeldags lagring som endrer carousel uten screen', async () => {
+            await seed(true);
+            await assertFails(setDoc(doc(ola(), 'boards/bergen-3'), board({
+                carousel: [{ type: 'greeting' }],
+            }), { merge: true }));
+        });
+
+        it('godtar den samme lagringen på en tavle uten screen', async () => {
+            await seed(false);
+            await assertSucceeds(setDoc(doc(ola(), 'boards/bergen-3'), board({
+                carousel: [{ type: 'greeting' }],
+            }), { merge: true }));
+        });
+
+        it('godtar en ny lagring via toFirestoreBoard som endrer både carousel og screen', async () => {
+            await seed(true);
+            const config = normalizeBoardConfig('bergen-3', {
+                name: 'Bergen 3. etasje',
+                placeName: 'Bergen',
+                carousel: [{ type: 'floorplan', plan: 'bergen-3' }],
+            });
+            const payload = toFirestoreBoard(config, 'ola@entur.org');
+            assert.ok(payload.screen, 'nyttelasten må ha screen');
+            await assertSucceeds(setDoc(doc(ola(), 'boards/bergen-3'), payload, { merge: true }));
+        });
+
+        it('godtar en lagring som bare endrer navnet', async () => {
+            await seed(true);
+            await assertSucceeds(setDoc(doc(ola(), 'boards/bergen-3'), board({ name: 'Nytt navn' }), { merge: true }));
+        });
+
+        // De gamle feltene kan skli fra screen: en redigering i konsollet, eller
+        // en senere endring i hvordan de avledes. Ny admin skriver dem da riktig
+        // på nytt, men med samme screen som før. Uten en endring i screen ville
+        // regelen tatt det for en gammel fane, og «last siden på nytt» hjelper
+        // aldri.
+        function lagretAvNyAdmin(endringer) {
+            const config = normalizeBoardConfig('bergen-3', {
+                name: 'Bergen 3. etasje',
+                placeName: 'Bergen',
+                screen: {
+                    top: [{ id: 'velkomst', type: 'welcome', greeting: 'auto', showAnimal: true }],
+                    middle: [{ id: 'plan', type: 'floorplan', plan: 'bergen-3' }],
+                    bottom: [],
+                },
+            });
+            return { config, stored: { ...toFirestoreBoard(config, 'ola@entur.org'), createdBy: 'ola@entur.org', ...endringer } };
+        }
+
+        async function seedDoc(data) {
+            await testEnv.withSecurityRulesDisabled(async (context) => {
+                await setDoc(doc(context.firestore(), 'boards/bergen-3'), data);
+            });
+        }
+
+        it('(e) godtar en ny lagring når de gamle feltene har sklidd fra screen', async () => {
+            const { config, stored } = lagretAvNyAdmin({ carousel: [] });
+            await seedDoc(stored);
+            const payload = toFirestoreBoard(config, 'ola@entur.org');
+            assert.notDeepEqual(payload.carousel, stored.carousel, 'lagringen skal rette opp carousel');
+            await assertSucceeds(setDoc(doc(ola(), 'boards/bergen-3'), payload, { merge: true }));
+        });
+
+        it('(f) godtar en ny lagring som bare endrer topSurface', async () => {
+            // staffImage har sklidd i konsollet; brukeren endret bare flaten.
+            const { config, stored } = lagretAvNyAdmin({ staffImage: false });
+            await seedDoc(stored);
+            const payload = toFirestoreBoard({ ...config, topSurface: 'fersken' }, 'ola@entur.org');
+            await assertSucceeds(setDoc(doc(ola(), 'boards/bergen-3'), payload, { merge: true }));
+        });
+
+        it('(f) godtar en ny lagring som bare endrer topSurface, uten sklidde felt', async () => {
+            const { config, stored } = lagretAvNyAdmin({});
+            await seedDoc(stored);
+            const payload = toFirestoreBoard({ ...config, topSurface: 'fersken' }, 'ola@entur.org');
+            await assertSucceeds(setDoc(doc(ola(), 'boards/bergen-3'), payload, { merge: true }));
+        });
+    });
 });
 
 // De to sidene av skjemaet er hver for seg testet — configFrom/draftFrom har
@@ -282,6 +401,45 @@ describe('skjemaets nyttelast og reglene er enige', () => {
         });
         const draft = draftFrom(config);
         const payload = toFirestoreBoard(configFrom(draft), 'ola@entur.org');
+
+        await assertSucceeds(setDoc(doc(as('ola@entur.org'), 'boards/bergen-3'), payload, { merge: true }));
+    });
+
+    // Skjemaet bygger `screen` rett fra elementene. En tavle med alle typene,
+    // visningstider og egne årstider skal gi en nyttelast reglene godtar, og
+    // de gamle feltene avledet fra den skal holde seg innenfor grensene.
+    it('en tavle med alle elementtypene i screen, rundtrippet gjennom draften, godtas', async () => {
+        const config = normalizeBoardConfig('bergen-3', {
+            name: 'Teamskjerm',
+            placeName: 'Bergen',
+            topSurface: 'fersken',
+            middleSurface: 'hvit',
+            top: { kind: 'video' },
+            carouselSurface: 'morkebla-lys',
+            bottomSurface: 'lavendel',
+            screen: {
+                top: [
+                    {
+                        id: 'velkomst', type: 'welcome', schedule: null, greeting: 'auto', openingHours: null,
+                        showAnimal: true, seasons: { christmas: { from: '11-20', to: '01-06' } },
+                    },
+                    {
+                        id: 'fokus', type: 'text', schedule: { days: [3, 4], time: { from: '12:00', to: '14:00' } },
+                        title: 'Fokustid', body: 'Ro, takk.', illustration: ILLUSTRATIONS[0].id,
+                    },
+                ],
+                middle: [
+                    { id: 'refleks', type: 'text', schedule: { period: { from: '12-01', to: '02-28' } }, title: 'Husk refleks', body: '', illustration: null },
+                    { id: 'plan', type: 'floorplan', schedule: null, plan: 'bergen-3' },
+                    { id: 'avganger', type: 'departures', schedule: null, stopPlaceId: 'NSR:StopPlace:548', stopPlaceName: 'Bergen stasjon' },
+                    { id: 'jul', type: 'advent', schedule: null, year: 2026, doors: ['Gløgg'] },
+                ],
+                bottom: [{ id: 'vaer', type: 'weather', schedule: null, name: 'Bergen', lat: 60.4, lng: 5.3 }],
+            },
+        });
+        const payload = toFirestoreBoard(configFrom(draftFrom(config)), 'ola@entur.org');
+        const { rev, ...screen } = payload.screen;
+        assert.deepEqual(screen, config.screen);
 
         await assertSucceeds(setDoc(doc(as('ola@entur.org'), 'boards/bergen-3'), payload, { merge: true }));
     });

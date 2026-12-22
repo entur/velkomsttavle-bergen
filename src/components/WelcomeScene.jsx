@@ -1,7 +1,7 @@
 import { Contrast } from '@entur/layout';
 import { Heading2, LeadParagraph } from '@entur/typography';
 
-import AlertBanner from './AlertBanner';
+import { landscapeOf } from '../boards/season';
 import ErrorBoundary from './ErrorBoundary';
 import Falling, { FALLING_BY_SEASON } from './Falling';
 import OpeningHours from './OpeningHours';
@@ -13,7 +13,7 @@ import OpeningHours from './OpeningHours';
  * over hele bildet; om våren og sommeren driver skyer over himmelen i stedet. Her sto tidligere intro-videoen og midtfeltet som to felt;
  * Samsung-skjermen i Bergen sluttet i desember 2026 å spille video.
  *
- * Bildet følger årstiden (`seasonAt` i `src/boards/season.js`):
+ * Bildet følger årstiden (`landscapeOf` i `src/boards/season.js`):
  *
  * - vinter: snødekte fjell, snø og en isbjørn
  * - jul (desember): julelys over toppen, en julestjerne som henger, og en
@@ -30,8 +30,9 @@ import OpeningHours from './OpeningHours';
  * Skjermen kan ikke trykkes på, så her er ingen trykke-effekter.
  *
  * Bildet har sin egen mørke himmel, så logoen er alltid den hvite og korale og
- * teksten hvit. Fargevalgene toppen og midten hadde (`topSurface`,
- * `middleSurface`), lagres fortsatt, men ingenting leser dem.
+ * teksten hvit. `topSurface` gjelder de andre slidene i toppfeltet (se
+ * TopField.jsx), ikke bildet. `middleSurface` lagres fortsatt, men ingenting
+ * leser den.
  *
  * Skjermen i Bergen står på høykant (1080×1920), men tavla skal også se riktig
  * ut liggende. Pynten plasseres derfor i vh, og landskapet beskjæres på sidene
@@ -44,8 +45,25 @@ import OpeningHours from './OpeningHours';
  * alvorligste varselet ryker først.
  */
 const LOGO_AREA = '36vh';
-/** Hvor høyt landskapet nederst er. Teksten står over det, dyrene i det. */
-const GROUND = '11vh';
+/** Hvor høyt landskapet nederst er, i vh. Teksten står over det, dyrene i det. */
+const GROUND = 11;
+
+/*
+ * Kompakt bilde: velkomstbildet som slide i toppkarusellen, der feltet har
+ * fast høyde (`TOP_FIELD_HEIGHT` i TopField.jsx, 42vh). Med logoen på faste
+ * 36vh var det rundt 6vh igjen til hilsenen, og overskriften forsvant.
+ *
+ * Logoen får da en andel av feltet i stedet for 36vh, og alt det andre som er
+ * målt i vh — bakken, dyrene, sola, skyene, treet, stjernen og julelysene —
+ * krympes med `COMPACT_SCALE`, så bildet henger sammen. Teksten krympes ikke:
+ * den skal leses like godt som ellers. Målt på høykant 1080×1920 med ett
+ * varsel, overskrift, hilsen og åpningstider: alt får plass i 42vh.
+ *
+ * Bildet i full størrelse regner alt med skala 1, og gir nøyaktig de samme
+ * verdiene som før kompakt-modusen kom.
+ */
+const COMPACT_LOGO_AREA = '22%';
+const COMPACT_SCALE = 0.55;
 
 /*
  * Dyrene er illustrasjoner fra Linje, Enturs designsystem
@@ -71,8 +89,18 @@ const ANIMALS = {
 };
 
 /** 11vh (GROUND) ned til kanten, minus 2vh opp i bakken, pluss 20 % av høyden. */
-function animalFeet(height) {
-    return `-${9 + 0.2 * height}vh`;
+function animalFeet(height, scale) {
+    return `-${(9 + 0.2 * height) * scale}vh`;
+}
+
+/** Målene bildet tegnes med. Skala 1 er bildet i full størrelse. */
+function sceneSizes(compact) {
+    const scale = compact ? COMPACT_SCALE : 1;
+    return {
+        scale,
+        logoArea: compact ? COMPACT_LOGO_AREA : LOGO_AREA,
+        vh: (value) => `${value * scale}vh`,
+    };
 }
 
 const SCENES = {
@@ -88,7 +116,17 @@ const GOLD = '#ffd16b';
 const MINT = '#9fe0c4';
 const WHITE = '#ffffff';
 
-function WelcomeScene({ boardId, heading, greetingText, openingHoursDays, showAnimal, season, christmas, hasCarousel, hasBottom }) {
+/**
+ * `scene` er tavlas scene fra `sceneAt` (`christmas`, `winter`, …). Julepynten
+ * og landskapet utledes her, så kalleren bare trenger å sende én verdi.
+ *
+ * `alertSlot` er varslene, ferdig rendret av `TopField`, som eier abonnementet.
+ * De står der `<AlertBanner>` alltid har stått: under logoen, over hilsenen.
+ */
+function WelcomeScene({ alertSlot, heading, greetingText, openingHoursDays, showAnimal, scene: sceneName, fillsField, hasBottom, compact = false }) {
+    const sizes = sceneSizes(compact);
+    const christmas = sceneName === 'christmas';
+    const season = landscapeOf(sceneName);
     const scene = SCENES[season] ?? SCENES.winter;
     const animal = showAnimal ? ANIMALS[christmas ? 'christmas' : season] ?? ANIMALS.winter : null;
     const style = {
@@ -99,7 +137,7 @@ function WelcomeScene({ boardId, heading, greetingText, openingHoursDays, showAn
         color: WHITE,
         display: 'flex',
         flexDirection: 'column',
-        ...sceneHeight(hasCarousel, hasBottom),
+        ...sceneHeight(fillsField, hasBottom),
     };
 
     return (
@@ -107,22 +145,20 @@ function WelcomeScene({ boardId, heading, greetingText, openingHoursDays, showAn
             {FALLING_BY_SEASON[season] && (
                 <Falling kind={FALLING_BY_SEASON[season]} palette={{ mode: 'dark' }} count={season === 'autumn' ? 60 : 48} />
             )}
-            {season === 'summer' && <Sun />}
-            {CLOUDS[season] && <Clouds clouds={CLOUDS[season]} />}
-            <Landscape scene={scene} season={season} />
-            {season === 'autumn' && <AutumnTree />}
-            {christmas && <HangingStar />}
+            {season === 'summer' && <Sun sizes={sizes} />}
+            {CLOUDS[season] && <Clouds clouds={CLOUDS[season]} sizes={sizes} />}
+            <Landscape scene={scene} season={season} sizes={sizes} />
+            {season === 'autumn' && <AutumnTree sizes={sizes} />}
+            {christmas && <HangingStar sizes={sizes} />}
 
-            <div style={{ position: 'relative', zIndex: 2, height: LOGO_AREA, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ position: 'relative', zIndex: 2, height: sizes.logoArea, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <img src="/logo.svg" alt="Entur" style={{ maxHeight: '50%', maxWidth: '50%' }} />
             </div>
 
             {/* marginTop: auto setter velkomstmeldingen ned på bakken når bildet
-                er høyere enn innholdet (tavler uten karusell). */}
-            <div style={{ position: 'relative', zIndex: 2, marginTop: 'auto', paddingBottom: GROUND, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                <ErrorBoundary>
-                    <AlertBanner boardId={boardId} />
-                </ErrorBoundary>
+                er høyere enn innholdet (når bildet fyller feltet). */}
+            <div style={{ position: 'relative', zIndex: 2, marginTop: 'auto', paddingBottom: sizes.vh(GROUND), display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                {alertSlot}
                 <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', width: '100%' }}>
                     {animal && (
                         // Dekorativ illustrasjon: tom alt. Dyret står med
@@ -130,7 +166,7 @@ function WelcomeScene({ boardId, heading, greetingText, openingHoursDays, showAn
                         <img
                             src={`/linje/${animal.name}.svg`}
                             alt=""
-                            style={{ height: `${animal.height}vh`, width: 'auto', display: 'block', marginBottom: animalFeet(animal.height) }}
+                            style={{ height: sizes.vh(animal.height), width: 'auto', display: 'block', marginBottom: animalFeet(animal.height, sizes.scale) }}
                         />
                     )}
                     {/* Overskriften står der uansett hvilke moduler tavla har. */}
@@ -144,7 +180,7 @@ function WelcomeScene({ boardId, heading, greetingText, openingHoursDays, showAn
                 </div>
             </div>
 
-            {christmas && <ChristmasLights />}
+            {christmas && <ChristmasLights sizes={sizes} />}
         </Contrast>
     );
 }
@@ -152,11 +188,16 @@ function WelcomeScene({ boardId, heading, greetingText, openingHoursDays, showAn
 /**
  * Hvor mye plass bildet får.
  *
- * Tallene er de samme som før toppen og midtfeltet ble slått sammen: toppen
- * var faste 40vh, og midtfeltet hadde et tak på 28vh med bunnstripe og 45vh
- * uten. Stripa er faste `HEIGHT` fra BottomBand.jsx (180px), så taket må ned
- * når begge feltene under er der — ellers har karusellen ingenting igjen. Uten
- * karusell tar bildet resten, med eller uten stripe.
+ * `fillsField` betyr at bildet skal fylle feltet det står i: enten er det
+ * alene i toppen og midten er tom, så det tar resten av skjermen, med eller
+ * uten stripe, eller så er det en slide i toppkarusellen, der feltet har fast
+ * høyde (`TOP_FIELD_HEIGHT` i TopField.jsx) og bildet skal fylle det.
+ *
+ * Ellers står bildet alene i toppen over midtkarusellen, og da gjelder taket
+ * under. Tallene er de samme som før toppen og midtfeltet ble slått sammen:
+ * toppen var faste 40vh, og midtfeltet hadde et tak på 28vh med bunnstripe og
+ * 45vh uten. Stripa er faste `HEIGHT` fra BottomBand.jsx (180px), så taket må
+ * ned når begge feltene under er der — ellers har karusellen ingenting igjen.
  *
  * Midtfeltets tak er målt på 1920×1080, ikke utledet. Med varsel, hilsen og
  * åpningstider vil innholdet ha rundt 42vh, og noe MÅ klippes på en tavle med
@@ -170,8 +211,8 @@ function WelcomeScene({ boardId, heading, greetingText, openingHoursDays, showAn
  * utslag — regn etter før du stoler på tallene der. Endrer du HEIGHT i
  * BottomBand.jsx, må taket regnes ut på nytt.
  */
-function sceneHeight(hasCarousel, hasBottom) {
-    if (!hasCarousel) {
+function sceneHeight(fillsField, hasBottom) {
+    if (fillsField) {
         return { flex: 1, minHeight: 0 };
     }
     return { flexShrink: 0, maxHeight: hasBottom ? '68vh' : '85vh' };
@@ -190,13 +231,13 @@ function sceneHeight(hasCarousel, hasBottom) {
  * - høst: tåke over fjellene, en rød hytte med lys i vinduet, vanndammer og
  *   blader på bakken
  */
-function Landscape({ scene, season }) {
+function Landscape({ scene, season, sizes }) {
     return (
         <svg
             aria-hidden="true"
             viewBox="0 0 1920 240"
             preserveAspectRatio="xMidYMax slice"
-            style={{ position: 'absolute', left: 0, bottom: 0, width: '100%', height: GROUND, zIndex: 1, display: 'block' }}
+            style={{ position: 'absolute', left: 0, bottom: 0, width: '100%', height: sizes.vh(GROUND), zIndex: 1, display: 'block' }}
         >
             <path fill={scene.far} d={FAR_RIDGE} />
             {season === 'spring' && <SpringMountains />}
@@ -357,15 +398,15 @@ const CLOUDS = {
     ],
 };
 
-function Clouds({ clouds }) {
+function Clouds({ clouds, sizes }) {
     return (
-        <div aria-hidden="true" className="drifting" style={{ height: LOGO_AREA }}>
+        <div aria-hidden="true" className="drifting" style={{ height: sizes.logoArea }}>
             {clouds.map((cloud) => (
                 <div
                     key={`${cloud.top}-${cloud.seconds}`}
                     className="drifting__cloud"
                     style={{
-                        top: `${cloud.top}vh`,
+                        top: sizes.vh(cloud.top),
                         animationDuration: `${cloud.seconds}s`,
                         animationDelay: `-${cloud.seconds * cloud.at}s`,
                     }}
@@ -383,12 +424,12 @@ function Clouds({ clouds }) {
 }
 
 /** En gul sol oppe til høyre. Står stille; skyene driver foran den. */
-function Sun() {
+function Sun({ sizes }) {
     return (
         <svg
             aria-hidden="true"
             viewBox="-60 -60 120 120"
-            style={{ position: 'absolute', right: '8%', top: '4vh', height: '12vh', zIndex: 0, overflow: 'visible' }}
+            style={{ position: 'absolute', right: '8%', top: sizes.vh(4), height: sizes.vh(12), zIndex: 0, overflow: 'visible' }}
         >
             <g stroke={GOLD} strokeWidth="6" strokeLinecap="round">
                 {[0, 45, 90, 135, 180, 225, 270, 315].map((angle) => (
@@ -401,12 +442,12 @@ function Sun() {
 }
 
 /** Et lauvtre i høstfarger nede til venstre, på bakken. */
-function AutumnTree() {
+function AutumnTree({ sizes }) {
     return (
         <svg
             aria-hidden="true"
             viewBox="0 0 160 200"
-            style={{ position: 'absolute', left: '2%', bottom: '1.5vh', height: '20vh', zIndex: 1, overflow: 'visible' }}
+            style={{ position: 'absolute', left: '2%', bottom: sizes.vh(1.5), height: sizes.vh(20), zIndex: 1, overflow: 'visible' }}
         >
             <path d="M74 200 L76 120 L60 96 M77 130 L98 100" stroke="#6b4a2e" strokeWidth="10" strokeLinecap="round" fill="none" />
             <circle cx="80" cy="70" r="48" fill="#d9883d" />
@@ -418,12 +459,12 @@ function AutumnTree() {
 }
 
 /** En julestjerne som henger i en snor fra toppen, oppe til høyre ved logoen. */
-function HangingStar() {
+function HangingStar({ sizes }) {
     return (
         <svg
             aria-hidden="true"
             viewBox="0 0 120 240"
-            style={{ position: 'absolute', right: '7%', top: 0, height: '21vh', zIndex: 1, overflow: 'visible' }}
+            style={{ position: 'absolute', right: '7%', top: 0, height: sizes.vh(21), zIndex: 1, overflow: 'visible' }}
         >
             <GlowDefs />
             <line x1="60" y1="0" x2="60" y2="118" stroke="#6b6fa6" strokeWidth="2" />
@@ -463,6 +504,8 @@ const SWAG = 540;
 const SAG = 34;
 const LIGHTS_WIDTH = SWAG * 4;
 const BULB_SCALE = 1.25;
+/** Høyden på julelysene i piksler, i bildet i full størrelse. */
+const LIGHTS_HEIGHT = 130;
 const BULB_COLORS = ['coral', 'gold', 'white', 'mint'];
 // Små faste avvik, så pærene henger litt ujevnt, som en håndtegnet strek.
 const WOBBLE = [-3, 2, -2, 3];
@@ -474,13 +517,13 @@ const BULBS = [0, 1, 2, 3].flatMap((swag) =>
     })),
 ).map((bulb, i) => ({ ...bulb, tilt: bulb.tilt + WOBBLE[i % WOBBLE.length], color: BULB_COLORS[i % BULB_COLORS.length] }));
 
-function ChristmasLights() {
+function ChristmasLights({ sizes }) {
     return (
         <svg
             aria-hidden="true"
             viewBox={`0 0 ${LIGHTS_WIDTH} 130`}
             preserveAspectRatio="xMidYMin slice"
-            style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: 130, zIndex: 3, overflow: 'visible' }}
+            style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: LIGHTS_HEIGHT * sizes.scale, zIndex: 3, overflow: 'visible' }}
         >
             <GlowDefs />
             <g fill="none" stroke="#6b6fa6" strokeWidth="3.5" strokeLinecap="round">
