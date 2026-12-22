@@ -5,6 +5,8 @@ import { landscapeOf } from '../boards/season';
 import ErrorBoundary from './ErrorBoundary';
 import Falling, { FALLING_BY_SEASON } from './Falling';
 import OpeningHours from './OpeningHours';
+import TopLogo from './TopLogo';
+import { logoArea } from './topLogoSize';
 
 /**
  * Logoen og velkomstmeldingen som ett bilde: én himmel fra toppen av skjermen
@@ -30,9 +32,10 @@ import OpeningHours from './OpeningHours';
  * Skjermen kan ikke trykkes på, så her er ingen trykke-effekter.
  *
  * Bildet har sin egen mørke himmel, så logoen er alltid den hvite og korale og
- * teksten hvit. `topSurface` gjelder de andre slidene i toppfeltet (se
- * TopField.jsx), ikke bildet. `middleSurface` lagres fortsatt, men ingenting
- * leser den.
+ * teksten hvit. Logoen er `TopLogo`, den samme som på de andre slidene i
+ * toppfeltet, så den står i ro når karusellen bytter. `topSurface` gjelder de
+ * andre slidene (se TopField.jsx), ikke bildet. `middleSurface` lagres
+ * fortsatt, men ingenting leser den.
  *
  * Skjermen i Bergen står på høykant (1080×1920), men tavla skal også se riktig
  * ut liggende. Pynten plasseres derfor i vh, og landskapet beskjæres på sidene
@@ -44,7 +47,7 @@ import OpeningHours from './OpeningHours';
  * forsvinner. Ikke sentrer innholdet: da klippes det fra begge kanter, og det
  * alvorligste varselet ryker først.
  */
-const LOGO_AREA = '36vh';
+
 /** Hvor høyt landskapet nederst er, i vh. Teksten står over det, dyrene i det. */
 const GROUND = 11;
 
@@ -53,16 +56,15 @@ const GROUND = 11;
  * fast høyde (`TOP_FIELD_HEIGHT` i TopField.jsx, 42vh). Med logoen på faste
  * 36vh var det rundt 6vh igjen til hilsenen, og overskriften forsvant.
  *
- * Logoen får da en andel av feltet i stedet for 36vh, og alt det andre som er
- * målt i vh — bakken, dyrene, sola, skyene, treet, stjernen og julelysene —
- * krympes med `COMPACT_SCALE`, så bildet henger sammen. Teksten krympes ikke:
- * den skal leses like godt som ellers. Målt på høykant 1080×1920 med ett
- * varsel, overskrift, hilsen og åpningstider: alt får plass i 42vh.
+ * Logoen får da et lavere område (`COMPACT_LOGO_AREA` i topLogoSize.js), og alt
+ * det andre som er målt i vh — bakken, dyrene, sola, skyene, treet, stjernen og
+ * julelysene — krympes med `COMPACT_SCALE`, så bildet henger sammen. Teksten
+ * krympes ikke: den skal leses like godt som ellers. Målt på høykant 1080×1920
+ * med ett varsel, overskrift, hilsen og åpningstider: alt får plass i 42vh.
  *
  * Bildet i full størrelse regner alt med skala 1, og gir nøyaktig de samme
  * verdiene som før kompakt-modusen kom.
  */
-const COMPACT_LOGO_AREA = '22%';
 const COMPACT_SCALE = 0.55;
 
 /*
@@ -98,7 +100,7 @@ function sceneSizes(compact) {
     const scale = compact ? COMPACT_SCALE : 1;
     return {
         scale,
-        logoArea: compact ? COMPACT_LOGO_AREA : LOGO_AREA,
+        logoArea: logoArea(compact),
         vh: (value) => `${value * scale}vh`,
     };
 }
@@ -151,9 +153,7 @@ function WelcomeScene({ alertSlot, heading, greetingText, openingHoursDays, show
             {season === 'autumn' && <AutumnTree sizes={sizes} />}
             {christmas && <HangingStar sizes={sizes} />}
 
-            <div style={{ position: 'relative', zIndex: 2, height: sizes.logoArea, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <img src="/logo.svg" alt="Entur" style={{ maxHeight: '50%', maxWidth: '50%' }} />
-            </div>
+            <TopLogo compact={compact} mode="dark" />
 
             {/* marginTop: auto setter velkomstmeldingen ned på bakken når bildet
                 er høyere enn innholdet (når bildet fyller feltet). */}

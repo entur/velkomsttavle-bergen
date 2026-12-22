@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Samme logo som logo.svg, men med mørkeblått ordmerke i stedet for hvitt,
-     slik at den kan stå på lys bakgrunn (admin-sidene). Kiosken bruker
-     logo.svg på mørkeblått felt. Fargene er @entur/tokens
+     slik at den kan stå på lys bakgrunn (admin-sidene, og lyse flater
+     i toppfeltet på kiosken). Mørke flater bruker logo.svg. Fargene er @entur/tokens
      base.light.baseColors: frame.contrast (#181c56) og frame.highlight (#ff5959). -->
 <svg version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
 	 viewBox="0 0 800 400" style="enable-background:new 0 0 800 400;" xml:space="preserve">

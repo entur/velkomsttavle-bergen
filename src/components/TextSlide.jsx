@@ -1,29 +1,29 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Contrast } from '@entur/layout';
 import { Heading1, LeadParagraph } from '@entur/typography';
 
 import { illustrationSrc } from '../illustrations/illustrations';
-import ErrorBoundary from './ErrorBoundary';
+import SlideSurface from './SlideSurface';
 
 /**
  * En side med tittel, tekst og eventuelt en illustrasjon fra Linje, på flaten
  * til feltet den står i. Kan stå både i toppen og i midten.
  *
- * Sliden måles med ResizeObserver (Chromium 64+), ikke med
- * `matchMedia('(orientation: portrait)')`. Den spørringen måler hele skjermen,
- * og på høykant er toppfeltet likevel bredere enn det er høyt. Det er feltet
- * som avgjør om illustrasjonen står over teksten eller til venstre for den.
+ * Flaten og målingen ligger i `SlideSurface`. Det er feltet, ikke skjermen, som
+ * avgjør om illustrasjonen står over teksten eller til venstre for den.
  *
- * Skriften regnes ut fra den korteste siden av sliden, slik julekalenderen
+ * Skriften regnes ut fra den korteste siden av hele flaten, slik julekalenderen
  * gjør med rutene sine: den samme sliden skal kunne leses fra andre siden av
  * rommet i et toppfelt på 42vh og i en midtkarusell, på høykant og liggende.
- * Målt på høykant 1080×1920: i toppfeltet med ett varsel over blir tittelen
- * rundt 45 piksler og teksten rundt 30, mot 28 i avgangslista og 56 for
- * temperaturen i værvisningen.
+ * Den regnes ikke av plassen under logoen og varslene. Ellers ville de gjort
+ * all tekst mindre, også når det er god plass. Illustrasjonen og luften rundt
+ * regnes av plassen som er igjen. Målt på høykant 1080×1920: i toppfeltet på
+ * 42vh, med logo og ett varsel, blir tittelen rundt 55 piksler og teksten
+ * rundt 36, mot 28 i avgangslista og 56 for temperaturen i værvisningen.
  *
  * En full side (60 tegn tittel, 280 tegn tekst og en illustrasjon) får ikke
  * plass i den størrelsen i et felt på 42vh. Da krymper skriften i steg til den
- * får det, ned til halvparten (`MIN_FIT`). Under det klippes den nederst, som
+ * får det, ned til halvparten (`MIN_FIT`). Målt med logo og ett varsel: teksten
+ * blir 29 piksler, og alt er synlig. Under halvparten klippes den nederst, som
  * resten av tavla: innholdet sentreres med `margin: auto`, ikke med
  * `justify-content: center`. Auto-marger blir null når innholdet er for høyt,
  * så det renner over bare nedover. Med `center` renner det over i begge ender,
@@ -32,11 +32,10 @@ import ErrorBoundary from './ErrorBoundary';
  * Tilpasningen måles med skriften som er lastet da. Kommer webfonten senere,
  * blir teksten bredere og kan bli klippet, og kiosken laster seg aldri på
  * nytt. Derfor tilpasses det én gang til når `document.fonts.ready` er løst
- * (Chromium 35+).
+ * (Chromium 35+), men bare når fontene ikke er lastet fra før.
  *
- * `above` er noe som skal stå øverst på flaten, over den målte sliden:
- * varslene, når sliden står i toppfeltet. Flaten og `Contrast` er da én og
- * samme wrapper for begge.
+ * `above` er det som skal stå øverst på flaten, over teksten: logoen og
+ * varslene, når sliden står i toppfeltet. I midten er den tom.
  */
 const TITLE_SCALE = 0.068;
 const BODY_SCALE = 0.045;
@@ -50,93 +49,31 @@ const MIN_FIT = 0.5;
 const FIT_STEP = 0.9;
 
 function TextSlide({ title, body, illustration, palette, above = null }) {
-    const boxRef = useRef(null);
-    const [size, setSize] = useState(null);
-    // Øker når webfontene er lastet, og starter tilpasningen på nytt.
-    const [fontsLoaded, setFontsLoaded] = useState(0);
-
-    useEffect(() => {
-        const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
-        if (!fonts || !fonts.ready || typeof fonts.ready.then !== 'function') {
-            return undefined;
-        }
-        let mounted = true;
-        fonts.ready.then(() => {
-            if (mounted) {
-                setFontsLoaded((count) => count + 1);
-            }
-        });
-        return () => {
-            mounted = false;
-        };
-    }, []);
-
-    // Layout-effekt, ikke vanlig effekt: første måling skjer før skjermen
-    // tegnes, så sliden aldri vises et øyeblikk uten innhold eller med
-    // illustrasjonen på feil side.
-    useLayoutEffect(() => {
-        const element = boxRef.current;
-        if (!element) {
-            return undefined;
-        }
-        const measure = () => {
-            const width = element.clientWidth;
-            const height = element.clientHeight;
-            setSize((previous) => (
-                previous && previous.width === width && previous.height === height ? previous : { width, height }
-            ));
-        };
-        measure();
-        const observer = new ResizeObserver(measure);
-        observer.observe(element);
-        return () => observer.disconnect();
-    }, []);
-
-    // Den mørke varianten av Entur-komponentene følger `Contrast`. Bakgrunnen
-    // settes likevel her, så den er feltets flate og ikke Contrast sin egen.
-    const Surface = palette.mode === 'dark' ? Contrast : 'div';
     const src = illustration ? illustrationSrc(illustration, palette.mode) : null;
 
     return (
-        <Surface
-            style={{
-                width: '100%',
-                height: '100%',
-                boxSizing: 'border-box',
-                overflow: 'hidden',
-                display: 'flex',
-                flexDirection: 'column',
-                backgroundColor: palette.background,
-                color: palette.text,
-            }}
-        >
-            {above && <div style={{ flex: '0 0 auto' }}>{above}</div>}
-            <div ref={boxRef} style={{ flex: 1, minHeight: 0, width: '100%', overflow: 'hidden' }}>
-                {size && size.width > 0 && size.height > 0 && (
-                    // Nøkkelen starter tilpasningen på nytt når feltet eller
-                    // teksten endrer seg, eller webfontene er lastet, og
-                    // ikke ellers.
-                    // Grensen står rundt innholdet, ikke rundt hele flaten, så
-                    // en feil her ikke tar med seg varslene i `above`.
-                    <ErrorBoundary>
-                        <Content
-                            key={`${size.width}x${size.height}|${title}|${body}|${src}|${fontsLoaded}`}
-                            title={title}
-                            body={body}
-                            src={src}
-                            palette={palette}
-                            size={size}
-                        />
-                    </ErrorBoundary>
-                )}
-            </div>
-        </Surface>
+        <SlideSurface palette={palette} above={above}>
+            {({ box, surface }) => (
+                // Nøkkelen starter tilpasningen på nytt når feltet eller
+                // teksten endrer seg, og ikke ellers.
+                <Content
+                    key={`${box.width}x${box.height}|${surface.width}x${surface.height}|${title}|${body}|${src}`}
+                    title={title}
+                    body={body}
+                    src={src}
+                    palette={palette}
+                    box={box}
+                    surface={surface}
+                />
+            )}
+        </SlideSurface>
     );
 }
 
-function Content({ title, body, src, palette, size }) {
+function Content({ title, body, src, palette, box, surface }) {
     const contentRef = useRef(null);
     const [fit, setFit] = useState(1);
+    const [fontsLoaded, setFontsLoaded] = useState(false);
 
     // Krymper skriften et steg om innholdet er høyere enn sliden. Layout-effekt,
     // så stegene tas før skjermen tegnes og ingen ser teksten hoppe.
@@ -145,17 +82,38 @@ function Content({ title, body, src, palette, size }) {
         if (element && fit > MIN_FIT && element.scrollHeight > element.clientHeight + 1) {
             setFit(Math.max(MIN_FIT, fit * FIT_STEP));
         }
-    }, [fit]);
+    }, [fit, fontsLoaded]);
 
-    const unit = Math.min(size.width, size.height);
+    // Når webfonten kommer etter første tilpasning, måles det én gang til.
+    // Effekten står her og ikke i TextSlide: nettleseren begynner å laste en
+    // font først når tekst som bruker den er lagt ut, og før det står
+    // `status` til «loaded» uten at noe er lastet.
+    useEffect(() => {
+        const { fonts } = document;
+        if (!fonts || !fonts.ready || fonts.status === 'loaded') {
+            return undefined;
+        }
+        let mounted = true;
+        fonts.ready.then(() => {
+            if (mounted) {
+                setFit(1);
+                setFontsLoaded(true);
+            }
+        });
+        return () => {
+            mounted = false;
+        };
+    }, []);
+
+    const unit = Math.min(surface.width, surface.height);
     const titlePx = Math.round(fit * clamp(unit * TITLE_SCALE, MIN_TITLE_PX, MAX_TITLE_PX));
     const bodyPx = Math.round(fit * clamp(unit * BODY_SCALE, MIN_BODY_PX, MAX_BODY_PX));
-    const padding = Math.round(unit * PADDING_SCALE);
+    const padding = Math.round(Math.min(box.width, box.height) * PADDING_SCALE);
     // Høyere enn bred: illustrasjonen over teksten. Ellers til venstre.
-    const stacked = size.height > size.width;
+    const stacked = box.height > box.width;
     const illustrationPx = Math.round(stacked
-        ? Math.min(size.width * 0.6, size.height * 0.3)
-        : Math.min(size.width * 0.3, size.height * 0.8));
+        ? Math.min(box.width * 0.6, box.height * 0.3)
+        : Math.min(box.width * 0.3, box.height * 0.8));
 
     return (
         <div ref={contentRef} style={{

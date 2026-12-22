@@ -1,8 +1,11 @@
+import { Contrast } from '@entur/layout';
+
 import { useBoardAlerts } from '../alerts/useBoardAlerts';
 import AlertBanner from './AlertBanner';
 import Carousel from './Carousel';
 import ErrorBoundary from './ErrorBoundary';
 import TextSlide from './TextSlide';
+import TopLogo from './TopLogo';
 import WelcomeScene from './WelcomeScene';
 
 /** Elementtypene toppfeltet kan rendre. */
@@ -21,7 +24,11 @@ const TOP_TYPES = ['welcome', 'text'];
 export const TOP_FIELD_HEIGHT = '42vh';
 
 /**
- * Toppfeltet: velkomstbildet, tekstsider og varslene.
+ * Toppfeltet: logoen, varslene, og velkomstbildet eller tekstsider.
+ *
+ * Entur-logoen står alltid øverst, uansett hva feltet viser. Den har samme
+ * plass og størrelse på alle sidene (`TopLogo`), så den står i ro når
+ * karusellen bytter.
  *
  * Varslene abonneres på her, én gang, og ikke i banneret. Da kobles de ikke til
  * på nytt hver gang karusellen bytter slide og banneret flytter seg.
@@ -32,10 +39,12 @@ export const TOP_FIELD_HEIGHT = '42vh';
  *   høyden fra `sceneHeight` i WelcomeScene.jsx og varslene inne i bildet.
  *   En tavle med bare velkomstbildet skal se ut nøyaktig som før toppen ble en
  *   karusell.
- * - **Ingen aktive elementer.** Bare varslene, øverst på skjermen.
- * - **Ellers** en karusell med `topSurface`. Varslene står øverst i feltet,
- *   over sliden. Er velkomstbildet sliden, står de inne i bildet som før.
- *   Har feltet fast høyde (det er et midtfelt under), tegnes bildet kompakt.
+ * - **Ingen aktive elementer.** Logoen og varslene i en smal stripe på
+ *   `topSurface`. Er midten også tom, fyller stripa skjermen.
+ * - **Ellers** en karusell med `topSurface`. Logoen og varslene står øverst på
+ *   tekstsiden. Er velkomstbildet sliden, står de inne i bildet som før. Har
+ *   feltet fast høyde (det er et midtfelt under), tegnes logoen og bildet
+ *   kompakt.
  */
 function TopField({ boardId, elements: allElements, palette, welcomeProps, hasMiddle, hasBottom }) {
     const alerts = useBoardAlerts(boardId);
@@ -49,11 +58,16 @@ function TopField({ boardId, elements: allElements, palette, welcomeProps, hasMi
         </ErrorBoundary>
     );
 
-    // Uten elementer står varslene alene øverst på skjermen. Samme luft over
-    // som på tekstsidene, ellers ligger banneret klistret mot skjermkanten.
-    // Ingen varsler, ingen luft: da skal midtfeltet starte helt øverst.
+    // Stripa er like høy som innholdet, så midtfeltet får resten. Uten midtfelt
+    // fyller den skjermen, ellers sto resten av skjermen tom.
     if (elements.length === 0) {
-        return alerts.length > 0 ? <div style={{ paddingTop: '1.5rem' }}>{alertSlot}</div> : alertSlot;
+        const Surface = palette.mode === 'dark' ? Contrast : 'div';
+        return (
+            <Surface style={{ flex: hasMiddle ? '0 0 auto' : 1, width: '100vw', backgroundColor: palette.background, color: palette.text }}>
+                <TopLogo compact mode={palette.mode} />
+                {alertSlot}
+            </Surface>
+        );
     }
 
     if (elements.length === 1 && elements[0].type === 'welcome') {
@@ -93,17 +107,23 @@ function TopField({ boardId, elements: allElements, palette, welcomeProps, hasMi
         if (element.type === 'text') {
             return {
                 id: element.id,
-                // Varslene går inn i tekstsiden, så flaten og `Contrast` er én
-                // wrapper for begge. Ingen ErrorBoundary rundt hele sliden:
-                // TextSlide har en rundt innholdet sitt, og `alertSlot` sin egen,
-                // så en feil i teksten tar ikke med seg varslene.
+                // Logoen og varslene går inn i tekstsiden, så flaten og
+                // `Contrast` er én wrapper for alt. Ingen ErrorBoundary rundt
+                // hele sliden: TextSlide har en rundt innholdet sitt, og
+                // `alertSlot` sin egen, så en feil i teksten tar ikke med seg
+                // logoen og varslene.
                 node: (
                     <TextSlide
                         title={element.title}
                         body={element.body}
                         illustration={element.illustration}
                         palette={palette}
-                        above={alerts.length > 0 ? <div style={{ paddingTop: '1.5rem' }}>{alertSlot}</div> : null}
+                        above={(
+                            <>
+                                <TopLogo compact={fixedHeight} mode={palette.mode} />
+                                {alertSlot}
+                            </>
+                        )}
                     />
                 ),
             };

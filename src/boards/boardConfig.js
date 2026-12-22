@@ -30,14 +30,14 @@ import {
 } from './surfaces.js';
 
 /**
- * Hva som sto i toppen, da det var et valg. Toppen viser nå alltid logoen i
- * velkomstbildet (`WelcomeScene.jsx`), og valget er borte fra admin.
+ * Hva som sto i toppen, da det var et valg. Toppen viser nå alltid logoen
+ * (`TopLogo.jsx`), og valget er borte fra admin.
  *
  * Feltet `top.kind` normaliseres og lagres likevel som før, fordi
  * firestore.rules krever det (`d.top.kind in ['video', 'logo']`). Ingenting på
  * skjermen leser det. Det samme gjelder `middleSurface`. `topSurface` leses
- * igjen: den er flaten bak tekstsidene i toppkarusellen (`TopField.jsx`), mens
- * velkomstbildet fortsatt har sin egen himmel.
+ * igjen: den er flaten bak alt i toppen (`TopField.jsx`) unntatt velkomstbildet,
+ * som fortsatt har sin egen himmel.
  */
 export const TOP_KINDS = ['video', 'logo'];
 
