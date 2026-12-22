@@ -140,6 +140,7 @@ service cloud.firestore {
     // nytt av alle. Uten rev, eller uten versjonsledd i den, er versjonen 1.
     function modelVersion(d) {
       return d.keys().hasAny(['screen'])
+        && d.screen is map
         && d.screen.keys().hasAny(['rev'])
         && d.screen.rev is string
         && d.screen.rev.matches('^[0-9]+-[a-z0-9]+$')
