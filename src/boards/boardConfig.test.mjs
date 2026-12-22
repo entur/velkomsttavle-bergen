@@ -8,6 +8,9 @@ import {
     FIELDS,
     FIELD_LIMITS,
     MODULE_LABELS,
+    STATUS_CHECKS_MAX,
+    STATUS_NAME_MAX_LENGTH,
+    STATUS_TITLE_MAX_LENGTH,
     TEXT_BODY_MAX_LENGTH,
     TEXT_TITLE_MAX_LENGTH,
     boardHeading,
@@ -968,5 +971,78 @@ describe('MODULE_LABELS', () => {
         }
         assert.equal(MODULE_LABELS.welcome, 'Velkomstbilde');
         assert.equal(MODULE_LABELS.text, 'Tekstside');
+    });
+});
+
+describe('driftsstatus', () => {
+    const URL_A = 'https://api.entur.io/products/actuator/health';
+    const check = (id, extra = {}) => ({ id, name: 'Products', url: URL_A, ...extra });
+    const status = (extra = {}) => ({
+        id: 'status', type: 'status', schedule: null, title: 'Våre tjenester', checks: [check('a')], ...extra,
+    });
+    const screenWith = (screen) => normalizeBoardConfig('t', { screen }).screen;
+    const topChecks = (checks) => screenWith({ top: [status({ checks })] }).top[0].checks;
+
+    it('står bare i toppen, og bare én gang', () => {
+        assert.deepEqual(ELEMENT_TYPES.status, { fields: ['top'], multiple: false });
+        assert.equal(MODULE_LABELS.status, 'Driftsstatus');
+        const screen = screenWith({
+            top: [status(), status({ id: 'nummer-to' })],
+            middle: [status({ id: 'i-midten' })],
+        });
+        assert.deepEqual(screen.top, [status()]);
+        assert.deepEqual(screen.middle, []);
+        assert.deepEqual(screenWith({ middle: [status()] }).middle, []);
+    });
+
+    it('trimmer og kapper tittel, navn og adresse', () => {
+        const [element] = screenWith({
+            top: [status({
+                title: ` ${'t'.repeat(STATUS_TITLE_MAX_LENGTH + 1)} `,
+                checks: [check('a', { name: 'n'.repeat(STATUS_NAME_MAX_LENGTH + 1), url: ` ${URL_A} ` })],
+            })],
+        }).top;
+        assert.equal(element.title, 't'.repeat(60));
+        assert.deepEqual(element.checks, [check('a', { name: 'n'.repeat(40) })]);
+    });
+
+    it('dropper sjekker uten navn eller gyldig adresse', () => {
+        const checks = topChecks([
+            null,
+            'tull',
+            check('uten-navn', { name: '  ' }),
+            check('tall-url', { url: 42 }),
+            check('http', { url: 'http://entur.io/health' }),
+            check('ok'),
+        ]);
+        assert.deepEqual(checks, [check('ok')]);
+    });
+
+    it('dropper elementet når ingen sjekker er igjen', () => {
+        for (const checks of [[], [null], undefined, 'tull', { 0: check('a') }]) {
+            assert.deepEqual(screenWith({ top: [status({ checks })] }).top, []);
+        }
+    });
+
+    it('tar høyst ti sjekker', () => {
+        const checks = topChecks(Array.from({ length: 11 }, (_, i) => check(`sjekk-${i}`)));
+        assert.equal(STATUS_CHECKS_MAX, 10);
+        assert.equal(checks.length, 10);
+        assert.equal(checks[9].id, 'sjekk-9');
+    });
+
+    it('gir hver sjekk en unik og gyldig id', () => {
+        const ids = topChecks([check('a'), check('a'), check('IKKE GYLDIG'), check(undefined)]).map((c) => c.id);
+        assert.equal(new Set(ids).size, 4);
+        assert.equal(ids[0], 'a');
+        ids.forEach((id) => assert.match(id, ELEMENT_ID_PATTERN));
+    });
+
+    it('rører ikke de gamle feltene', () => {
+        const welcome = { id: 'velkomst', type: 'welcome', greeting: 'auto' };
+        assert.deepEqual(
+            legacyFieldsFrom(screenWith({ top: [welcome, status()] })),
+            legacyFieldsFrom(screenWith({ top: [welcome] })),
+        );
     });
 });

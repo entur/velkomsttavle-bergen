@@ -299,3 +299,48 @@ describe('julekalenderen', () => {
         }
     });
 });
+
+describe('driftsstatus', () => {
+    const URL_OK = 'https://api.entur.io/products/actuator/health';
+    const check = (extra = {}) => ({ id: 'a', name: 'Products', url: URL_OK, ...extra });
+    const statusErrors = (changes) => withElement('top', 'status', { checks: [check()], ...changes }).errors;
+
+    it('godtar en tjeneste med navn og adresse, uten tittel', () => {
+        assert.deepEqual(statusErrors({}), {});
+        assert.deepEqual(statusErrors({
+            title: ` ${'t'.repeat(60)} `,
+            checks: [check({ name: ` ${'n'.repeat(40)} `, url: ` ${URL_OK} ` })],
+        }), {});
+    });
+
+    it('krever minst én tjeneste', () => {
+        assert.deepEqual(statusErrors({ checks: [] }), { checks: 'Legg til minst én tjeneste' });
+    });
+
+    it('setter en øvre grense på tittelen', () => {
+        assert.deepEqual(statusErrors({ title: 't'.repeat(61) }), { title: 'Tittel kan være maks 60 tegn' });
+    });
+
+    it('krever et navn som ikke er for langt', () => {
+        assert.deepEqual(statusErrors({ checks: [check({ name: '  ' })] }), { 'check-a-name': 'Navn er påkrevd' });
+        assert.deepEqual(
+            statusErrors({ checks: [check({ name: 'n'.repeat(41) })] }),
+            { 'check-a-name': 'Navn kan være maks 40 tegn' },
+        );
+    });
+
+    it('krever en https-adresse, og sier det samme når den er tom', () => {
+        for (const url of ['', 'http://entur.io/health', 'entur.io/health']) {
+            assert.deepEqual(
+                statusErrors({ checks: [check({ url })] }),
+                { 'check-a-url': 'Skriv en adresse som starter med https://' },
+                url,
+            );
+        }
+    });
+
+    it('viser feilene på riktig tjeneste', () => {
+        const errors = statusErrors({ checks: [check(), check({ id: 'b', name: '', url: '' })] });
+        assert.deepEqual(Object.keys(errors), ['check-b-name', 'check-b-url']);
+    });
+});

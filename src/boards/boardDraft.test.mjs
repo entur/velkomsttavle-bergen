@@ -10,6 +10,7 @@ import {
     draftFrom,
     elementSummary,
     moveElement,
+    newCheck,
     removeElement,
     scheduleFromDraft,
     updateElement,
@@ -516,5 +517,51 @@ describe('canEditOption', () => {
         assert.equal(canEditOption(door, 1, true), false);
         assert.equal(canEditOption(door, 2, true), true);
         assert.equal(canEditOption(door, 1, false), true);
+    });
+});
+
+describe('driftsstatus i draften', () => {
+    const checks = [
+        { id: 'a', name: 'Products', url: 'https://api.entur.io/products/actuator/health' },
+        { id: 'b', name: 'Orders', url: 'https://api.entur.io/orders/actuator/health' },
+    ];
+    const statusBoard = () => normalizeBoardConfig('x', {
+        name: 'Tavla',
+        placeName: 'Bergen',
+        screen: { top: [{ id: 'status', type: 'status', title: 'Våre tjenester', checks }] },
+    });
+
+    it('går rundturen uten tap', () => {
+        const board = statusBoard();
+        assert.equal(board.screen.top[0].checks.length, 2);
+        assert.deepEqual(configFrom(draftFrom(board)), board);
+    });
+
+    it('trimmer tittel, navn og adresse før lagring', () => {
+        const draft = updateElement(draftFrom(statusBoard()), 'top', 'status', {
+            title: '  Drift  ',
+            checks: [{ id: 'a', name: ` ${'n'.repeat(40)} `, url: `  ${checks[0].url}  ` }],
+        });
+        const [element] = configFrom(draft).screen.top;
+        assert.equal(element.title, 'Drift');
+        assert.deepEqual(element.checks, [{ id: 'a', name: 'n'.repeat(40), url: checks[0].url }]);
+    });
+
+    it('lager et nytt element med tom tittel og én tom sjekk, bare én gang', () => {
+        const draft = addElement(tomDraft(), 'top', 'status', { id: 'ny' });
+        const added = element(draft, 'top', 'ny');
+        assert.equal(added.title, '');
+        assert.equal(added.checks.length, 1);
+        assert.deepEqual(added.checks[0], { id: added.checks[0].id, name: '', url: '' });
+        assert.match(added.checks[0].id, /^[a-z0-9]{8}$/);
+        assert.equal(availableTypes(draft, 'top').includes('status'), false);
+        assert.equal(availableTypes(tomDraft(), 'top').includes('status'), true);
+        assert.notEqual(newCheck().id, newCheck().id);
+    });
+
+    it('teller tjenestene på kortet', () => {
+        const card = (count) => elementSummary({ type: 'status', checks: Array.from({ length: count }, newCheck) });
+        assert.equal(card(1), '1 tjeneste');
+        assert.equal(card(3), '3 tjenester');
     });
 });

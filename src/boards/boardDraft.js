@@ -79,6 +79,11 @@ function scheduleDraftFrom(schedule) {
 }
 
 const TO_DRAFT = {
+    // Nye objekter, så skjemaet aldri endrer tavla det ble lastet fra.
+    status: (element) => ({
+        title: element.title,
+        checks: element.checks.map((check) => ({ ...check })),
+    }),
     welcome: (element) => ({
         greetingMode: greetingModeOf(element.greeting),
         greetingText: element.greeting !== null && element.greeting !== GREETING_AUTO ? element.greeting : '',
@@ -194,6 +199,14 @@ export function scheduleFromDraft(schedule) {
 }
 
 const FROM_DRAFT = {
+    status: (element) => ({
+        title: trimmed(element.title),
+        checks: element.checks.map((check) => ({
+            id: check.id,
+            name: trimmed(check.name),
+            url: trimmed(check.url),
+        })),
+    }),
     welcome: (element) => ({
         greeting: greetingFrom(element),
         openingHours: element.openingHoursEnabled ? element.days : null,
@@ -287,7 +300,14 @@ export function addElement(draft, field, type, { year, id } = {}) {
     return withField(draft, field, draft.screen[field].concat([element]));
 }
 
+/** En tom rad i driftsstatusen. */
+export function newCheck() {
+    return { id: newElementId(), name: '', url: '' };
+}
+
 const EMPTY = {
+    // Én tom rad, så det er synlig hva som skal fylles inn.
+    status: () => ({ title: '', checks: [newCheck()] }),
     welcome: () => ({
         greetingMode: 'auto',
         greetingText: '',
@@ -378,6 +398,8 @@ export function elementSummary(element, { now = new Date() } = {}) {
         return trimmed(element.stopPlaceName) || 'Ingen holdeplass valgt';
     case 'advent':
         return trimmed(element.year) === '' ? 'Julekalender' : `Julekalender ${trimmed(element.year)}`;
+    case 'status':
+        return element.checks.length === 1 ? '1 tjeneste' : `${element.checks.length} tjenester`;
     default:
         return '';
     }

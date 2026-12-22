@@ -16,11 +16,14 @@ import {
     GREETING_TEXT_MAX_LENGTH,
     NAME_MAX_LENGTH,
     PLACE_NAME_MAX_LENGTH,
+    STATUS_NAME_MAX_LENGTH,
+    STATUS_TITLE_MAX_LENGTH,
     TEXT_BODY_MAX_LENGTH,
     TEXT_TITLE_MAX_LENGTH,
     isValidStopPlaceId,
 } from './boardConfig.js';
 import { SURFACES } from './surfaces.js';
+import { isHealthUrl } from '../health/healthUrl.js';
 import {
     ADVENT_MIN_OPTIONS,
     ADVENT_OPTION_MAX_LENGTH,
@@ -114,6 +117,27 @@ function elementErrorsOf(element) {
 }
 
 const TYPE_CHECKS = {
+    // Normaliseringen dropper en rad uten navn eller gyldig adresse, så hver
+    // rad må sies fra om her. Ellers forsvinner den i stillhet ved lagring.
+    status: (element, errors) => {
+        if (trimmed(element.title).length > STATUS_TITLE_MAX_LENGTH) {
+            errors.title = `Tittel kan være maks ${STATUS_TITLE_MAX_LENGTH} tegn`;
+        }
+        if (element.checks.length === 0) {
+            errors.checks = 'Legg til minst én tjeneste';
+        }
+        for (const check of element.checks) {
+            const name = trimmed(check.name);
+            if (name.length === 0) {
+                errors[`check-${check.id}-name`] = 'Navn er påkrevd';
+            } else if (name.length > STATUS_NAME_MAX_LENGTH) {
+                errors[`check-${check.id}-name`] = `Navn kan være maks ${STATUS_NAME_MAX_LENGTH} tegn`;
+            }
+            if (!isHealthUrl(trimmed(check.url))) {
+                errors[`check-${check.id}-url`] = 'Skriv en adresse som starter med https://';
+            }
+        }
+    },
     welcome: (element, errors) => {
         if (element.greetingMode === 'text') {
             const text = trimmed(element.greetingText);

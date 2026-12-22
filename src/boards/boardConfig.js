@@ -22,6 +22,7 @@ import { newElementId } from './elementId.js';
 import { normalizeDays } from './openingHours.js';
 import { normalizeSchedule } from './schedule.js';
 import { normalizeSeasons } from './season.js';
+import { isHealthUrl } from '../health/healthUrl.js';
 import { isIllustrationId } from '../illustrations/illustrations.js';
 import {
     DEFAULT_BOTTOM_SURFACE,
@@ -51,6 +52,7 @@ export const MODULE_LABELS = {
     advent: 'Julekalender',
     welcome: 'Velkomstbilde',
     text: 'Tekstside',
+    status: 'Driftsstatus',
 };
 
 /** Feltene på skjermen, ovenfra og ned. */
@@ -67,7 +69,8 @@ export const FIELD_LIMITS = { top: 12, middle: 12, bottom: 1 };
  *
  * Bare tekstsiden kan stå flere ganger. Været og avgangene har én polling i
  * `App`, julekalenderen har én fasit per tavle og dato, og det finnes bare én
- * plantegning. Velkomstbildet er ett bilde.
+ * plantegning. Velkomstbildet er ett bilde. Driftsstatusen samler alle
+ * tjenestene i ett element.
  */
 export const ELEMENT_TYPES = {
     welcome: { fields: ['top'], multiple: false },
@@ -76,10 +79,14 @@ export const ELEMENT_TYPES = {
     floorplan: { fields: ['middle'], multiple: false },
     departures: { fields: ['middle'], multiple: false },
     advent: { fields: ['middle'], multiple: false },
+    status: { fields: ['top'], multiple: false },
 };
 
 export const TEXT_TITLE_MAX_LENGTH = 60;
 export const TEXT_BODY_MAX_LENGTH = 280;
+export const STATUS_TITLE_MAX_LENGTH = 60;
+export const STATUS_NAME_MAX_LENGTH = 40;
+export const STATUS_CHECKS_MAX = 10;
 
 /** Id-ene genereres i admin og er nøkkelen i React og i admin-raden. */
 export const ELEMENT_ID_PATTERN = /^[a-z0-9-]{1,40}$/;
@@ -461,10 +468,43 @@ const MODULE_NORMALIZERS = {
 };
 
 /**
+ * Sjekkene i en driftsstatus. Uten navn er det ingenting å vise, og uten en
+ * gyldig adresse ingenting å spørre, så begge deler faller bort. Id-ene skal
+ * bare være unike innenfor elementet.
+ */
+function statusChecks(value) {
+    const ids = new Set();
+    const result = [];
+    (Array.isArray(value) ? value : []).forEach((raw, index) => {
+        if (result.length >= STATUS_CHECKS_MAX || !isPlainObject(raw)) {
+            return;
+        }
+        const name = asText(raw.name, STATUS_NAME_MAX_LENGTH);
+        // Adressen kappes ikke som tekstene: en avkortet adresse peker et annet sted.
+        const url = typeof raw.url === 'string' ? raw.url.trim() : '';
+        if (name === '' || !isHealthUrl(url)) {
+            return;
+        }
+        const wanted = typeof raw.id === 'string' && ELEMENT_ID_PATTERN.test(raw.id) ? raw.id : `check-${index}`;
+        result.push({ id: uniqueId(wanted, ids), name, url });
+    });
+    return result;
+}
+
+/**
  * Typefeltene til elementene. Gir null når elementet ikke kan rendres, og da
  * faller det bort. Id, type og visningstid legges på i `normalizeScreen`.
  */
 const ELEMENT_NORMALIZERS = {
+    // En status uten sjekker har ingenting å si, så den faller bort. Tittelen
+    // er valgfri.
+    status: (element) => {
+        const checks = statusChecks(element.checks);
+        if (checks.length === 0) {
+            return null;
+        }
+        return { title: asText(element.title, STATUS_TITLE_MAX_LENGTH), checks };
+    },
     welcome: (element) => ({
         greeting: welcomeGreeting(element.greeting),
         openingHours: Array.isArray(element.openingHours) ? normalizeDays(element.openingHours) : null,
