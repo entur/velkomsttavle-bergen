@@ -241,7 +241,7 @@ Elementene i detalj:
    radene. På høykant skjedde det i målingene da alle ti tjenester var nede og
    ett av to eller tre varsler var langt. Det verste står øverst, så de som er
    oppe, forsvinner først, men er mange nede, kan også noen av dem bli borte.
-   Overskriften teller alle.
+   Overskriften teller alle med den verste statusen, også de som ikke får plass.
 
    Logikken ligger i `src/health/`: `healthCheck.js` henter og tolker svaret,
    `healthState.js` teller feil på rad, `healthPolling.js` gjentar hentingen, og

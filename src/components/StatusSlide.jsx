@@ -26,7 +26,8 @@ import { useFitScale } from './useFitScale';
  * Er det fortsatt for høyt, klippes det nederst. Radene står med det verste
  * først, så de som er oppe, forsvinner først. Er mange nede, kan også noen av
  * dem klippes. Av samme grunn står «Sjekket kl. …» oppe ved overskriften og
- * ikke under radene. Overskriften teller alle, også de som ikke får plass.
+ * ikke under radene. Overskriften teller alle med den verste statusen, også de
+ * som ikke får plass.
  */
 const HEADLINE_SCALE = 0.06;
 const TITLE_SCALE = 0.036;
