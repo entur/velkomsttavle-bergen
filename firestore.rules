@@ -121,13 +121,34 @@ service cloud.firestore {
     //
     // Kravet gjelder bare når tavla allerede har screen: en tavle som aldri er
     // lagret av ny admin må fortsatt kunne lagres gammeldags, så utrullingen
-    // låser ingen ute.
+    // låser ingen ute. Faner fra ny admin med en eldre skjermmodell skriver
+    // screen og stoppes av olderModel i stedet.
     function staleSave() {
       return resource.data.keys().hasAny(['screen'])
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasAny(['carousel', 'middle', 'bottom', 'staffImage'])
         && !request.resource.data.diff(resource.data).affectedKeys()
           .hasAll(['screen']);
+    }
+
+    // En admin-fane fra en tidligere versjon av ny admin skriver screen, så
+    // staleSave slipper den gjennom. Den kaster likevel elementtypene den ikke
+    // kjenner, og ville slettet dem ved neste lagring. Modellversjonen står
+    // foran i screen.rev (se toFirestoreBoard). Den kan ikke ligge i et eget
+    // felt: lagring med merge slår sammen nøstede felt, så et screen.version
+    // ville blitt stående etter en lagring fra en gammel fane. rev skrives på
+    // nytt av alle. Uten rev, eller uten versjonsledd i den, er versjonen 1.
+    function modelVersion(d) {
+      return d.keys().hasAny(['screen'])
+        && d.screen is map
+        && d.screen.keys().hasAny(['rev'])
+        && d.screen.rev is string
+        && d.screen.rev.matches('^[0-9]+-[a-z0-9]+$')
+        ? int(d.screen.rev.split('-')[0]) : 1;
+    }
+
+    function olderModel() {
+      return modelVersion(request.resource.data) < modelVersion(resource.data);
     }
 
     match /boards/{boardId} {
@@ -143,7 +164,8 @@ service cloud.firestore {
       allow update: if isMember(boardId)
         && isValidBoard(request.resource.data)
         && request.resource.data.createdBy == resource.data.createdBy
-        && !staleSave();
+        && !staleSave()
+        && !olderModel();
 
       allow delete: if isMember(boardId);
     }

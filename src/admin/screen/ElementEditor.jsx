@@ -7,6 +7,7 @@ import AdventResults from '../AdventResults';
 import StopPlaceField from '../StopPlaceField';
 import WeatherFields from '../WeatherFields';
 import ScheduleField from './ScheduleField';
+import StatusFields from './fields/StatusFields';
 import TextFields from './fields/TextFields';
 import WelcomeFields from './fields/WelcomeFields';
 import { MODULE_LABELS } from '../../boards/boardConfig';
@@ -48,6 +49,8 @@ function ElementEditor({ boardId, adventWinner, onAdventDraw, element, errors, o
 
 function TypeFields({ boardId, adventWinner, onAdventDraw, element, errors, onChange }) {
     switch (element.type) {
+    case 'status':
+        return <StatusFields element={element} errors={errors} onChange={onChange} />;
     case 'welcome':
         return <WelcomeFields element={element} errors={errors} onChange={onChange} />;
     case 'text':

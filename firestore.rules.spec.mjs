@@ -370,6 +370,64 @@ describe('boards', () => {
             await assertSucceeds(setDoc(doc(ola(), 'boards/bergen-3'), payload, { merge: true }));
         });
     });
+
+    // En admin-fane fra en tidligere versjon av ny admin skriver screen, så
+    // staleSave slipper den gjennom, men den har kastet elementtypene den ikke
+    // kjenner. Alle lagringer her er med merge, slik admin lagrer: en full
+    // overskriving ville skjult om noe fra den forrige lagringen ble stående.
+    describe('admin-fane med eldre modellversjon', () => {
+        const ola = () => as('ola@entur.org');
+        const config = normalizeBoardConfig('bergen-3', board());
+        const payload = (rev) => toFirestoreBoard(config, 'ola@entur.org', rev);
+
+        async function lagretMed(rev) {
+            await testEnv.withSecurityRulesDisabled(async (context) => {
+                await setDoc(doc(context.firestore(), 'boards/bergen-3'), payload(rev), { merge: true });
+            });
+        }
+
+        const lagre = (rev) => setDoc(doc(ola(), 'boards/bergen-3'), payload(rev), { merge: true });
+
+        it('avviser en fane fra del 1', async () => {
+            await lagretMed('2-aaaaaaaa');
+            await assertFails(lagre('bbbbbbbb'));
+        });
+
+        it('godtar samme versjon', async () => {
+            await lagretMed('2-aaaaaaaa');
+            await assertSucceeds(lagre('2-bbbbbbbb'));
+        });
+
+        it('godtar første lagring fra del 2', async () => {
+            await lagretMed('aaaaaaaa');
+            await assertSucceeds(lagre('2-bbbbbbbb'));
+        });
+
+        // Sammenligner tall, ikke tekst: som tekst er «10» mindre enn «2».
+        it('godtar en senere versjon', async () => {
+            await lagretMed('2-aaaaaaaa');
+            await assertSucceeds(lagre('10-bbbbbbbb'));
+        });
+
+        // Håndredigert i konsollet. Admin må kunne lagre over det og dermed
+        // reparere tavla.
+        for (const [navn, verdi] of [['null', null], ['en tekst', 'tull']]) {
+            it(`godtar lagring når lagret screen er ${navn}`, async () => {
+                await testEnv.withSecurityRulesDisabled(async (context) => {
+                    await setDoc(doc(context.firestore(), 'boards/bergen-3'), board({ screen: verdi }));
+                });
+                await assertSucceeds(setDoc(
+                    doc(ola(), 'boards/bergen-3'),
+                    toFirestoreBoard(config, 'ola@entur.org'),
+                    { merge: true },
+                ));
+            });
+        }
+
+        it('godtar del 2 på en tavle uten screen', async () => {
+            await assertSucceeds(lagre('2-bbbbbbbb'));
+        });
+    });
 });
 
 // De to sidene av skjemaet er hver for seg testet — configFrom/draftFrom har

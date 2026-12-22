@@ -16,11 +16,14 @@ import {
     GREETING_TEXT_MAX_LENGTH,
     NAME_MAX_LENGTH,
     PLACE_NAME_MAX_LENGTH,
+    STATUS_NAME_MAX_LENGTH,
+    STATUS_TITLE_MAX_LENGTH,
     TEXT_BODY_MAX_LENGTH,
     TEXT_TITLE_MAX_LENGTH,
     isValidStopPlaceId,
 } from './boardConfig.js';
 import { SURFACES } from './surfaces.js';
+import { HEALTH_URL_MAX_LENGTH, isHealthUrl } from '../health/healthUrl.js';
 import {
     ADVENT_MIN_OPTIONS,
     ADVENT_OPTION_MAX_LENGTH,
@@ -114,6 +117,28 @@ function elementErrorsOf(element) {
 }
 
 const TYPE_CHECKS = {
+    // Normaliseringen dropper en rad uten navn eller gyldig adresse, så hver
+    // rad må sies fra om her. Ellers forsvinner den i stillhet ved lagring.
+    status: (element, errors) => {
+        if (trimmed(element.title).length > STATUS_TITLE_MAX_LENGTH) {
+            errors.title = `Tittel kan være maks ${STATUS_TITLE_MAX_LENGTH} tegn`;
+        }
+        if (element.checks.length === 0) {
+            errors.checks = 'Legg til minst én tjeneste';
+        }
+        for (const check of element.checks) {
+            const name = trimmed(check.name);
+            if (name.length === 0) {
+                errors[`check-${check.id}-name`] = 'Navn er påkrevd';
+            } else if (name.length > STATUS_NAME_MAX_LENGTH) {
+                errors[`check-${check.id}-name`] = `Navn kan være maks ${STATUS_NAME_MAX_LENGTH} tegn`;
+            }
+            const urlError = healthUrlError(trimmed(check.url));
+            if (urlError) {
+                errors[`check-${check.id}-url`] = urlError;
+            }
+        }
+    },
     welcome: (element, errors) => {
         if (element.greetingMode === 'text') {
             const text = trimmed(element.greetingText);
@@ -178,6 +203,34 @@ const TYPE_CHECKS = {
         }
     },
 };
+
+/**
+ * `isHealthUrl` avgjør alene hva som er gyldig. Her velges bare meldingen:
+ * «starter med https://» hjelper ingen når adressen allerede gjør det.
+ */
+function healthUrlError(url) {
+    if (isHealthUrl(url)) {
+        return null;
+    }
+    if (/^https:\/\//i.test(url)) {
+        if (url.length > HEALTH_URL_MAX_LENGTH) {
+            return `Adressen kan være maks ${HEALTH_URL_MAX_LENGTH} tegn`;
+        }
+        if (hasCredentials(url)) {
+            return 'Adressen kan ikke ha brukernavn eller passord i seg';
+        }
+    }
+    return 'Skriv en adresse som starter med https://';
+}
+
+function hasCredentials(value) {
+    try {
+        const url = new URL(value);
+        return url.username !== '' || url.password !== '';
+    } catch {
+        return false;
+    }
+}
 
 /**
  * Første feil i visningstiden. Skjemaet har én feilrad for den.

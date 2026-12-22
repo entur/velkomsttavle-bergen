@@ -299,3 +299,74 @@ describe('julekalenderen', () => {
         }
     });
 });
+
+describe('driftsstatus', () => {
+    const URL_OK = 'https://api.entur.io/products/actuator/health';
+    const check = (extra = {}) => ({ id: 'a', name: 'Products', url: URL_OK, ...extra });
+    const statusErrors = (changes) => withElement('top', 'status', { checks: [check()], ...changes }).errors;
+
+    it('godtar en tjeneste med navn og adresse, uten tittel', () => {
+        assert.deepEqual(statusErrors({}), {});
+        assert.deepEqual(statusErrors({
+            title: ` ${'t'.repeat(60)} `,
+            checks: [check({ name: ` ${'n'.repeat(40)} `, url: ` ${URL_OK} ` })],
+        }), {});
+    });
+
+    it('krever minst én tjeneste', () => {
+        assert.deepEqual(statusErrors({ checks: [] }), { checks: 'Legg til minst én tjeneste' });
+    });
+
+    it('setter en øvre grense på tittelen', () => {
+        assert.deepEqual(statusErrors({ title: 't'.repeat(61) }), { title: 'Tittel kan være maks 60 tegn' });
+    });
+
+    it('krever et navn som ikke er for langt', () => {
+        assert.deepEqual(statusErrors({ checks: [check({ name: '  ' })] }), { 'check-a-name': 'Navn er påkrevd' });
+        assert.deepEqual(
+            statusErrors({ checks: [check({ name: 'n'.repeat(41) })] }),
+            { 'check-a-name': 'Navn kan være maks 40 tegn' },
+        );
+    });
+
+    it('krever en https-adresse, og sier det samme når den er tom', () => {
+        for (const url of ['', 'http://entur.io/health', 'entur.io/health']) {
+            assert.deepEqual(
+                statusErrors({ checks: [check({ url })] }),
+                { 'check-a-url': 'Skriv en adresse som starter med https://' },
+                url,
+            );
+        }
+    });
+
+    it('sier hva som er galt med en adresse som starter med https://', () => {
+        const urlError = (url) => statusErrors({ checks: [check({ url })] })['check-a-url'];
+        const longest = 'https://entur.io/'.padEnd(300, 'a');
+        assert.equal(urlError(` ${longest} `), undefined);
+        assert.equal(urlError(`${longest}a`), 'Adressen kan være maks 300 tegn');
+        assert.equal(urlError(`HTTPS${longest.slice(5)}a`), 'Adressen kan være maks 300 tegn');
+        assert.equal(urlError('https://ola:hemmelig@entur.io/health'), 'Adressen kan ikke ha brukernavn eller passord i seg');
+        assert.equal(urlError('https://ola@entur.io/health'), 'Adressen kan ikke ha brukernavn eller passord i seg');
+        assert.equal(urlError('https://:hemmelig@entur.io/health'), 'Adressen kan ikke ha brukernavn eller passord i seg');
+    });
+
+    it('sier det samme om alle andre ugyldige adresser', () => {
+        for (const url of [
+            'https://',
+            'https:api.entur.io/health',
+            'http://ola:hemmelig@entur.io/health',
+            'http://entur.io/'.padEnd(301, 'a'),
+        ]) {
+            assert.deepEqual(
+                statusErrors({ checks: [check({ url })] }),
+                { 'check-a-url': 'Skriv en adresse som starter med https://' },
+                url,
+            );
+        }
+    });
+
+    it('viser feilene på riktig tjeneste', () => {
+        const errors = statusErrors({ checks: [check(), check({ id: 'b', name: '', url: '' })] });
+        assert.deepEqual(Object.keys(errors), ['check-b-name', 'check-b-url']);
+    });
+});

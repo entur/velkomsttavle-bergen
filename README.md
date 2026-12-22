@@ -19,31 +19,41 @@ Skjermen er tre felt ovenfra og ned, og hvert felt er en liste med
 
 | Felt | Elementer | Høyst |
 |---|---|---|
-| `screen.top` — toppen | `welcome` (velkomstbildet) og `text` (tekstside) | 12 |
+| `screen.top` — toppen | `welcome` (velkomstbildet), `text` (tekstside) og `status` (driftsstatus) | 12 |
 | `screen.middle` — midten | `weather`, `floorplan`, `departures`, `advent` og `text` | 12 |
 | `screen.bottom` — bunnstripa | `weather` i en kompakt visning | 1 |
 
 Hvert element har en `id`, en `type`, typens egne felt og en valgfri
 **visningstid** (`schedule`, se [Visningstider](#visningstider)). Rekkefølgen i
 lista er rekkefølgen på skjermen. Bare tekstsiden kan stå flere ganger; av
-`welcome`, `weather`, `floorplan`, `departures` og `advent` kan det være én
-hver. Været står ett sted: står det både i midten og i stripa, vinner stripa.
+`welcome`, `status`, `weather`, `floorplan`, `departures` og `advent` kan det
+være én hver. Været står ett sted: står det både i midten og i stripa, vinner
+stripa.
 
 Et felt med flere elementer er en **karusell** som bytter hvert 30. sekund. Et
 felt uten elementer som skal vises nå, faller bort, og de andre får plassen.
-Toppen har tre former:
 
-- **Bare velkomstbildet:** bildet tegnes nøyaktig som før toppen ble en
-  karusell, med varslene inne i bildet.
-- **Flere elementer:** en karusell. Er det et midtfelt under, har toppen fast
-  høyde (`TOP_FIELD_HEIGHT`, 42vh, i `TopField.jsx`), så feltet ikke hopper når
-  sliden bytter. Velkomstbildet tegnes da **kompakt**: logoen tar en andel av
-  feltet, og landskapet og dyret krympes, mens teksten beholder størrelsen.
-  Uten midtfelt fyller toppen resten av skjermen.
-- **Ingen elementer som skal vises nå:** bare varslene, øverst på skjermen.
+**Entur-logoen står alltid øverst i toppen**, på de samme pikslene uansett hva
+feltet viser (`TopLogo.jsx`, med målene i `topLogoSize.js`). Den står derfor i
+ro både når karusellen bytter, og når en visningstid begynner eller slutter.
+Den er hvit og korall på mørke flater (`logo.svg`), og
+mørkeblå og korall på lyse (`logo-on-light.svg`). Tekstsider i midten har ingen
+logo. Toppen har tre former:
 
-**Varsler** står alltid øverst i toppen: inne i velkomstbildet, over
-tekstsiden, eller alene når toppen er tom.
+- **Bare velkomstbildet:** bildet tegnes i full størrelse, med varslene inne i
+  bildet.
+- **Alt annet:** en karusell, også når det bare er én tekstside eller
+  driftsstatus (da uten progress-bar). Er det et midtfelt under, har toppen fast
+  høyde (`topFieldHeight.js`), så feltet ikke hopper når sliden bytter: 42vh, og
+  6vh mer for hvert varsel utover det første, høyst 54vh. Velkomstbildet tegnes
+  da **kompakt**: landskapet og dyret krympes, mens logoen og teksten beholder
+  størrelsen. Uten midtfelt fyller toppen resten av skjermen. Progress-baren
+  ligger over innholdet, så den ikke skyver ned logoen.
+- **Ingen elementer som skal vises nå:** logoen og varslene i en smal stripe på
+  `topSurface`. Uten midtfelt fyller stripa resten av skjermen.
+
+**Varsler** står alltid under logoen i toppen: inne i velkomstbildet, over
+tekstsiden og driftsstatusen, eller i stripa når toppen er tom.
 
 Ukjente elementtyper hoppes over, så en skjerm som ikke er lastet på nytt
 svartner ikke av at noen legger til en type den ikke kjenner.
@@ -54,22 +64,22 @@ Tavler lagret før skjermmodellen har bare de gamle feltene: `middle` (hilsen og
 åpningstider), `staffImage`, `carousel` og `bottom`. Har dokumentet ingen
 `screen`, bygges skjermen fra de gamle feltene (`legacyScreen` i
 [`src/boards/boardConfig.js`](src/boards/boardConfig.js)), og tavla ser ut
-nøyaktig som før.
+som før, bortsett fra at logoen har fått sin faste plass øverst.
 
 Ny admin lagrer `screen` **og** de gamle feltene, avledet fra `screen`
 (`legacyFieldsFrom`). Kiosken laster seg aldri på nytt av seg selv, så skjermer
 med gammel kode leser de gamle feltene i ukevis. De får det nærmeste de kan
 vise: velkomstbildet fra det første `welcome`-elementet, og den første av hver
-gammel type i karusellen og stripa. Tekstsider og visningstider forstår ikke
-gammel kode. **Dobbeltskrivingen skal stå til alle skjermene er lastet på
-nytt**; først da kan de gamle feltene fjernes.
+gammel type i karusellen og stripa. Tekstsider, driftsstatus og visningstider
+forstår ikke gammel kode. **Dobbeltskrivingen skal stå til alle skjermene er
+lastet på nytt**; først da kan de gamle feltene fjernes.
 
 ### Flater
 
 Toppen, midten og stripa velger hver sin **flate** fra en lukket liste med ti
 navngitte farger (`topSurface`, `carouselSurface` og `bottomSurface`) — ikke
 en fri fargevelger, slik at kontrasten kan måles for alle ti på én gang.
-`topSurface` er flaten bak tekstsidene i toppen; velkomstbildet har sin egen
+`topSurface` er flaten bak alt i toppen unntatt velkomstbildet, som har sin egen
 himmel. Flaten gjelder hele feltet, ikke enkeltslides — et felt som skifter
 bakgrunn mellom slides er en feil, ikke et design. Tabellen ligger i
 [`src/boards/surfaces.js`](src/boards/surfaces.js), som har en test som
@@ -181,7 +191,62 @@ Elementene i detalj:
    med en illustrasjon som ikke lenger finnes i katalogen, blir henholdsvis
    borte og stående uten bilde. Illustrasjonene synkes fra designsystemet, se
    [Synk av illustrasjoner](#synk-av-illustrasjoner).
-4. **Midten** – en karusell som veksler mellom elementene hvert 30. sekund,
+4. **Driftsstatus** (`status`, bare i toppen) – viser om teamets tjenester er
+   oppe (`StatusSlide.jsx`). Elementet har en tittel (valgfri, maks 60 tegn) og
+   1–10 tjenester (`checks`), hver med navn (maks 40 tegn) og adressen til en
+   **helsesjekk**. Øverst står et stort merke og en overskrift, for eksempel
+   «Alt i orden» eller «1 av 3 tjenester er nede», og når det sist ble sjekket.
+   Under står en rad per tjeneste, med de verste først. Hver tilstand har eget
+   symbol og ord, ikke bare farge:
+
+   | På tavla | Når |
+   |---|---|
+   | Oppe | HTTP 2xx med `status: "UP"`, eller uten `status` i svaret |
+   | Nede | `status` er `DOWN` eller `OUT_OF_SERVICE`, eller HTTP 503 |
+   | Ukjent | En annen `status`, eller en annen HTTP-kode enn 2xx |
+   | Får ikke svar | Nettverksfeil, CORS-feil, eller ikke noe svar innen 10 sekunder |
+
+   **En feil vises først etter to feil på rad**, så en utrulling eller et blaff
+   i nettet ikke gir rødt på skjermen. Ett godt svar er nok til «Oppe» igjen.
+   Klokkeslettet i «Nede siden …» er den første feilen i rekka. Før tavla vet
+   noe om en tjeneste, står det «Sjekker …». Tavla husker ikke svarene utover
+   det: «siden» begynner på nytt, for alle tjenestene, når elementet går ut av
+   visningstiden, når en adresse legges til, fjernes eller endres, og når
+   skjermen lastes på nytt. Å flytte på tjenestene eller gi dem nye navn
+   nullstiller ingenting.
+
+   Tavla spør adressene direkte fra nettleseren, hvert 60. sekund og bare mens
+   elementet har visningstid. Hentingen ligger i `App`, som for været, så den
+   går videre når karusellen viser noe annet. **Tavla leser bare `status` og
+   navnene på komponentene** i svaret. Er tjenesten nede, vises navnene på
+   komponentene som ikke er `UP`. Ingenting annet fra svaret vises, og svaret
+   logges eller lagres ikke.
+
+   Krav til adressen:
+
+   - Den begynner med `https://`, er maks 300 tegn, og har ikke brukernavn eller
+     passord i seg.
+   - Den kan leses fra en nettleser uten innlogging, altså med CORS åpent for
+     tavla. Kallet har ingen egne headere og ingen informasjonskapsler.
+   - Den kan nås fra nettet skjermen står på. Det kan sjekkes med
+     `/skjermtest.html`, se [Ruter](#ruter).
+
+   Spring Boot-apper har ofte en slik adresse på `/actuator/health`, for
+   eksempel `https://api.entur.io/products/actuator/health`. **Adressene er
+   offentlige:** de ligger i tavle-dokumentet, som alle kan lese. Ikke bruk en
+   adresse med nøkler i.
+
+   Skriften krympes som på tekstsiden når det blir trangt, og toppen får mer
+   plass når flere varsler vises. Får det likevel ikke plass, klippes de nederste
+   radene. På høykant skjedde det i målingene da alle ti tjenester var nede og
+   ett av to eller tre varsler var langt. Det verste står øverst, så de som er
+   oppe, forsvinner først, men er mange nede, kan også noen av dem bli borte.
+   Overskriften teller alle med den verste statusen, også de som ikke får plass.
+
+   Logikken ligger i `src/health/`: `healthCheck.js` henter og tolker svaret,
+   `healthState.js` teller feil på rad, `healthPolling.js` gjentar hentingen, og
+   `healthView.js` lager tekstene.
+5. **Midten** – en karusell som veksler mellom elementene hvert 30. sekund,
    med en progress-bar og en ikon-rad som viser hvilken slide som er aktiv:
    - **Vær** – værmelding for koordinatene i oppsettet, hentet direkte fra MET Norway / Yr sitt
      [locationforecast-API](https://api.met.no/weatherapi/locationforecast/2.0/).
@@ -237,7 +302,7 @@ Elementene i detalj:
 
      Datologikken ligger i `src/boards/advent.js`, poeng og trekning i
      `src/quiz/quizModel.js`, og Firestore-kallene i `src/quiz/quizRepository.js`.
-5. **Bunnstripe** (`screen.bottom`: `weather`) – en lav stripe nederst med en kompakt
+6. **Bunnstripe** (`screen.bottom`: `weather`) – en lav stripe nederst med en kompakt
    værvisning (`WeatherStripe.jsx`). «Nå»-blokka står fast til venstre med
    symbol, temperatur, vind og nedbør; til høyre veksler feltet hvert 15.
    sekund mellom de neste seks timene og de neste fire dagene. Henter
@@ -277,7 +342,7 @@ til `/index.html`, så dyplenker virker i produksjon uten ekstra konfigurasjon.
 `/skjermtest.html` (`public/skjermtest.html`) er en statisk side uten React og
 uten Firebase, skrevet i ES5 som `/videotest.html`. Den åpnes på
 Samsung-skjermen (Tizen 6.5, Chromium 85) og svarer på to spørsmål før
-driftsstatusen på teamskjermen bygges: om en innebygd Looker Studio-rapport
+driftsstatusen tas i bruk på en skjerm: om en innebygd Looker Studio-rapport
 virker i nettleseren der, og om skjermen når helsesjekken
 `https://api.entur.io/products/actuator/health` fra kontornettet. Siden viser
 nettleserens user agent, rapporten i en ramme, og resultatet av helsesjekken
@@ -387,7 +452,7 @@ yarn deploy:firebase
 
 ## Varsler og admin-side
 
-Tavla kan vise tidsstyrte meldinger øverst i toppfeltet. Meldingene
+Tavla kan vise tidsstyrte meldinger i toppfeltet, under logoen. Meldingene
 legges inn på `/admin` og lagres i Firestore i `ent-tavleber-prd`.
 
 Hver melding har tittel, tekst, nivå, et tidsrom og en av/på-bryter. Nivået
@@ -416,10 +481,13 @@ som ikke allerede står et annet sted.
 
 Trykk på et kort åpner skjemaet for typen under raden: velkomstbildet (hilsen,
 åpningstider, dyret og årstidene), tekstsiden (tittel, tekst og en
-illustrasjonsvelger med søk i hele Linje-katalogen), været, plantegningen,
-avgangene og julekalenderen. Alle elementene har det samme feltet for
-visningstider: ukedager, klokkeslett og periode, og «Alltid» for å fjerne
-den. Feil står ved feltet de gjelder, og et kort med feil får rød ramme.
+illustrasjonsvelger med søk i hele Linje-katalogen), driftsstatusen (tittel og
+tjenester), været, plantegningen, avgangene og julekalenderen. I driftsstatusen
+har hver tjeneste en «Test»-knapp som spør adressen med en gang og viser svaret.
+Testen kjøres fra din nettleser, og skjermen står på et annet nett. Alle
+elementene har det samme feltet for visningstider: ukedager, klokkeslett og
+periode, og «Alltid» for å fjerne den. Feil står ved feltet de gjelder, og et
+kort med feil får rød ramme.
 
 «Lagre» står fast nederst i vinduet og vises bare når det er noe å si:
 ulagrede endringer, en lagring som pågår, eller utfallet av den siste. Lagringen
@@ -435,8 +503,8 @@ skjermer leser `screen` og ville da stått med et utdatert oppsett.
 Reglene stopper det (`staleSave` i `firestore.rules`): har tavla allerede
 `screen`, og en lagring endrer `carousel`, `middle`, `bottom` eller
 `staffImage` uten å endre `screen`, avvises den. Ny admin endrer `screen` ved
-hver lagring, fordi `toFirestoreBoard` legger en ny tilfeldig `screen.rev` i
-den hver gang, så regelen rammer bare gamle faner. De får en lagringsfeil og må
+hver lagring, fordi `toFirestoreBoard` legger en ny `screen.rev` i den hver
+gang, så regelen rammer bare gamle faner. De får en lagringsfeil og må
 lastes på nytt. En tavle som aldri er lagret av ny admin, kan fortsatt lagres
 gammeldags, så utrullingen låser ingen ute.
 
@@ -446,6 +514,17 @@ versjon avleder dem annerledes. Ny admin retter dem da opp, mens resten av
 `screen` er uendret. Uten `rev` ville regelen tatt den lagringen for en gammel
 fane, og å laste siden på nytt hjelper aldri. Normaliseringen ser bort fra
 `rev`, så den påvirker ikke skjermen.
+
+**Modellversjonen** står først i `rev`: `2-` og så en tilfeldig merkelapp. Den
+stopper faner fra en tidligere versjon av ny admin. De skriver `screen`, så
+`staleSave` slipper dem gjennom, men de kaster elementtypene de ikke kjenner,
+for eksempel driftsstatusen. Reglene (`olderModel`) avviser derfor en lagring
+med lavere versjon enn den som ligger i tavla. En `rev` uten versjon foran,
+eller ingen `rev`, regnes som versjon 1. **Øk `MODEL_VERSION` i
+[`src/boards/boardConfig.js`](src/boards/boardConfig.js) når `screen` får en ny
+elementtype eller et nytt felt.** Versjonen står i `rev` og ikke i et eget felt,
+fordi lagringen bruker `merge: true`: et eget felt ville blitt stående etter en
+lagring fra en eldre fane.
 
 Ny admin viser «Du har ikke lov til å lagre denne tavla. Last siden på nytt.
 Hjelper ikke det, har du mistet tilgangen – be noen som har tilgang om å
@@ -574,6 +653,12 @@ har egne tester, det samme har karusellens slidebytte
 (`src/components/carouselState.test.mjs`) og illustrasjonskatalogen
 (`src/illustrations/illustrations.test.mjs`).
 
+For driftsstatusen dekkes tolkingen av svaret (`src/health/healthCheck.test.mjs`),
+de to feilene på rad (`healthState.test.mjs`), hentingen
+(`healthPolling.test.mjs`), kravene til adressen (`healthUrl.test.mjs`), tekstene
+på tavla (`healthView.test.mjs`) og i admin (`healthTestMessage.test.mjs`), og
+kontrasten mellom symbolet og merket (`healthColors.test.mjs`).
+
 For avganger dekkes mapping fra GraphQL-svaret
 (`src/departures/departureMapper.test.mjs`), nedtellingen
 (`departureCountdown.test.mjs`), linjefargene (`lineAppearance.test.mjs`),
@@ -599,9 +684,10 @@ opp under vanlige `yarn test` — de ville feilet uten emulator. CI kjører begg
 
 Testene dekker det som faktisk kan misbrukes: grensen mellom tavler, at en
 melding ikke kan avpubliseres fra en tavle du ikke har tilgang til, at ingen
-kan gi seg selv tilgang, og at en gammel admin-fane ikke kan lagre bare de
-gamle feltene på en tavle som har `screen`. Kjører du emulatoren fra før på port 8080, må den
-stoppes først — `emulators:exec` vil ha porten selv.
+kan gi seg selv tilgang, og at en gammel admin-fane verken kan lagre bare de
+gamle feltene på en tavle som har `screen`, eller lagre med en lavere
+modellversjon. Kjører du emulatoren fra før på port 8080, må den stoppes først —
+`emulators:exec` vil ha porten selv.
 
 ## Synk av plantegning
 

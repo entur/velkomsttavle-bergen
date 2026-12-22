@@ -22,6 +22,7 @@ import { newElementId } from './elementId.js';
 import { normalizeDays } from './openingHours.js';
 import { normalizeSchedule } from './schedule.js';
 import { normalizeSeasons } from './season.js';
+import { isHealthUrl } from '../health/healthUrl.js';
 import { isIllustrationId } from '../illustrations/illustrations.js';
 import {
     DEFAULT_BOTTOM_SURFACE,
@@ -30,14 +31,14 @@ import {
 } from './surfaces.js';
 
 /**
- * Hva som sto i toppen, da det var et valg. Toppen viser nå alltid logoen i
- * velkomstbildet (`WelcomeScene.jsx`), og valget er borte fra admin.
+ * Hva som sto i toppen, da det var et valg. Toppen viser nå alltid logoen
+ * (`TopLogo.jsx`), og valget er borte fra admin.
  *
  * Feltet `top.kind` normaliseres og lagres likevel som før, fordi
  * firestore.rules krever det (`d.top.kind in ['video', 'logo']`). Ingenting på
  * skjermen leser det. Det samme gjelder `middleSurface`. `topSurface` leses
- * igjen: den er flaten bak tekstsidene i toppkarusellen (`TopField.jsx`), mens
- * velkomstbildet fortsatt har sin egen himmel.
+ * igjen: den er flaten bak alt i toppen (`TopField.jsx`) unntatt velkomstbildet,
+ * som fortsatt har sin egen himmel.
  */
 export const TOP_KINDS = ['video', 'logo'];
 
@@ -51,6 +52,7 @@ export const MODULE_LABELS = {
     advent: 'Julekalender',
     welcome: 'Velkomstbilde',
     text: 'Tekstside',
+    status: 'Driftsstatus',
 };
 
 /** Feltene på skjermen, ovenfra og ned. */
@@ -67,7 +69,8 @@ export const FIELD_LIMITS = { top: 12, middle: 12, bottom: 1 };
  *
  * Bare tekstsiden kan stå flere ganger. Været og avgangene har én polling i
  * `App`, julekalenderen har én fasit per tavle og dato, og det finnes bare én
- * plantegning. Velkomstbildet er ett bilde.
+ * plantegning. Velkomstbildet er ett bilde. Driftsstatusen samler alle
+ * tjenestene i ett element.
  */
 export const ELEMENT_TYPES = {
     welcome: { fields: ['top'], multiple: false },
@@ -76,10 +79,14 @@ export const ELEMENT_TYPES = {
     floorplan: { fields: ['middle'], multiple: false },
     departures: { fields: ['middle'], multiple: false },
     advent: { fields: ['middle'], multiple: false },
+    status: { fields: ['top'], multiple: false },
 };
 
 export const TEXT_TITLE_MAX_LENGTH = 60;
 export const TEXT_BODY_MAX_LENGTH = 280;
+export const STATUS_TITLE_MAX_LENGTH = 60;
+export const STATUS_NAME_MAX_LENGTH = 40;
+export const STATUS_CHECKS_MAX = 10;
 
 /** Id-ene genereres i admin og er nøkkelen i React og i admin-raden. */
 export const ELEMENT_ID_PATTERN = /^[a-z0-9-]{1,40}$/;
@@ -367,6 +374,18 @@ export function boardHeading(placeName) {
 }
 
 /**
+ * Versjonen av skjermmodellen. Økes når admin får en ny elementtype eller et
+ * nytt felt i `screen`: en eldre fane ville kastet det ved neste lagring, og
+ * reglene (`olderModel`) avviser derfor lagringen fra den.
+ */
+export const MODEL_VERSION = 2;
+
+/** Ny verdi til `screen.rev`: modellversjonen og en tilfeldig merkelapp. */
+export function newRevision() {
+    return `${MODEL_VERSION}-${newElementId()}`;
+}
+
+/**
  * `rev` er en ny merkelapp for hver lagring, lagt i `screen`. Reglene
  * (`staleSave`) kjenner igjen en gammel admin-fane på at den endrer de gamle
  * feltene uten å endre `screen`. Uten merkelappen ville ny admin sett lik ut
@@ -375,8 +394,13 @@ export function boardHeading(placeName) {
  * uendret `screen`. Da avvises lagringen, og å laste siden på nytt hjelper
  * aldri. Normaliseringen ser bort fra `rev`, så skjermen påvirkes ikke.
  * Parameteren er der for tester som vil sammenligne hele dokumentet.
+ *
+ * Modellversjonen står foran i `rev`, ikke i et eget `screen.version`. Lagring
+ * skjer med merge, som slår sammen nøstede felt: et eget felt ville blitt
+ * stående etter en lagring fra en eldre fane, mens `rev` skrives på nytt av
+ * alle.
  */
-export function toFirestoreBoard(config, userEmail, rev = newElementId()) {
+export function toFirestoreBoard(config, userEmail, rev = newRevision()) {
     return {
         name: config.name.trim(),
         placeName: config.placeName.trim(),
@@ -444,10 +468,43 @@ const MODULE_NORMALIZERS = {
 };
 
 /**
+ * Sjekkene i en driftsstatus. Uten navn er det ingenting å vise, og uten en
+ * gyldig adresse ingenting å spørre, så begge deler faller bort. Id-ene skal
+ * bare være unike innenfor elementet.
+ */
+function statusChecks(value) {
+    const ids = new Set();
+    const result = [];
+    (Array.isArray(value) ? value : []).forEach((raw, index) => {
+        if (result.length >= STATUS_CHECKS_MAX || !isPlainObject(raw)) {
+            return;
+        }
+        const name = asText(raw.name, STATUS_NAME_MAX_LENGTH);
+        // Adressen kappes ikke som tekstene: en avkortet adresse peker et annet sted.
+        const url = typeof raw.url === 'string' ? raw.url.trim() : '';
+        if (name === '' || !isHealthUrl(url)) {
+            return;
+        }
+        const wanted = typeof raw.id === 'string' && ELEMENT_ID_PATTERN.test(raw.id) ? raw.id : `check-${index}`;
+        result.push({ id: uniqueId(wanted, ids), name, url });
+    });
+    return result;
+}
+
+/**
  * Typefeltene til elementene. Gir null når elementet ikke kan rendres, og da
  * faller det bort. Id, type og visningstid legges på i `normalizeScreen`.
  */
 const ELEMENT_NORMALIZERS = {
+    // En status uten sjekker har ingenting å si, så den faller bort. Tittelen
+    // er valgfri.
+    status: (element) => {
+        const checks = statusChecks(element.checks);
+        if (checks.length === 0) {
+            return null;
+        }
+        return { title: asText(element.title, STATUS_TITLE_MAX_LENGTH), checks };
+    },
     welcome: (element) => ({
         greeting: welcomeGreeting(element.greeting),
         openingHours: Array.isArray(element.openingHours) ? normalizeDays(element.openingHours) : null,

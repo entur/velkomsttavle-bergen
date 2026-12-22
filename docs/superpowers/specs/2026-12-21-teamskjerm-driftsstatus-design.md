@@ -62,14 +62,16 @@ Driftsstatusen lages på nytt, fra helsesjekkene til appene (del 2).
   «Fremgangsmåter»).
 - **Ingen backend.** Alt tavla henter, hentes fra nettleseren på skjermen.
 - **Ingen omorganisering** av velkomstbildets innhold: logo, landskap, dyr,
-  hilsen og åpningstider beholdes.
+  hilsen og åpningstider beholdes. (Unntak fra 22.12.: logoen har fått fast
+  plass og størrelse, se del 2.)
 
 ## Anti-mål
 
 Dette ville vært feil selv om det teknisk virker:
 
 - **En tavle i resepsjonen ser annerledes ut etter oppgraderingen**, uten at
-  noen har endret den. Gamle dokumenter skal gi nøyaktig samme skjerm.
+  noen har endret den. Gamle dokumenter skal gi nøyaktig samme skjerm. (Unntak
+  fra 22.12.: logoen, se del 2.)
 - **En skjerm som ikke er lastet på nytt, svartner eller mister moduler** fordi
   noen lagret i ny admin. Kiosken laster seg aldri på nytt av seg selv (README),
   så gammel kode kan leve i uker.
@@ -280,7 +282,8 @@ Innholdet som i dag ligger i `middle` (`greeting`, `openingHours`) og
     `spring`, `summer` eller `autumn`.
   - Ellers vinner den første som treffer, i rekkefølgen over.
   - Er det en dato ingen periode dekker, brukes dagens meteorologiske årstid.
-  - Standardverdiene gir nøyaktig dagens skjerm.
+  - Standardverdiene gir nøyaktig dagens skjerm. (Unntak fra 22.12.: logoen,
+    se del 2.)
 - **Julehilsen og julelys** følger jul-perioden til tavla, ikke desember.
   `isChristmasSeason` og `greetingAt` må derfor få periodene som argument.
 - **Overskriften** «Velkommen til Entur `<stedsnavn>`» hører til
@@ -293,7 +296,7 @@ Varslene står i dag inne i velkomstbildet (`AlertBanner` i
 og legges **øverst i toppfeltet, over det elementet som vises**, så de står
 uansett hvilket element som er aktivt. Har tavla ingen elementer i toppen,
 står varslene øverst på skjermen. På en tavle med bare velkomstbildet skal
-det se ut som i dag.
+det se ut som i dag. (Unntak fra 22.12.: logoen, se del 2.)
 
 ### Høyden på toppfeltet
 
@@ -301,6 +304,9 @@ Feltet skal ikke endre høyde når sliden bytter. Har toppen bare ett aktivt
 element, og det er velkomstbildet, gjelder dagens regel (`sceneHeight`). Ellers
 får feltet en fast høyde, som byggeren bestemmer og måler på høykant. Det
 samme gjelder flaten bak tekst og status i toppen.
+
+Over et midtfelt er høyden 42vh. Den vokser med 6vh per synlig melding utover
+den første, høyst 54vh, så meldingene ikke fortrenger driftsstatusen (22.12.).
 
 ### Flater (farger)
 
@@ -384,7 +390,37 @@ Mål: man skal kunne se hva som vises hvor, uten å lese hele siden.
 
 ---
 
-## Del 2: Driftsstatus fra helsesjekker (`status`)
+## Del 2: Fast logo og driftsstatus fra helsesjekker (`status`)
+
+### Entur-logoen står alltid i toppen
+
+Sturle, 22.12.: Entur-logoen skal alltid være der, uansett om det er
+velkomstsiden eller en tekstside som vises. I del 1 var den bare en del av
+velkomstbildet.
+
+Slik løses det (mine valg):
+
+- Logoen står øverst på **alle** sider i toppfeltet: velkomstbildet,
+  tekstsider og driftsstatus.
+- Den står på **nøyaktig de samme pikslene uansett hva toppen viser** (Sturle,
+  22.12.: «samme plassering og dimensjon uavhengig av hvilket vindu som vises
+  øverst»): velkomstbildet alene, en karusell, én side alene eller en tom topp,
+  med og uten midtfelt, bunnstripe og meldinger. Da står den i ro både når
+  karusellen bytter, og når en visningstid begynner eller slutter.
+- Logoområdet er 9.2vh øverst, og bildefila fyller 75 % av høyden. Med 85 % kom
+  ordmerket borti gløden rundt julelysene i velkomstbildet.
+- Progress-baren i toppkarusellen ligger over innholdet, så den ikke skyver
+  logoen ned.
+- Den er hvit og korall på mørke flater (`logo.svg`), og mørkeblå og korall på
+  lyse (`logo-on-light.svg`).
+- Meldingene står rett under logoen, som i velkomstbildet.
+- Har ingen elementer i toppen visningstid nå, står logoen (og eventuelle
+  meldinger) i en smal stripe på `topSurface`.
+- Tekstsider i midten har ingen logo. Den står allerede i toppen.
+- På en tavle med bare velkomstbildet er logoen mindre og høyere oppe enn før.
+  Alt annet i bildet står der det sto.
+
+### Driftsstatus
 
 Tavla spør selv **helsesjekkene** til teamets apper, direkte fra nettleseren.
 Det trengs ingen backend, ingen nøkler og ingen hjelp fra andre team.
@@ -407,7 +443,10 @@ svarer uten innlogging, med CORS `*`, og har formen Spring Actuator bruker:
 
 - `url` må være `https://`. Normaliseringen dropper sjekker uten gyldig
   adresse, og elementet faller bort hvis ingen sjekker er igjen.
-- Elementet står i toppen. Det kan bare være ett per felt.
+- Elementet står i toppen. Det kan bare være ett på tavla.
+- Navnet på en sjekk er maks 40 tegn, og adressen maks 300.
+- Tavle-dokumentet er offentlig lesbart, og det er adressene også. En adresse
+  med brukernavn eller passord i avvises.
 
 ### Henting
 
@@ -420,14 +459,17 @@ svarer uten innlogging, med CORS `*`, og har formen Spring Actuator bruker:
 
   | Svar | Status |
   |---|---|
-  | HTTP 2xx, og JSON med `status: "UP"` (eller ikke JSON) | Oppe |
+  | HTTP 2xx, og JSON med `status: "UP"`, eller et svar uten `status` | Oppe |
   | HTTP 503, eller JSON med `status` `DOWN` / `OUT_OF_SERVICE` | Nede |
   | HTTP 2xx med `status` `UNKNOWN`, eller annen 4xx/5xx | Ukjent |
   | Nettverksfeil, timeout eller CORS-feil | Får ikke svar |
 
-- **Dempet:** En sjekk blir først «Nede» eller «Får ikke svar» etter **to
-  feil på rad**. En enkelt timeout skal ikke gi rødt på skjermen. Den blir
-  «Oppe» igjen ved første gode svar.
+- **Dempet:** En sjekk blir først «Nede», «Får ikke svar» eller «Ukjent» etter
+  **to feil på rad**. En enkelt timeout skal ikke gi rødt på skjermen. Den blir
+  «Oppe» igjen ved første gode svar. (At «Ukjent» også dempes, er mitt valg:
+  en enkelt 502 er like tilfeldig som en timeout.)
+- Kallet sendes uten egne headere og uten informasjonskapsler. Egne headere
+  ville krevd at hver app tillot dem i CORS.
 - **Komponenter:** Er sjekken nede og svaret har `components`, vises navnene
   på komponentene som ikke er `UP`, for eksempel «db». Ingen andre detaljer
   fra svaret vises eller lagres. Helsesjekken kan bli stengt for detaljer, og
@@ -443,8 +485,10 @@ svarer uten innlogging, med CORS `*`, og har formen Spring Actuator bruker:
 - **Får ikke svar:** gul, «får ikke svar siden kl. …». Det er ikke det samme
   som nede: det kan like gjerne være nettet på kontoret.
 - **Før første svar:** nøytral «Sjekker …», aldri grønt.
-- Fargene er Linje-tokens (`@entur/tokens`) og må ha kontrast mot `topSurface`.
-  Kontrasten testes som for flatene i dag.
+- Fargene er Linje-tokens (`@entur/tokens`). Rødt på dyp rød og grønt på mint
+  kan ikke få nok kontrast, så fargen står alltid i et rundt merke med ring i
+  tekstfargen og et eget symbol, og statusen står også med ord. Symbolet mot
+  merket kontrasttestes.
 - Elementet **roterer som alle andre**, også når noe er nede. Det får ingen
   spesiallogikk (mitt valg, i tråd med Sturles «generisk»). Vil et team at
   driftsstatus alltid skal stå, setter de den som eneste element i toppen.
@@ -462,6 +506,18 @@ svarer uten innlogging, med CORS `*`, og har formen Spring Actuator bruker:
   - Adressen må kunne leses fra en nettleser uten innlogging (CORS).
   - Spring Boot-apper bak Apigee har ofte `/actuator/health`.
   - Det holder at `status` er med. Detaljer er ikke nødvendig.
+
+### Admin-faner fra før del 2
+
+En fane med koden fra del 1 kjenner ikke `status`. Den dropper elementet når
+den leser tavla, og ville slettet det ved neste lagring. Et vanlig
+versjonsfelt i `screen` hjelper ikke: lagring med `merge` slår sammen nøstede
+felt, så feltet ville stått igjen etter en gammel lagring.
+
+Versjonen legges derfor i `screen.rev`, som alle lagringer skriver på nytt:
+`2-ab12cd34`. Del 1 skriver `ab12cd34`, som regnes som versjon 1. Reglene
+avviser en lagring med lavere versjon enn den som ligger der. Fanen får da
+meldingen om å laste siden på nytt, som er det riktige rådet.
 
 ### Hva dette ikke dekker
 
@@ -523,6 +579,8 @@ plattform og kvalitet gir tilgang. Det hører ikke med her.
 
 ## Avgjort av Sturle
 
+- Entur-logoen står alltid i toppen, uansett hvilken side som vises, og med
+  samme plassering og dimensjon (22.12.).
 - Toppen kan konfigureres og være en karusell. Velkomstbildet og
   driftsstatusen er elementer i den.
 - Elementer i karusellen har visningstider. Eksempelet er en side som bare
