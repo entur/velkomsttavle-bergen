@@ -97,7 +97,8 @@ function StatusFields({ element, errors, onChange }) {
             <Paragraph margin="none" id={helpId}>
                 Adressen må kunne leses fra en nettleser uten innlogging (CORS). Spring
                 Boot-apper bak Apigee har ofte /actuator/health. Adressene kan leses av
-                alle, så ikke bruk en adresse med nøkler i.
+                alle, så ikke bruk en adresse med nøkler i. Testen kjøres fra din
+                nettleser. Skjermen står på et annet nett.
             </Paragraph>
             {checks.map((check, index) => {
                 // Den samme adressen som lagres, uten mellomrom rundt.
@@ -150,7 +151,6 @@ function CheckRow({
     check, label, helpId, nameError, urlError, testable, result, isFirst, isLast, onChange, onTest, onMove, onRemove,
 }) {
     const running = result !== null && result.message === null;
-    const noteId = `test-hjelp-${check.id}`;
 
     return (
         <div className="status-check" role="group" aria-label={label}>
@@ -185,7 +185,6 @@ function CheckRow({
                     disabled={!testable}
                     aria-disabled={!testable || running}
                     aria-label={`${running ? 'Tester' : 'Test'} ${label}`}
-                    aria-describedby={noteId}
                     onClick={running ? undefined : onTest}
                 >
                     Test
@@ -212,23 +211,18 @@ function CheckRow({
                 </IconButton>
                 <TertiaryButton type="button" aria-label={`Fjern ${label}`} onClick={onRemove}>Fjern</TertiaryButton>
             </div>
-            <div>
-                <span id={noteId} className="char-count">
-                    Testen kjøres fra din nettleser. Skjermen står på et annet nett.
-                </span>
-                {/* Står her også når den er tom: skjermlesere leser bare opp
-                    endringer i et område de allerede kjenner. */}
-                <div className="status-check__result" aria-live="polite">
-                    {result?.message && (
-                        <SmallAlertBox variant={result.message.variant} width="fit-content">
-                            {/* Flere tester kan pågå samtidig, så opplesingen må si
-                                hvilken. Navnet er fra da testen startet, ellers ville
-                                svaret blitt lest opp på nytt mens navnet skrives. */}
-                            <span className="visually-hidden">{result.label}: </span>
-                            {result.message.text}
-                        </SmallAlertBox>
-                    )}
-                </div>
+            {/* Står her også når den er tom: skjermlesere leser bare opp
+                endringer i et område de allerede kjenner. */}
+            <div className="status-check__result" aria-live="polite">
+                {result?.message && (
+                    <SmallAlertBox variant={result.message.variant} width="fit-content">
+                        {/* Flere tester kan pågå samtidig, så opplesingen må si
+                            hvilken. Navnet er fra da testen startet, ellers ville
+                            svaret blitt lest opp på nytt mens navnet skrives. */}
+                        <span className="visually-hidden">{result.label}: </span>
+                        {result.message.text}
+                    </SmallAlertBox>
+                )}
             </div>
         </div>
     );
