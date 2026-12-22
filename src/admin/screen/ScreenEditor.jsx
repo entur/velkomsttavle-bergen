@@ -20,11 +20,11 @@ import { networkNow } from '../../time/networkClock';
  * Feltene på skjermen, ovenfra og ned, og flaten hvert av dem velger.
  *
  * `middleSurface` har ingen velger: ingenting på skjermen leser den, og den
- * lagres uendret. `topSurface` er flaten bak tekstsidene i toppen;
- * velkomstbildet har sin egen himmel.
+ * lagres uendret. `topSurface` er flaten på toppen ellers: bak tekstsidene,
+ * driftsstatusen og den tomme toppen. Velkomstbildet har sin egen himmel.
  */
 const FIELD_SECTIONS = [
-    { field: 'top', title: 'Toppen', short: 'Topp', ratio: 4, surfaceName: 'topSurface', surfaceLabel: 'Farge bak tekstsidene' },
+    { field: 'top', title: 'Toppen', short: 'Topp', ratio: 4, surfaceName: 'topSurface', surfaceLabel: 'Farge på toppen (ikke velkomstbildet)' },
     { field: 'middle', title: 'Midten', short: 'Midt', ratio: 5, surfaceName: 'carouselSurface', surfaceLabel: 'Farge på karusellen' },
     { field: 'bottom', title: 'Bunnstripa', short: 'Bunn', ratio: 1, surfaceName: 'bottomSurface', surfaceLabel: 'Farge på bunnstripa' },
 ];
