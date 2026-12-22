@@ -4,12 +4,13 @@ import { useBoardAlerts } from '../alerts/useBoardAlerts';
 import AlertBanner from './AlertBanner';
 import Carousel from './Carousel';
 import ErrorBoundary from './ErrorBoundary';
+import StatusSlide from './StatusSlide';
 import TextSlide from './TextSlide';
 import TopLogo from './TopLogo';
 import WelcomeScene from './WelcomeScene';
 
 /** Elementtypene toppfeltet kan rendre. */
-const TOP_TYPES = ['welcome', 'text'];
+const TOP_TYPES = ['welcome', 'text', 'status'];
 
 /**
  * Høyden på toppfeltet når det er en karusell, altså alt annet enn ett
@@ -24,7 +25,7 @@ const TOP_TYPES = ['welcome', 'text'];
 export const TOP_FIELD_HEIGHT = '42vh';
 
 /**
- * Toppfeltet: logoen, varslene, og velkomstbildet eller tekstsider.
+ * Toppfeltet: logoen, varslene, og velkomstbildet, tekstsider eller driftsstatus.
  *
  * Entur-logoen står alltid øverst, uansett hva feltet viser. Den har samme
  * plass og størrelse på alle sidene (`TopLogo`), så den står i ro når
@@ -42,11 +43,14 @@ export const TOP_FIELD_HEIGHT = '42vh';
  * - **Ingen aktive elementer.** Logoen og varslene i en smal stripe på
  *   `topSurface`. Er midten også tom, fyller stripa skjermen.
  * - **Ellers** en karusell med `topSurface`. Logoen og varslene står øverst på
- *   tekstsiden. Er velkomstbildet sliden, står de inne i bildet som før. Har
- *   feltet fast høyde (det er et midtfelt under), tegnes logoen og bildet
- *   kompakt.
+ *   tekstsiden og driftsstatusen. Er velkomstbildet sliden, står de inne i
+ *   bildet som før. Har feltet fast høyde (det er et midtfelt under), tegnes
+ *   logoen og bildet kompakt.
+ *
+ * `health` er svarene fra helsesjekkene, per adresse. `App` eier hentingen, så
+ * den går videre mens en annen slide vises. `now` er klokka i `App`.
  */
-function TopField({ boardId, elements: allElements, palette, welcomeProps, hasMiddle, hasBottom }) {
+function TopField({ boardId, elements: allElements, palette, welcomeProps, health, now, hasMiddle, hasBottom }) {
     const alerts = useBoardAlerts(boardId);
     // Typer feltet ikke kan vise ennå, teller ikke med når vi avgjør om toppen
     // er «bare velkomstbildet». Ellers ville en ukjent type gjort et felt med
@@ -85,6 +89,14 @@ function TopField({ boardId, elements: allElements, palette, welcomeProps, hasMi
     // og da er det plass til bildet i full størrelse.
     const fixedHeight = hasMiddle;
 
+    // Det som står over innholdet på tekstsiden og driftsstatusen.
+    const above = (
+        <>
+            <TopLogo compact={fixedHeight} mode={palette.mode} />
+            {alertSlot}
+        </>
+    );
+
     const slides = elements.map((element) => {
         if (element.type === 'welcome') {
             return {
@@ -118,12 +130,23 @@ function TopField({ boardId, elements: allElements, palette, welcomeProps, hasMi
                         body={element.body}
                         illustration={element.illustration}
                         palette={palette}
-                        above={(
-                            <>
-                                <TopLogo compact={fixedHeight} mode={palette.mode} />
-                                {alertSlot}
-                            </>
-                        )}
+                        above={above}
+                    />
+                ),
+            };
+        }
+        if (element.type === 'status') {
+            return {
+                id: element.id,
+                // Uten ErrorBoundary rundt, av samme grunn som tekstsiden.
+                node: (
+                    <StatusSlide
+                        title={element.title}
+                        checks={element.checks}
+                        states={health}
+                        now={now}
+                        palette={palette}
+                        above={above}
                     />
                 ),
             };

@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import { Heading1, LeadParagraph } from '@entur/typography';
 
 import { illustrationSrc } from '../illustrations/illustrations';
 import SlideSurface from './SlideSurface';
+import { useFitScale } from './useFitScale';
 
 /**
  * En side med tittel, tekst og eventuelt en illustrasjon fra Linje, på flaten
@@ -22,7 +23,7 @@ import SlideSurface from './SlideSurface';
  *
  * En full side (60 tegn tittel, 280 tegn tekst og en illustrasjon) får ikke
  * plass i den størrelsen i et felt på 42vh. Da krymper skriften i steg til den
- * får det, ned til halvparten (`MIN_FIT`). Målt med logo og ett varsel: teksten
+ * får det, ned til halvparten (`useFitScale`). Målt med logo og ett varsel: teksten
  * blir 29 piksler, og alt er synlig. Under halvparten klippes den nederst, som
  * resten av tavla: innholdet sentreres med `margin: auto`, ikke med
  * `justify-content: center`. Auto-marger blir null når innholdet er for høyt,
@@ -44,9 +45,6 @@ const MIN_TITLE_PX = 24;
 const MIN_BODY_PX = 16;
 const MAX_TITLE_PX = 72;
 const MAX_BODY_PX = 40;
-/** Hvor mye skriften kan krympe for å få plass, og hvor store stegene er. */
-const MIN_FIT = 0.5;
-const FIT_STEP = 0.9;
 
 function TextSlide({ title, body, illustration, palette, above = null }) {
     const src = illustration ? illustrationSrc(illustration, palette.mode) : null;
@@ -72,38 +70,7 @@ function TextSlide({ title, body, illustration, palette, above = null }) {
 
 function Content({ title, body, src, palette, box, surface }) {
     const contentRef = useRef(null);
-    const [fit, setFit] = useState(1);
-    const [fontsLoaded, setFontsLoaded] = useState(false);
-
-    // Krymper skriften et steg om innholdet er høyere enn sliden. Layout-effekt,
-    // så stegene tas før skjermen tegnes og ingen ser teksten hoppe.
-    useLayoutEffect(() => {
-        const element = contentRef.current;
-        if (element && fit > MIN_FIT && element.scrollHeight > element.clientHeight + 1) {
-            setFit(Math.max(MIN_FIT, fit * FIT_STEP));
-        }
-    }, [fit, fontsLoaded]);
-
-    // Når webfonten kommer etter første tilpasning, måles det én gang til.
-    // Effekten står her og ikke i TextSlide: nettleseren begynner å laste en
-    // font først når tekst som bruker den er lagt ut, og før det står
-    // `status` til «loaded» uten at noe er lastet.
-    useEffect(() => {
-        const { fonts } = document;
-        if (!fonts || !fonts.ready || fonts.status === 'loaded') {
-            return undefined;
-        }
-        let mounted = true;
-        fonts.ready.then(() => {
-            if (mounted) {
-                setFit(1);
-                setFontsLoaded(true);
-            }
-        });
-        return () => {
-            mounted = false;
-        };
-    }, []);
+    const fit = useFitScale(contentRef);
 
     const unit = Math.min(surface.width, surface.height);
     const titlePx = Math.round(fit * clamp(unit * TITLE_SCALE, MIN_TITLE_PX, MAX_TITLE_PX));

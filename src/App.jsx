@@ -11,6 +11,7 @@ import Departures from './components/Departures';
 import AdventCalendar from './components/AdventCalendar';
 import { startWeatherPolling } from './weather/metForecast';
 import { startDeparturePolling } from './departures/enturDepartures';
+import { startHealthPolling } from './health/healthPolling';
 import { networkNow, startClockSync } from './time/networkClock';
 import { sceneAt } from './boards/season';
 import { greetingAt } from './boards/greeting';
@@ -31,6 +32,7 @@ function App({ boardId = DEFAULT_BOARD_ID }) {
     const [board, setBoard] = useState({ status: 'loading' });
     const [weather, setWeather] = useState(null);
     const [departures, setDepartures] = useState(null);
+    const [health, setHealth] = useState(null);
     const [now, setNow] = useState(() => networkNow());
 
     // Klokka på skjermen går ikke riktig, og nedtellinga i avgangsvisninga
@@ -104,14 +106,33 @@ function App({ boardId = DEFAULT_BOARD_ID }) {
         return startDeparturePolling({ stopPlaceId, onData: setDepartures });
     }, [stopPlaceId]);
 
+    const active = activeScreen(screen, now);
+
+    // Driftsstatusen slås opp i det som vises nå, ikke i hele skjermen som
+    // været: helsesjekkene er teamets egne tjenester, og de skal ikke spørres
+    // hvert minutt utenom visningstiden. Avhengigheten er adressene som streng,
+    // av samme grunn som over.
+    const statusElement = findElement(active.top, 'status');
+    const healthUrls = statusElement ? JSON.stringify(statusElement.checks.map((check) => check.url)) : null;
+
+    // Pollingen ligger her, ikke i StatusSlide: karusellen avmonterer sliden
+    // mellom hver visning, og dempingen må huske forrige svar. Svarene tømmes
+    // også når elementet går ut av visningstiden. Ellers ville et gammelt «Alt
+    // i orden» stått der når det kom tilbake, til første nye svar.
+    useEffect(() => {
+        setHealth(null);
+        if (healthUrls === null) {
+            return undefined;
+        }
+        return startHealthPolling({ urls: JSON.parse(healthUrls), onData: setHealth });
+    }, [healthUrls]);
+
     if (board.status === 'loading') {
         return null;
     }
     if (board.status === 'missing') {
         return <BoardMissing boardId={boardId} />;
     }
-
-    const active = activeScreen(screen, now);
 
     // Typer karusellen ikke kjenner, faller bort her.
     const slides = active.middle.map((module) => {
@@ -199,6 +220,8 @@ function App({ boardId = DEFAULT_BOARD_ID }) {
                 elements={active.top}
                 palette={topPalette}
                 welcomeProps={welcomeProps}
+                health={health}
+                now={now}
                 hasMiddle={hasMiddle}
                 hasBottom={hasBottom}
             />
