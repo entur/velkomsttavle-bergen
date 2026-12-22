@@ -145,8 +145,10 @@ function TopField({ boardId, elements: allElements, palette, welcomeProps, healt
 
     // Uten midtfelt er det ingenting under som trenger plassen, og et felt på
     // fast høyde ville latt resten av skjermen stå tom. Da fyller toppen
-    // resten, som velkomstbildet gjør alene. Høyden endrer seg fortsatt ikke
-    // når sliden bytter, bare når et varsel kommer eller går.
+    // resten, som velkomstbildet gjør alene.
+    //
+    // Den faste høyden endrer seg ikke når sliden bytter, bare når et varsel
+    // kommer eller går (`topFieldHeight`).
     const fieldHeight = topFieldHeight(alerts.length);
     const height = fixedHeight
         ? { flex: `0 0 ${fieldHeight}`, height: fieldHeight }

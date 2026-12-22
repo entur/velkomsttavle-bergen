@@ -19,12 +19,14 @@ import { useFitScale } from './useFitScale';
  * og 15. Med ett varsel på 400 tegn (fem linjer) blir de samme tallene 20 og 17
  * for fem nede, og 15 og 13 for ti. Alle radene er synlige i disse tilfellene.
  * Med flere varsler vokser feltet (`topFieldHeight`). Med tre, der ett er langt,
- * er fem tjenester nede 21 og 18 piksler, og ti med to nede 20 og 17, uten at noe
- * klippes. Er alle ti nede og ett av flere varsler er langt, klippes de nederste.
+ * er fem tjenester nede 21 og 18 piksler, og ti med lange navn, to av dem nede,
+ * 20 og 17, uten at noe klippes. Er alle ti nede og ett av flere varsler er
+ * langt, klippes de to nederste radene.
  *
  * Er det fortsatt for høyt, klippes det nederst. Radene står med det verste
- * først, så tjenestene som er oppe, forsvinner før dem som er nede. Av samme
- * grunn står «Sjekket kl. …» oppe ved overskriften og ikke under radene.
+ * først, så de som er oppe, forsvinner først. Er mange nede, kan også noen av
+ * dem klippes. Av samme grunn står «Sjekket kl. …» oppe ved overskriften og
+ * ikke under radene. Overskriften teller alle, også de som ikke får plass.
  */
 const HEADLINE_SCALE = 0.06;
 const TITLE_SCALE = 0.036;

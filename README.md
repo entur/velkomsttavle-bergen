@@ -42,7 +42,8 @@ logo. Toppen har tre former:
 
 - **Bare velkomstbildet:** bildet tegnes i full størrelse, med varslene inne i
   bildet.
-- **Flere elementer:** en karusell. Er det et midtfelt under, har toppen fast
+- **Alt annet:** en karusell, også når det bare er én tekstside eller
+  driftsstatus (da uten progress-bar). Er det et midtfelt under, har toppen fast
   høyde (`topFieldHeight.js`), så feltet ikke hopper når sliden bytter: 42vh, og
   6vh mer for hvert varsel utover det første, høyst 54vh. Velkomstbildet tegnes
   da **kompakt**: landskapet og dyret krympes, mens logoen og teksten beholder
@@ -208,7 +209,11 @@ Elementene i detalj:
    **En feil vises først etter to feil på rad**, så en utrulling eller et blaff
    i nettet ikke gir rødt på skjermen. Ett godt svar er nok til «Oppe» igjen.
    Klokkeslettet i «Nede siden …» er den første feilen i rekka. Før tavla vet
-   noe om en tjeneste, står det «Sjekker …».
+   noe om en tjeneste, står det «Sjekker …». Tavla husker ikke svarene utover
+   det: «siden» begynner på nytt, for alle tjenestene, når elementet går ut av
+   visningstiden, når en adresse legges til, fjernes eller endres, og når
+   skjermen lastes på nytt. Å flytte på tjenestene eller gi dem nye navn
+   nullstiller ingenting.
 
    Tavla spør adressene direkte fra nettleseren, hvert 60. sekund og bare mens
    elementet har visningstid. Hentingen ligger i `App`, som for været, så den
@@ -231,9 +236,12 @@ Elementene i detalj:
    offentlige:** de ligger i tavle-dokumentet, som alle kan lese. Ikke bruk en
    adresse med nøkler i.
 
-   Skriften krympes som på tekstsiden når det blir trangt. Toppen får mer plass
-   når flere varsler vises, men med mange tjenester nede og lange varsler kan de
-   nederste radene bli klippet. Det verste står øverst.
+   Skriften krympes som på tekstsiden når det blir trangt, og toppen får mer
+   plass når flere varsler vises. Får det likevel ikke plass, klippes de nederste
+   radene. På høykant skjedde det i målingene da alle ti tjenester var nede og
+   ett av to eller tre varsler var langt. Det verste står øverst, så de som er
+   oppe, forsvinner først, men er mange nede, kan også noen av dem bli borte.
+   Overskriften teller alle.
 
    Logikken ligger i `src/health/`: `healthCheck.js` henter og tolker svaret,
    `healthState.js` teller feil på rad, `healthPolling.js` gjentar hentingen, og
@@ -478,7 +486,8 @@ tjenester), været, plantegningen, avgangene og julekalenderen. I driftsstatusen
 har hver tjeneste en «Test»-knapp som spør adressen med en gang og viser svaret.
 Testen kjøres fra din nettleser, og skjermen står på et annet nett. Alle
 elementene har det samme feltet for visningstider: ukedager, klokkeslett og
-periode, og «Alltid» for å fjerne den. Feil står ved feltet de gjelder, og et kort med feil får rød ramme.
+periode, og «Alltid» for å fjerne den. Feil står ved feltet de gjelder, og et
+kort med feil får rød ramme.
 
 «Lagre» står fast nederst i vinduet og vises bare når det er noe å si:
 ulagrede endringer, en lagring som pågår, eller utfallet av den siste. Lagringen

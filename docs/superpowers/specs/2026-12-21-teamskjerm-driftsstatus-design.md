@@ -282,7 +282,8 @@ Innholdet som i dag ligger i `middle` (`greeting`, `openingHours`) og
     `spring`, `summer` eller `autumn`.
   - Ellers vinner den første som treffer, i rekkefølgen over.
   - Er det en dato ingen periode dekker, brukes dagens meteorologiske årstid.
-  - Standardverdiene gir nøyaktig dagens skjerm.
+  - Standardverdiene gir nøyaktig dagens skjerm. (Unntak fra 22.12.: logoen,
+    se del 2.)
 - **Julehilsen og julelys** følger jul-perioden til tavla, ikke desember.
   `isChristmasSeason` og `greetingAt` må derfor få periodene som argument.
 - **Overskriften** «Velkommen til Entur `<stedsnavn>`» hører til
@@ -295,7 +296,7 @@ Varslene står i dag inne i velkomstbildet (`AlertBanner` i
 og legges **øverst i toppfeltet, over det elementet som vises**, så de står
 uansett hvilket element som er aktivt. Har tavla ingen elementer i toppen,
 står varslene øverst på skjermen. På en tavle med bare velkomstbildet skal
-det se ut som i dag.
+det se ut som i dag. (Unntak fra 22.12.: logoen, se del 2.)
 
 ### Høyden på toppfeltet
 
