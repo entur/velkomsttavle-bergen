@@ -12,6 +12,7 @@ import AdventCalendar from './components/AdventCalendar';
 import { startWeatherPolling } from './weather/metForecast';
 import { startDeparturePolling } from './departures/enturDepartures';
 import { startHealthPolling } from './health/healthPolling';
+import { healthUrlsKey } from './health/healthUrlsKey';
 import { networkNow, startClockSync } from './time/networkClock';
 import { sceneAt } from './boards/season';
 import { greetingAt } from './boards/greeting';
@@ -111,9 +112,9 @@ function App({ boardId = DEFAULT_BOARD_ID }) {
     // Driftsstatusen slås opp i det som vises nå, ikke i hele skjermen som
     // været: helsesjekkene er teamets egne tjenester, og de skal ikke spørres
     // hvert minutt utenom visningstiden. Avhengigheten er adressene som streng,
-    // av samme grunn som over.
+    // av samme grunn som over, og uavhengig av rekkefølgen (`healthUrlsKey`).
     const statusElement = findElement(active.top, 'status');
-    const healthUrls = statusElement ? JSON.stringify(statusElement.checks.map((check) => check.url)) : null;
+    const healthUrls = healthUrlsKey(statusElement);
 
     // Pollingen ligger her, ikke i StatusSlide: karusellen avmonterer sliden
     // mellom hver visning, og dempingen må huske forrige svar. Svarene tømmes
