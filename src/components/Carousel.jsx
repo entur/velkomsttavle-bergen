@@ -19,7 +19,13 @@ const TICK = 100; // ms mellom hver progress-oppdatering
  * med `carouselSurface`). Bakgrunn og tekstfarge kommer derfor inn som
  * `palette`; komponenten slår den ikke opp selv.
  *
- * slides: Array<{ id: string, node: React.ReactNode }>
+ * slides: Array<{ id: string, node: React.ReactNode }
+ *             | { id: string, keepMounted: true, render: ({ active, alone }) => React.ReactNode }>
+ *
+ * Vanligvis er bare sliden som vises, montert. En slide med `keepMounted` blir
+ * stående mellom visningene, skjult med `visibility` og ikke `display`, så den
+ * beholder målene sine. Den får vite om den vises (`active`), og om den er den
+ * eneste sliden (`alone`).
  *
  * Hvilken slide som står, og når den bytter, regnes ut i `carouselState.js`:
  * sliden følges med id, så en ny liste med de samme id-ene hvert 30. sekund
@@ -59,6 +65,7 @@ function Carousel({ slides, palette, progressOnTop = false }) {
     // forrige tick. Oppslaget gjør at renderingen alltid treffer en slide som
     // finnes.
     const slide = slides[currentIndex(state, ids)];
+    const kept = slides.filter((candidate) => candidate.keepMounted);
 
     const progressBar = slides.length > 1 && (
         <ProgressBar progress={progressOf(state, ids, SLIDE_DURATION)} palette={palette} />
@@ -71,11 +78,23 @@ function Carousel({ slides, palette, progressOnTop = false }) {
                 : progressBar}
             {/* isolation: z-index inne i sliden gjelder bare der. Ellers lå
                 julelysene i velkomstbildet over baren. */}
-            <div style={{ isolation: 'isolate', flex: 1, minHeight: 0, width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+            <div style={{ position: 'relative', isolation: 'isolate', flex: 1, minHeight: 0, width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
                 {/* Nøkkelen er id-en, så hver slide får sin egen instans. Uten
                     den gjenbrukte React ErrorBoundary-en rundt forrige slide, og
                     en slide som feilet, skjulte også den neste. */}
-                <Fragment key={slide.id}>{slide.node}</Fragment>
+                {!slide.keepMounted && <Fragment key={slide.id}>{slide.node}</Fragment>}
+                {kept.map((candidate) => {
+                    const active = candidate.id === slide.id;
+                    return (
+                        <div
+                            key={candidate.id}
+                            aria-hidden={!active}
+                            style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', visibility: active ? 'visible' : 'hidden' }}
+                        >
+                            {candidate.render({ active, alone: slides.length === 1 })}
+                        </div>
+                    );
+                })}
             </div>
         </div>
     );

@@ -24,6 +24,8 @@ import { normalizeSchedule } from './schedule.js';
 import { normalizeSeasons } from './season.js';
 import { isHealthUrl } from '../health/healthUrl.js';
 import { isIllustrationId } from '../illustrations/illustrations.js';
+import { lookerEmbedUrl } from '../looker/lookerUrl.js';
+import { isComponentId } from '../statuspage/statuspageComponentId.js';
 import {
     DEFAULT_BOTTOM_SURFACE,
     DEFAULT_CAROUSEL_SURFACE,
@@ -53,6 +55,8 @@ export const MODULE_LABELS = {
     welcome: 'Velkomstbilde',
     text: 'Tekstside',
     status: 'Driftsstatus',
+    looker: 'Looker-side',
+    statuspage: 'Driftsmeldinger',
 };
 
 /** Feltene på skjermen, ovenfra og ned. */
@@ -67,10 +71,10 @@ export const FIELD_LIMITS = { top: 12, middle: 12, bottom: 1 };
 /**
  * Hvor hver elementtype kan stå, og om den kan stå flere ganger.
  *
- * Bare tekstsiden kan stå flere ganger. Været og avgangene har én polling i
+ * Bare tekstsiden og Looker-siden kan stå flere ganger. Været og avgangene har én polling i
  * `App`, julekalenderen har én fasit per tavle og dato, og det finnes bare én
  * plantegning. Velkomstbildet er ett bilde. Driftsstatusen samler alle
- * tjenestene i ett element.
+ * tjenestene i ett element, og driftsmeldingene samler komponentene.
  */
 export const ELEMENT_TYPES = {
     welcome: { fields: ['top'], multiple: false },
@@ -80,6 +84,8 @@ export const ELEMENT_TYPES = {
     departures: { fields: ['middle'], multiple: false },
     advent: { fields: ['middle'], multiple: false },
     status: { fields: ['top'], multiple: false },
+    looker: { fields: ['middle'], multiple: true },
+    statuspage: { fields: ['bottom'], multiple: false },
 };
 
 export const TEXT_TITLE_MAX_LENGTH = 60;
@@ -87,6 +93,10 @@ export const TEXT_BODY_MAX_LENGTH = 280;
 export const STATUS_TITLE_MAX_LENGTH = 60;
 export const STATUS_NAME_MAX_LENGTH = 40;
 export const STATUS_CHECKS_MAX = 10;
+export const LOOKER_NAME_MAX_LENGTH = 60;
+export const STATUSPAGE_NAME_MAX_LENGTH = 60;
+/** Litt over antallet på status.entur.org (34 i desember 2026), så alle kan velges. */
+export const STATUSPAGE_COMPONENTS_MAX = 60;
 
 /** Id-ene genereres i admin og er nøkkelen i React og i admin-raden. */
 export const ELEMENT_ID_PATTERN = /^[a-z0-9-]{1,40}$/;
@@ -110,10 +120,8 @@ export const MIDDLE_TYPES = ['greeting', 'openingHours'];
 export const CAROUSEL_TYPES = ['weather', 'floorplan', 'departures', 'advent'];
 
 /**
- * Bunnstripa rendrer typene eksplisitt i `BottomBand.jsx`, ikke ved å iterere
- * over en registry. En ny type må derfor også legges inn der.
- *
- * Bare vær foreløpig. Plantegningen hører ikke hjemme her: kartet trenger
+ * Bare vær: det er det eneste skjermer med gammel kode kan vise i bunnen.
+ * Driftsmeldingene finnes bare i `ELEMENT_TYPES`. Plantegningen hører ikke hjemme her: kartet trenger
  * høyde, og etikettene blir ubrukelige på 16vh.
  */
 export const BOTTOM_TYPES = ['weather'];
@@ -378,7 +386,7 @@ export function boardHeading(placeName) {
  * nytt felt i `screen`: en eldre fane ville kastet det ved neste lagring, og
  * reglene (`olderModel`) avviser derfor lagringen fra den.
  */
-export const MODEL_VERSION = 2;
+export const MODEL_VERSION = 3;
 
 /** Ny verdi til `screen.rev`: modellversjonen og en tilfeldig merkelapp. */
 export function newRevision() {
@@ -492,10 +500,40 @@ function statusChecks(value) {
 }
 
 /**
+ * Komponentene fra status.entur.org som stripa skal følge. Navnet lagres sammen
+ * med id-en, så tavla og admin har noe å vise også uten svar derfra.
+ */
+function statuspageComponents(value) {
+    const seen = new Set();
+    const result = [];
+    for (const raw of Array.isArray(value) ? value : []) {
+        if (result.length >= STATUSPAGE_COMPONENTS_MAX || !isPlainObject(raw)) {
+            continue;
+        }
+        const name = asText(raw.name, STATUSPAGE_NAME_MAX_LENGTH);
+        if (name === '' || !isComponentId(raw.id) || seen.has(raw.id)) {
+            continue;
+        }
+        seen.add(raw.id);
+        result.push({ id: raw.id, name });
+    }
+    return result;
+}
+
+/**
  * Typefeltene til elementene. Gir null når elementet ikke kan rendres, og da
  * faller det bort. Id, type og visningstid legges på i `normalizeScreen`.
  */
 const ELEMENT_NORMALIZERS = {
+    // Navnet vises bare i admin, så en side uten navn vises likevel.
+    looker: (element) => {
+        const url = lookerEmbedUrl(element.url);
+        return url === null ? null : { name: asText(element.name, LOOKER_NAME_MAX_LENGTH), url };
+    },
+    statuspage: (element) => {
+        const components = statuspageComponents(element.components);
+        return components.length === 0 ? null : { components };
+    },
     // En status uten sjekker har ingenting å si, så den faller bort. Tittelen
     // er valgfri.
     status: (element) => {

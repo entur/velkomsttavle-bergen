@@ -537,7 +537,8 @@ plattform og kvalitet gir tilgang. Det hører ikke med her.
 - **Adressen:**
   - Admin godtar `https://lookerstudio.google.com/reporting/<id>[/page/<side>]`
     og `datastudio.google.com`, og gjør den om til innbyggingsadressen
-    `https://lookerstudio.google.com/embed/reporting/<id>/page/<side>`.
+    `https://datastudio.google.com/embed/reporting/<id>/page/<side>`. (Google
+    sender nå `lookerstudio` videre til `datastudio`, 23.12.)
   - Andre adresser avvises.
   - Normaliseringen gjør den samme sjekken. Tavla bygger aldri inn en vilkårlig
     adresse.
@@ -546,6 +547,9 @@ plattform og kvalitet gir tilgang. Det hører ikke med her.
     (`visibility`/`display`). Ellers laster rapporten på nytt for hver runde,
     og det tar flere sekunder.
   - Karusellen må støtte dette. I dag rendrer den bare den aktive sliden.
+  - En innebygd rapport henter ikke nye tall av seg selv. Rammen lastes derfor
+    på nytt i det den skjules, hvis den er eldre enn 30 minutter, og når nettet
+    kommer tilbake (mitt valg, 23.12.).
 - **Hjelpetekst i admin:**
   - Rapporten må ha innbygging slått på (Fil → Bygg inn rapport).
   - Rapporten må være delt med «alle som har lenken». Skjermen er ikke logget
@@ -570,6 +574,8 @@ plattform og kvalitet gir tilgang. Det hører ikke med her.
   - Er det pågående hendelser eller vedlikehold som gjelder de valgte
     komponentene, vises de med navn og status, og det verste står først.
   - Planlagt vedlikehold de neste 24 timene vises med starttid.
+  - Står en valgt komponent som noe annet enn «operational» uten at det finnes
+    en melding om den, vises komponenten (mitt valg, 23.12.).
   - Er det ingenting, står det «Ingen driftsmeldinger for <komponentene>»
     med en grønn prikk.
   - Har tavla ikke fått svar på 10 minutter, står det «Får ikke kontakt med

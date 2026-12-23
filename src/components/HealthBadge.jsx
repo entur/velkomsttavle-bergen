@@ -1,4 +1,4 @@
-import { CheckIcon, CloseIcon, QuestionIcon, ValidationExclamationIcon } from '@entur/icons';
+import { CheckIcon, ClockIcon, CloseIcon, QuestionIcon, ValidationExclamationIcon } from '@entur/icons';
 
 import { healthColors } from '../health/healthColors';
 
@@ -8,10 +8,11 @@ const SYMBOLS = {
     down: CloseIcon,
     unreachable: ValidationExclamationIcon,
     unknown: QuestionIcon,
+    maintenance: ClockIcon,
 };
 
 /**
- * Rundt merke med tilstanden til en helsesjekk.
+ * Rundt merke med tilstanden til en helsesjekk eller en driftsmelding.
  *
  * Ringen skiller merket fra flaten når fyllet ikke gjør det (rødt på dyp rød,
  * grønt på mint). `ringColor` skal derfor være tekstfargen på flaten, som har

@@ -370,3 +370,31 @@ describe('driftsstatus', () => {
         assert.deepEqual(Object.keys(errors), ['check-b-name', 'check-b-url']);
     });
 });
+
+describe('Looker-side og driftsmeldinger', () => {
+    const url = 'https://datastudio.google.com/reporting/e50f8ab6-81a7-454f-b945-cfc143fc37c1/page/TlJ0C';
+    const looker = (changes) => withElement('middle', 'looker', { name: 'Trafikk', url, ...changes }).errors;
+
+    it('godtar navn og en Looker-adresse', () => {
+        assert.deepEqual(looker({}), {});
+        assert.deepEqual(looker({ name: ` ${'n'.repeat(60)} `, url: ` ${url} ` }), {});
+    });
+
+    it('krever et navn som ikke er for langt', () => {
+        assert.deepEqual(looker({ name: ' ' }), { name: 'Navn er påkrevd' });
+        assert.deepEqual(looker({ name: 'n'.repeat(61) }), { name: 'Navn kan være maks 60 tegn' });
+    });
+
+    it('sier hva som er galt med adressen', () => {
+        for (const wrong of ['', 'https://entur.no', 'https://datastudio.google.com/']) {
+            assert.match(looker({ url: wrong }).url, /^Lim inn adressen/, wrong);
+        }
+        assert.match(looker({ url: 'https://lookerstudio.google.com/s/abc123' }).url, /^Delingslenken/);
+    });
+
+    it('krever minst én tjeneste i driftsmeldingene', () => {
+        const errors = (components) => withElement('bottom', 'statuspage', { components }).errors;
+        assert.deepEqual(errors([]), { components: 'Velg minst én tjeneste' });
+        assert.deepEqual(errors([{ id: 'cxc9xw40tmtr', name: 'Offers API' }]), {});
+    });
+});

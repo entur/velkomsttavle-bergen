@@ -588,3 +588,10 @@
     flex-direction: column;
     gap: 0.5rem;
 }
+
+/* Tjenestene fra status.entur.org, gruppe ved gruppe. */
+.statuspage-groups {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: 1rem 1.5rem;
+}

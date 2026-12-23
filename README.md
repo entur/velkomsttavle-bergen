@@ -20,12 +20,12 @@ Skjermen er tre felt ovenfra og ned, og hvert felt er en liste med
 | Felt | Elementer | Høyst |
 |---|---|---|
 | `screen.top` — toppen | `welcome` (velkomstbildet), `text` (tekstside) og `status` (driftsstatus) | 12 |
-| `screen.middle` — midten | `weather`, `floorplan`, `departures`, `advent` og `text` | 12 |
-| `screen.bottom` — bunnstripa | `weather` i en kompakt visning | 1 |
+| `screen.middle` — midten | `weather`, `floorplan`, `departures`, `advent`, `looker` (Looker-side) og `text` | 12 |
+| `screen.bottom` — bunnstripa | `weather` i en kompakt visning, eller `statuspage` (driftsmeldinger) | 1 |
 
 Hvert element har en `id`, en `type`, typens egne felt og en valgfri
 **visningstid** (`schedule`, se [Visningstider](#visningstider)). Rekkefølgen i
-lista er rekkefølgen på skjermen. Bare tekstsiden kan stå flere ganger; av
+lista er rekkefølgen på skjermen. Tekstsiden og Looker-siden kan stå flere ganger; av
 `welcome`, `status`, `weather`, `floorplan`, `departures` og `advent` kan det
 være én hver. Været står ett sted: står det både i midten og i stripa, vinner
 stripa.
@@ -70,8 +70,8 @@ Ny admin lagrer `screen` **og** de gamle feltene, avledet fra `screen`
 (`legacyFieldsFrom`). Kiosken laster seg aldri på nytt av seg selv, så skjermer
 med gammel kode leser de gamle feltene i ukevis. De får det nærmeste de kan
 vise: velkomstbildet fra det første `welcome`-elementet, og den første av hver
-gammel type i karusellen og stripa. Tekstsider, driftsstatus og visningstider
-forstår ikke gammel kode. **Dobbeltskrivingen skal stå til alle skjermene er
+gammel type i karusellen og stripa. Tekstsider, driftsstatus, Looker-sider,
+driftsmeldinger og visningstider forstår ikke gammel kode. **Dobbeltskrivingen skal stå til alle skjermene er
 lastet på nytt**; først da kan de gamle feltene fjernes.
 
 ### Flater
@@ -302,7 +302,28 @@ Elementene i detalj:
 
      Datologikken ligger i `src/boards/advent.js`, poeng og trekning i
      `src/quiz/quizModel.js`, og Firestore-kallene i `src/quiz/quizRepository.js`.
-6. **Bunnstripe** (`screen.bottom`: `weather`) – en lav stripe nederst med en kompakt
+   - **Looker-side** (`looker`) – en innebygd side fra Looker Studio, som Google nå
+     kaller Data Studio (`LookerSlide.jsx`). Hver side i en rapport er et eget
+     element, så flere sider kan rulle i karusellen. Rapporten må ha innbygging
+     slått på og være delt med alle som har lenken, for skjermen er ikke logget
+     inn. **Adressen er offentlig**, siden den ligger i tavle-dokumentet.
+
+     `src/looker/lookerUrl.js` godtar adressen fra nettleseren og hele
+     innbyggingskoden, og setter sammen innbyggingsadressen selv. Tavla bygger
+     aldri inn noe annet enn en side på `datastudio.google.com`.
+
+     Rapporten bruker opptil tjue sekunder på å laste. Karusellen holder den
+     derfor montert mellom visningene (`keepMounted` i `Carousel.jsx`), i
+     motsetning til de andre slidene. En innebygd rapport henter ikke nye tall
+     selv, så en ramme som er eldre enn 30 minutter, lastes på nytt i det den
+     skjules (`lookerReload.js`). Den lastes også når nettet kommer tilbake, men
+     aldri mens nettet er borte. Tavla kan ikke se inn i
+     rammen og vet derfor ikke om Google viser en feil i stedet for rapporten.
+
+     Rapporten fyller bredden, og det som er for høyt, blir kuttet. Midtfeltet er
+     rundt 1080 × 890 piksler på en skjerm i høykant med bunnstripe, og lavere når
+     flere varsler vises. Lag sidene 1080 × 880.
+6. **Bunnstripe** (`screen.bottom`: `weather` eller `statuspage`) – en lav stripe nederst med en kompakt
    værvisning (`WeatherStripe.jsx`). «Nå»-blokka står fast til venstre med
    symbol, temperatur, vind og nedbør; til høyre veksler feltet hvert 15.
    sekund mellom de neste seks timene og de neste fire dagene. Henter
@@ -311,9 +332,24 @@ Elementene i detalj:
    (`src/weather/forecastViews.mjs`) er delt med karusellen, som ren og
    testbar logikk uten JSX.
 
-   Bare været har fått en kompakt visning; katalogen (`BOTTOM_TYPES` i
-   `boardConfig.js`) er generisk, men ingen andre moduler har flyttet ned. En
-   værmodul bor ett sted: står den i midten eller i stripa, tilbyr ikke admin
+   **Driftsmeldinger** (`statuspage`, `StatuspageStripe.jsx`) er alternativet til
+   været: hendelser og vedlikehold fra
+   [status.entur.org](https://status.entur.org) for tjenestene som er valgt i
+   admin. Det verste står først: hendelser etter alvor, så pågående vedlikehold,
+   så planlagt vedlikehold fra et døgn før det starter. Stripa viser to om gangen
+   og veksler hvert 15. sekund hvis det er flere. Er en tjeneste ikke i normal
+   drift uten at noen har skrevet en melding, vises tjenesten. Bare «Ingen
+   driftsmeldinger» er grønt.
+
+   `App` henter `summary.json` hvert 60. sekund, uten nøkkel. Feiler det, står det
+   siste svaret i inntil 10 minutter, og så «Får ikke kontakt med
+   status.entur.org». Et svar uten den formen vi venter, regnes som en feil.
+   Logikken ligger i `src/statuspage/`.
+
+   Driftsmeldingene skrives for hånd og kommer ofte etter at teamet har merket
+   feilen. Driftsstatusen i toppen spør tjenestene selv.
+
+   En værmodul bor ett sted: står den i midten eller i stripa, tilbyr ikke admin
    den i det andre feltet, og for et dokument redigert for hånd i Firestore-konsollet lar
    normaliseringen stripa vinne.
 
@@ -481,7 +517,8 @@ som ikke allerede står et annet sted.
 
 Trykk på et kort åpner skjemaet for typen under raden: velkomstbildet (hilsen,
 åpningstider, dyret og årstidene), tekstsiden (tittel, tekst og en
-illustrasjonsvelger med søk i hele Linje-katalogen), driftsstatusen (tittel og
+illustrasjonsvelger med søk i hele Linje-katalogen), Looker-sider (navn og adresse), driftsmeldingene (tjenestene fra
+status.entur.org), driftsstatusen (tittel og
 tjenester), været, plantegningen, avgangene og julekalenderen. I driftsstatusen
 har hver tjeneste en «Test»-knapp som spør adressen med en gang og viser svaret.
 Testen kjøres fra din nettleser, og skjermen står på et annet nett. Alle
@@ -515,7 +552,7 @@ versjon avleder dem annerledes. Ny admin retter dem da opp, mens resten av
 fane, og å laste siden på nytt hjelper aldri. Normaliseringen ser bort fra
 `rev`, så den påvirker ikke skjermen.
 
-**Modellversjonen** står først i `rev`: `2-` og så en tilfeldig merkelapp. Den
+**Modellversjonen** står først i `rev`: `3-` og så en tilfeldig merkelapp. Den
 stopper faner fra en tidligere versjon av ny admin. De skriver `screen`, så
 `staleSave` slipper dem gjennom, men de kaster elementtypene de ikke kjenner,
 for eksempel driftsstatusen. Reglene (`olderModel`) avviser derfor en lagring
@@ -652,6 +689,10 @@ utvalget av elementer som skal vises nå (`src/boards/activeScreen.test.mjs`)
 har egne tester, det samme har karusellens slidebytte
 (`src/components/carouselState.test.mjs`) og illustrasjonskatalogen
 (`src/illustrations/illustrations.test.mjs`).
+
+For Looker-sidene dekkes adressen (`src/looker/lookerUrl.test.mjs`) og når rammen
+lastes på nytt (`lookerReload.test.mjs`). For driftsmeldingene dekkes tolkingen av
+svaret, hentingen, tekstene og valgene i admin (`src/statuspage/*.test.mjs`).
 
 For driftsstatusen dekkes tolkingen av svaret (`src/health/healthCheck.test.mjs`),
 de to feilene på rad (`healthState.test.mjs`), hentingen

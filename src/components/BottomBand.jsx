@@ -1,12 +1,13 @@
 import ErrorBoundary from './ErrorBoundary';
+import StatuspageStripe from './StatuspageStripe';
 import WeatherStripe from './WeatherStripe';
 
 /**
  * Feltet nederst på tavla.
  *
  * Rendrer modulene i `bottom` eksplisitt, ikke ved å iterere over en registry —
- * samme grep som `WelcomeScene` bruker for `middle`. En ny type i `BOTTOM_TYPES`
- * må derfor også legges inn her.
+ * samme grep som `WelcomeScene` bruker for `middle`. En ny type som kan stå i
+ * bunnen (`ELEMENT_TYPES`), må derfor også legges inn her.
  *
  * Høyden er fast, ikke `flex: 1`: stripa skal være en stripe, og karusellen over
  * skal få resten. `WelcomeScene` kjenner tallet gjennom `hasBottom`, ikke gjennom
@@ -22,7 +23,7 @@ import WeatherStripe from './WeatherStripe';
  */
 const HEIGHT = '180px';
 
-function BottomBand({ modules, palette, weather }) {
+function BottomBand({ modules, palette, weather, statuspage, now }) {
     if (modules.length === 0) {
         return null;
     }
@@ -34,6 +35,13 @@ function BottomBand({ modules, palette, weather }) {
                     return (
                         <ErrorBoundary key="weather">
                             <WeatherStripe weather={weather} palette={palette} />
+                        </ErrorBoundary>
+                    );
+                }
+                if (module.type === 'statuspage') {
+                    return (
+                        <ErrorBoundary key="statuspage">
+                            <StatuspageStripe components={module.components} data={statuspage} now={now} palette={palette} />
                         </ErrorBoundary>
                     );
                 }
