@@ -315,8 +315,9 @@ Elementene i detalj:
      Rapporten bruker opptil tjue sekunder på å laste. Karusellen holder den
      derfor montert mellom visningene (`keepMounted` i `Carousel.jsx`), i
      motsetning til de andre slidene. En innebygd rapport henter ikke nye tall
-     selv, så rammen lastes på nytt når den er skjult og eldre enn 30 minutter
-     (`lookerReload.js`), og når nettet kommer tilbake. Tavla kan ikke se inn i
+     selv, så en ramme som er eldre enn 30 minutter, lastes på nytt i det den
+     skjules (`lookerReload.js`). Den lastes også når nettet kommer tilbake, men
+     aldri mens nettet er borte. Tavla kan ikke se inn i
      rammen og vet derfor ikke om Google viser en feil i stedet for rapporten.
 
      Rapporten fyller bredden, og det som er for høyt, blir kuttet. Midtfeltet er

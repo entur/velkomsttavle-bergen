@@ -17,6 +17,8 @@ function StatuspageFields({ element, errors, onChange }) {
     // `components` er `null` til lista er hentet.
     const [list, setList] = useState({ status: 'loading', components: null });
     const mounted = useRef(false);
+    // Knappen blir stående mens den prøver igjen, ellers mister den fokus.
+    const [retried, setRetried] = useState(false);
 
     async function load() {
         setList({ status: 'loading', components: null });
@@ -51,9 +53,20 @@ function StatuspageFields({ element, errors, onChange }) {
                     <SmallAlertBox variant="negative">Fikk ikke hentet tjenestene fra status.entur.org.</SmallAlertBox>
                 )}
             </div>
-            {list.status === 'failed' && (
+            {(list.status === 'failed' || (retried && list.status === 'loading')) && (
                 <div>
-                    <TertiaryButton type="button" onClick={load}>Prøv igjen</TertiaryButton>
+                    <TertiaryButton
+                        type="button"
+                        aria-disabled={list.status === 'loading'}
+                        onClick={() => {
+                            if (list.status === 'failed') {
+                                setRetried(true);
+                                load();
+                            }
+                        }}
+                    >
+                        Prøv igjen
+                    </TertiaryButton>
                 </div>
             )}
             <div className="statuspage-groups">

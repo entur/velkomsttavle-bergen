@@ -44,6 +44,10 @@ function LookerFields({ element, errors, onChange }) {
                         offentlig, så rapporten må ikke inneholde noe som ikke tåler det.
                     </ListItem>
                     <ListItem>
+                        Filtre du har valgt i nettleseren, følger ikke med. Siden vises med
+                        rapportens egne standardvalg.
+                    </ListItem>
+                    <ListItem>
                         Midtfeltet er lavere enn en hel skjerm. En side som er 1080 × 900 piksler, passer
                         på en skjerm i høykant. Er siden høyere, vises bare den øverste delen.
                     </ListItem>

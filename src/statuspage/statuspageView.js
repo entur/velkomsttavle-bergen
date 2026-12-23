@@ -76,12 +76,18 @@ function messagesFor(summary, found, selected, now) {
         if (!entry.planned) {
             ids.forEach((id) => explained.add(id));
         }
+        // En hendelse kan være merket mildere enn tjenesten den gjelder. Den
+        // verste av de to bestemmer farge og plass.
+        const worst = entry.planned ? entry : found
+            .filter((component) => ids.includes(component.id) && component.status !== 'operational')
+            .map((component) => problemOf(component))
+            .reduce((a, b) => (b.rank < a.rank ? b : a), entry);
         ranked.push({
-            rank: entry.rank,
+            rank: worst.rank,
             startsAt: notice.startsAt ? notice.startsAt.getTime() : 0,
             message: {
                 id: notice.id,
-                severity: entry.severity,
+                severity: worst.severity,
                 title: notice.title,
                 detail: [entry.detail, listOf(ids.map((id) => names.get(id)).filter(Boolean))].filter(Boolean).join(' · '),
             },
@@ -92,9 +98,7 @@ function messagesFor(summary, found, selected, now) {
         if (component.status === 'operational' || explained.has(component.id)) {
             continue;
         }
-        const problem = Object.prototype.hasOwnProperty.call(COMPONENT_PROBLEMS, component.status)
-            ? COMPONENT_PROBLEMS[component.status]
-            : UNKNOWN_PROBLEM;
+        const problem = problemOf(component);
         ranked.push({
             rank: problem.rank,
             startsAt: 0,
@@ -105,6 +109,12 @@ function messagesFor(summary, found, selected, now) {
     return ranked
         .sort((a, b) => a.rank - b.rank || a.startsAt - b.startsAt)
         .map((entry) => entry.message);
+}
+
+function problemOf(component) {
+    return Object.prototype.hasOwnProperty.call(COMPONENT_PROBLEMS, component.status)
+        ? COMPONENT_PROBLEMS[component.status]
+        : UNKNOWN_PROBLEM;
 }
 
 /** Rang, alvor og tekst for en melding, eller `null` når den ikke skal vises nå. */
@@ -124,6 +134,10 @@ function rankNotice(notice, now) {
     // gått ut, har noen glemt å avslutte det.
     if (!notice.startsAt || notice.startsAt - now > PLANNED_AHEAD_MS || (notice.endsAt || notice.startsAt) <= now) {
         return null;
+    }
+    // Vinduet har begynt, men ingen har satt det i gang på status.entur.org.
+    if (notice.startsAt <= now) {
+        return { rank: 4, severity: 'maintenance', detail: withEnd('Planlagt vedlikehold', notice, now) };
     }
     return {
         rank: 5,

@@ -103,6 +103,14 @@ describe('statuspageView med meldinger', () => {
         assert.equal(detail('2026-12-24T11:00:01Z', null), undefined);
     });
 
+    it('sier ikke «i morgen» om et vindu som har begynt uten å være satt i gang', () => {
+        const [message] = viewOf({
+            now: new Date('2026-12-23T00:00:00Z'),
+            notices: [maintenance('natt', '2026-12-22T22:00:00Z', '2026-12-23T03:00:00Z')],
+        }).messages;
+        assert.equal(message.detail, 'Planlagt vedlikehold til kl. 04:00 · Offers API');
+    });
+
     it('dropper planlagt vedlikehold som er over eller mangler tidspunkt', () => {
         const view = viewOf({ notices: [
             maintenance('over', '2026-12-23T08:00:00Z', '2026-12-23T11:00:00Z'),
@@ -135,6 +143,19 @@ describe('statuspageView når en tjeneste er nede uten melding', () => {
     it('gjentar den ikke når en melding forklarer det', () => {
         const components = [live(OFFERS, 'major_outage')];
         assert.deepEqual(ids(viewOf({ components, notices: [incident('a')] })), ['a']);
+    });
+
+    it('lar tjenesten avgjøre alvoret når den er verre enn meldingen', () => {
+        const components = [live(OFFERS, 'major_outage'), live(ORDER)];
+        const view = viewOf({ components, selected: [OFFERS, ORDER], notices: [
+            incident('order', { impact: 'minor', componentIds: ['order'] }),
+            incident('offers', { impact: 'none' }),
+        ] });
+        assert.deepEqual(view.messages.map((m) => [m.id, m.severity]), [['offers', 'down'], ['order', 'warning']]);
+        const [ongoing] = viewOf({ components, notices: [
+            maintenance('m', '2026-12-23T10:00:00Z', '2026-12-23T12:00:00Z', { status: 'in_progress' }),
+        ] }).messages;
+        assert.equal(ongoing.severity, 'down');
     });
 
     it('viser den når det bare finnes et planlagt vedlikehold', () => {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { shouldReload } from '../looker/lookerReload';
+import { isOnline, shouldReload } from '../looker/lookerReload';
 
 const CHECK_MS = 10 * 1000;
 
@@ -15,34 +15,59 @@ const CHECK_MS = 10 * 1000;
  *
  * Tavla kan ikke se inn i rammen, så den vet ikke om rapporten faktisk vises.
  * Falt nettet ut mens den lastet, står nettleserens feilside der. Derfor lastes
- * den også på nytt når nettet kommer tilbake.
+ * den på nytt når nettet kommer tilbake, og aldri mens nettet er borte.
  */
 function LookerSlide({ name, url, active, alone }) {
     // Rammen lastes på nytt ved å få en ny `key`.
     const [load, setLoad] = useState(0);
-    const loadedAt = useRef(0);
-    // Intervallet under lever hele tiden og leser verdiene herfra.
-    const visibility = useRef({ active, alone });
-    visibility.current = { active, alone };
+    // Tiden siden siden ble åpnet, ikke klokka: den hopper når den stilles.
+    const loadedAt = useRef(performance.now());
+    const wasActive = useRef(active);
+    // Nettet kom tilbake, men rammen er ikke lastet på nytt ennå.
+    const recovering = useRef(false);
+    const checking = useRef(false);
+    const mounted = useRef(false);
 
-    useEffect(() => {
-        // Tiden siden siden ble åpnet, ikke klokka: den hopper når den stilles.
-        loadedAt.current = performance.now();
-        function reload() {
+    async function reloadIfOnline() {
+        if (checking.current) {
+            return;
+        }
+        checking.current = true;
+        const online = await isOnline();
+        checking.current = false;
+        if (online && mounted.current) {
+            recovering.current = false;
             loadedAt.current = performance.now();
             setLoad((count) => count + 1);
         }
-        const timer = setInterval(() => {
-            if (shouldReload({ ageMs: performance.now() - loadedAt.current, ...visibility.current })) {
-                reload();
-            }
-        }, CHECK_MS);
-        window.addEventListener('online', reload);
+    }
+
+    useEffect(() => {
+        mounted.current = true;
+        function recover() {
+            recovering.current = true;
+            reloadIfOnline();
+        }
+        window.addEventListener('online', recover);
         return () => {
-            clearInterval(timer);
-            window.removeEventListener('online', reload);
+            mounted.current = false;
+            window.removeEventListener('online', recover);
         };
     }, []);
+
+    useEffect(() => {
+        const justHidden = wasActive.current && !active;
+        wasActive.current = active;
+        function check(hiddenNow) {
+            const ageMs = performance.now() - loadedAt.current;
+            if (recovering.current || shouldReload({ ageMs, justHidden: hiddenNow, alone })) {
+                reloadIfOnline();
+            }
+        }
+        check(justHidden);
+        const timer = setInterval(() => check(false), CHECK_MS);
+        return () => clearInterval(timer);
+    }, [active, alone]);
 
     return (
         <iframe

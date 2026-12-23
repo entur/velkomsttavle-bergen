@@ -548,8 +548,8 @@ plattform og kvalitet gir tilgang. Det hører ikke med her.
     og det tar flere sekunder.
   - Karusellen må støtte dette. I dag rendrer den bare den aktive sliden.
   - En innebygd rapport henter ikke nye tall av seg selv. Rammen lastes derfor
-    på nytt når den er skjult og eldre enn 30 minutter, og når nettet kommer
-    tilbake (mitt valg, 23.12.).
+    på nytt i det den skjules, hvis den er eldre enn 30 minutter, og når nettet
+    kommer tilbake (mitt valg, 23.12.).
 - **Hjelpetekst i admin:**
   - Rapporten må ha innbygging slått på (Fil → Bygg inn rapport).
   - Rapporten må være delt med «alle som har lenken». Skjermen er ikke logget
