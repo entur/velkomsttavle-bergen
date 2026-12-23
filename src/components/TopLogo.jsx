@@ -24,7 +24,7 @@ const logoImages = new Map(['dark', 'light'].map((mode) => {
 function TopLogo({ mode }) {
     return (
         // zIndex: i velkomstbildet skal logoen stå foran snøen og skyene.
-        <div style={{ position: 'relative', zIndex: 2, height: LOGO_AREA, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ position: 'relative', zIndex: 2, height: LOGO_AREA, flexShrink: 0, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
             <img src={logoImages.get(logoSrc(mode)).src} alt="Entur" style={{ height: LOGO_HEIGHT }} />
         </div>
     );

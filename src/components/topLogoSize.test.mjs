@@ -8,8 +8,8 @@ const { LOGO_AREA, LOGO_HEIGHT, logoSrc } = topLogoSize;
 
 describe('topLogoSize', () => {
     it('har ett logoområde og én størrelse, uten valg', () => {
-        assert.equal(LOGO_AREA, '9.2vh');
-        assert.equal(LOGO_HEIGHT, '75%');
+        assert.equal(LOGO_AREA, '11.5vh');
+        assert.equal(LOGO_HEIGHT, '78%');
         // Et valg mellom to områder fikk logoen til å hoppe når toppen gikk fra
         // ett velkomstbilde til en karusell.
         assert.deepEqual(Object.keys(topLogoSize).sort(), ['LOGO_AREA', 'LOGO_HEIGHT', 'logoSrc']);
