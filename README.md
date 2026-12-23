@@ -321,8 +321,8 @@ Elementene i detalj:
      rammen og vet derfor ikke om Google viser en feil i stedet for rapporten.
 
      Rapporten fyller bredden, og det som er for høyt, blir kuttet. Midtfeltet er
-     rundt 1080 × 930 piksler på en skjerm i høykant med bunnstripe, og lavere når
-     flere varsler vises. Lag sidene 1080 × 900.
+     rundt 1080 × 890 piksler på en skjerm i høykant med bunnstripe, og lavere når
+     flere varsler vises. Lag sidene 1080 × 880.
 6. **Bunnstripe** (`screen.bottom`: `weather` eller `statuspage`) – en lav stripe nederst med en kompakt
    værvisning (`WeatherStripe.jsx`). «Nå»-blokka står fast til venstre med
    symbol, temperatur, vind og nedbør; til høyre veksler feltet hvert 15.

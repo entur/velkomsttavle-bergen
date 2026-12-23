@@ -48,7 +48,7 @@ function LookerFields({ element, errors, onChange }) {
                         rapportens egne standardvalg.
                     </ListItem>
                     <ListItem>
-                        Midtfeltet er lavere enn en hel skjerm. En side som er 1080 × 900 piksler, passer
+                        Midtfeltet er lavere enn en hel skjerm. En side som er 1080 × 880 piksler, passer
                         på en skjerm i høykant. Er siden høyere, vises bare den øverste delen.
                     </ListItem>
                 </UnorderedList>
