@@ -44,8 +44,8 @@ logo. Toppen har tre former:
   bildet.
 - **Alt annet:** en karusell, også når det bare er én tekstside eller
   driftsstatus (da uten progress-bar). Er det et midtfelt under, har toppen fast
-  høyde (`topFieldHeight.js`), så feltet ikke hopper når sliden bytter: 42vh, og
-  6vh mer for hvert varsel utover det første, høyst 54vh. Velkomstbildet tegnes
+  høyde (`topFieldHeight.js`), så feltet ikke hopper når sliden bytter: 44vh, og
+  6vh mer for hvert varsel utover det første, høyst 56vh. Velkomstbildet tegnes
   da **kompakt**: landskapet og dyret krympes, mens logoen og teksten beholder
   størrelsen. Uten midtfelt fyller toppen resten av skjermen. Progress-baren
   ligger over innholdet, så den ikke skyver ned logoen.

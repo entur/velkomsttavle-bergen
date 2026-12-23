@@ -3,7 +3,7 @@
  * enn ett velkomstbilde alene. Da er høyden fast og ikke styrt av innholdet, så
  * feltet ikke endrer høyde når sliden bytter.
  *
- * Med ett varsel er 42vh nok: målt på høykant 1080×1920 får fem tjenester nede,
+ * Med ett varsel er 44vh nok: målt på høykant 1080×1920 får fem tjenester nede,
  * en full tekstside og velkomstbildet kompakt plass. Hvert varsel til tar
  * rundt 6vh (to linjer), og med tre ble rader i driftsstatusen klippet. Feltet
  * vokser derfor like mye, så det er midtfeltet som gir fra seg plassen. Det
@@ -13,9 +13,9 @@
  *
  * Uten JSX, slik at det kan testes med `node --test`.
  */
-const BASE = 42;
+const BASE = 44;
 const PER_EXTRA_ALERT = 6;
-const MAX = 54;
+const MAX = 56;
 
 export function topFieldHeight(alertCount) {
     const extra = Math.max(0, alertCount - 1) * PER_EXTRA_ALERT;

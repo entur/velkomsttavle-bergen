@@ -9,19 +9,20 @@
  * Høyden er i vh, ikke i prosent av forelderen: ikke alle foreldrene har en
  * fast høyde, og da ville logoen fått ulik plass fra side til side.
  */
-export const LOGO_AREA = '9.2vh';
+export const LOGO_AREA = '11.5vh';
 
 /**
  * Høyden på bildefila, av området. Fila har luft rundt ordmerket, som bare
  * dekker rundt 65 % av bredden og 40 % av høyden. På høykant 1080×1920 blir
- * ordmerket 173 piksler bredt.
+ * ordmerket 225 piksler bredt.
  *
- * Julelysene i velkomstbildet setter grensen oppover: i full størrelse henger
- * det en pære på hver side av ordmerket. Med 85 % sto det 17 piksler fra pærene
- * og borti gløden rundt dem. Med 75 % er det rundt 28 piksler til pærene, og
- * gløden går klar.
+ * Fila står nederst i området (`TopLogo`), ikke midt i. Julelysene i
+ * velkomstbildet krever det: i full størrelse henger det en pære på hver side,
+ * ned til 87 piksler fra toppen, og ordmerket er for bredt til å stå mellom
+ * dem. Nå begynner det rundt 100 piksler ned, under pærene. Lufta nederst i fila
+ * er avstanden til det som står under.
  */
-export const LOGO_HEIGHT = '75%';
+export const LOGO_HEIGHT = '78%';
 
 /** Hvit og korall på mørke flater, mørkeblå og korall på lyse. */
 export function logoSrc(mode) {

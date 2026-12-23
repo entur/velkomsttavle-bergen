@@ -14,15 +14,15 @@ import { useFitScale } from './useFitScale';
  *
  * Skriften regnes ut fra den korteste siden av hele flaten, slik julekalenderen
  * gjør med rutene sine: den samme sliden skal kunne leses fra andre siden av
- * rommet i et toppfelt på 42vh og i en midtkarusell, på høykant og liggende.
+ * rommet i et toppfelt på 44vh og i en midtkarusell, på høykant og liggende.
  * Den regnes ikke av plassen under logoen og varslene. Ellers ville de gjort
  * all tekst mindre, også når det er god plass. Illustrasjonen og luften rundt
  * regnes av plassen som er igjen. Målt på høykant 1080×1920: i toppfeltet på
- * 42vh, med logo og ett varsel, blir tittelen rundt 55 piksler og teksten
- * rundt 36, mot 28 i avgangslista og 56 for temperaturen i værvisningen.
+ * 44vh, med logo og ett varsel, blir tittelen rundt 57 piksler og teksten
+ * rundt 38, mot 28 i avgangslista og 56 for temperaturen i værvisningen.
  *
  * En full side (60 tegn tittel, 280 tegn tekst og en illustrasjon) får ikke
- * plass i den størrelsen i et felt på 42vh. Da krymper skriften i steg til den
+ * plass i den størrelsen i et felt på 44vh. Da krymper skriften i steg til den
  * får det, ned til halvparten (`useFitScale`). Målt med logo og ett varsel: teksten
  * blir 29 piksler, og alt er synlig. Under halvparten klippes den nederst, som
  * resten av tavla: innholdet sentreres med `margin: auto`, ikke med

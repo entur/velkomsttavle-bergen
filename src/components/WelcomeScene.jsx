@@ -61,7 +61,7 @@ const SKY_AREA = '36vh';
 
 /*
  * Kompakt bilde: velkomstbildet som slide i toppkarusellen, der feltet har
- * fast høyde (`topFieldHeight`, 42vh med høyst ett varsel). Med en himmel på 36vh
+ * fast høyde (`topFieldHeight`, 44vh med høyst ett varsel). Med en himmel på 36vh
  * var det rundt 6vh igjen til hilsenen, og overskriften forsvant.
  *
  * Himmelen er da ikke høyere enn logoområdet (`LOGO_AREA` i topLogoSize.js), og
@@ -69,7 +69,7 @@ const SKY_AREA = '36vh';
  * og julelysene — krympes med `COMPACT_SCALE`, så bildet henger sammen. Logoen
  * krympes ikke, den er lik overalt. Teksten krympes heller ikke: den skal leses
  * like godt som ellers. Målt på høykant 1080×1920 med ett varsel, overskrift,
- * hilsen og åpningstider: alt får plass i 42vh.
+ * hilsen og åpningstider: alt får plass i 44vh.
  *
  * Bildet i full størrelse regner alt med skala 1.
  */
