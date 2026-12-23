@@ -14,6 +14,7 @@ import {
     FIELDS,
     FLOORPLAN_PLANS,
     GREETING_TEXT_MAX_LENGTH,
+    LOOKER_NAME_MAX_LENGTH,
     NAME_MAX_LENGTH,
     PLACE_NAME_MAX_LENGTH,
     STATUS_NAME_MAX_LENGTH,
@@ -23,6 +24,7 @@ import {
     isValidStopPlaceId,
 } from './boardConfig.js';
 import { SURFACES } from './surfaces.js';
+import { isLookerShareLink, lookerEmbedUrl } from '../looker/lookerUrl.js';
 import { HEALTH_URL_MAX_LENGTH, isHealthUrl } from '../health/healthUrl.js';
 import {
     ADVENT_MIN_OPTIONS,
@@ -117,6 +119,24 @@ function elementErrorsOf(element) {
 }
 
 const TYPE_CHECKS = {
+    looker: (element, errors) => {
+        const name = trimmed(element.name);
+        if (name.length === 0) {
+            errors.name = 'Navn er påkrevd';
+        } else if (name.length > LOOKER_NAME_MAX_LENGTH) {
+            errors.name = `Navn kan være maks ${LOOKER_NAME_MAX_LENGTH} tegn`;
+        }
+        if (isLookerShareLink(element.url)) {
+            errors.url = 'Delingslenken kan ikke bygges inn. Åpne den, og kopier adressen fra adressefeltet';
+        } else if (lookerEmbedUrl(element.url) === null) {
+            errors.url = 'Lim inn adressen til en Looker-side, fra adressefeltet i nettleseren';
+        }
+    },
+    statuspage: (element, errors) => {
+        if (element.components.length === 0) {
+            errors.components = 'Velg minst én tjeneste';
+        }
+    },
     // Normaliseringen dropper en rad uten navn eller gyldig adresse, så hver
     // rad må sies fra om her. Ellers forsvinner den i stillhet ved lagring.
     status: (element, errors) => {

@@ -661,7 +661,7 @@ describe('toFirestoreBoard', () => {
     // Reglene leser versjonen ut av rev og avviser en fane med eldre modell.
     it('merker lagringen med modellversjonen', () => {
         const config = normalizeBoardConfig('bergen-3', bergenDocument());
-        assert.match(toFirestoreBoard(config, 'ola@entur.org').screen.rev, /^2-[a-z0-9]{8}$/);
+        assert.match(toFirestoreBoard(config, 'ola@entur.org').screen.rev, /^3-[a-z0-9]{8}$/);
     });
 
     it('bruker rev-en den får, så tester kan være deterministiske', () => {
@@ -1044,5 +1044,72 @@ describe('driftsstatus', () => {
             legacyFieldsFrom(screenWith({ top: [welcome, status()] })),
             legacyFieldsFrom(screenWith({ top: [welcome] })),
         );
+    });
+});
+
+describe('Looker-side', () => {
+    const REPORT = 'reporting/e50f8ab6-81a7-454f-b945-cfc143fc37c1';
+    const EMBED = `https://datastudio.google.com/embed/${REPORT}/page/TlJ0C`;
+    const looker = (id, extra = {}) => ({ id, type: 'looker', schedule: null, name: 'Trafikk', url: EMBED, ...extra });
+    const screenWith = (screen) => normalizeBoardConfig('t', { screen }).screen;
+
+    it('står bare i midten, og kan stå flere ganger, også med samme side', () => {
+        const screen = screenWith({ top: [looker('t')], middle: [looker('a'), looker('b')], bottom: [looker('c')] });
+        assert.deepEqual(screen, { top: [], middle: [looker('a'), looker('b')], bottom: [] });
+        assert.equal(MODULE_LABELS.looker, 'Looker-side');
+    });
+
+    it('gjør adressen om til innbyggingsadressen, og kapper navnet', () => {
+        const [element] = screenWith({ middle: [looker('a', {
+            url: ` https://lookerstudio.google.com/${REPORT}/page/TlJ0C?s=1 `,
+            name: ` ${'n'.repeat(61)} `,
+        })] }).middle;
+        assert.equal(element.url, EMBED);
+        assert.equal(element.name, 'n'.repeat(60));
+    });
+
+    it('dropper alt som ikke er en Looker-side, men ikke en side uten navn', () => {
+        const urls = [undefined, '', 'https://evil.no', `http://datastudio.google.com/${REPORT}`];
+        assert.deepEqual(screenWith({ middle: urls.map((url, i) => looker(`e${i}`, { url })) }).middle, []);
+        assert.equal(screenWith({ middle: [looker('a', { name: undefined })] }).middle[0].name, '');
+    });
+
+    it('rører ikke de gamle feltene', () => {
+        assert.deepEqual(legacyFieldsFrom(screenWith({ middle: [looker('a')] })).carousel, []);
+    });
+});
+
+describe('driftsmeldinger', () => {
+    const offers = { id: 'cxc9xw40tmtr', name: 'Offers API' };
+    const element = (components, id = 'dm') => ({ id, type: 'statuspage', schedule: null, components });
+    const screenWith = (screen) => normalizeBoardConfig('t', { screen }).screen;
+    const componentsOf = (components) => screenWith({ bottom: [element(components)] }).bottom[0].components;
+
+    it('står bare i bunnstripa', () => {
+        const screen = screenWith({ middle: [element([offers], 'm')], bottom: [element([offers])] });
+        assert.deepEqual(screen, { top: [], middle: [], bottom: [element([offers])] });
+        assert.equal(MODULE_LABELS.statuspage, 'Driftsmeldinger');
+    });
+
+    it('dropper ugyldige komponenter og duplikater', () => {
+        assert.deepEqual(componentsOf([
+            null, 'tull', { id: 'cxc9xw40tmtr' }, { id: 'IKKE/GYLDIG', name: 'x' }, { name: 'uten id' },
+            { ...offers, name: ' Offers API ', status: 'operational' }, offers,
+        ]), [offers]);
+    });
+
+    it('dropper elementet når ingen komponenter er igjen', () => {
+        for (const components of [[], undefined, 'tull', [null]]) {
+            assert.deepEqual(screenWith({ bottom: [element(components)] }).bottom, []);
+        }
+    });
+
+    it('har et tak på antallet', () => {
+        const many = Array.from({ length: 70 }, (_, i) => ({ id: `komponent${i}`, name: `K${i}` }));
+        assert.equal(componentsOf(many).length, 60);
+    });
+
+    it('gir en tom bunnstripe til skjermer med gammel kode', () => {
+        assert.deepEqual(legacyFieldsFrom(screenWith({ bottom: [element([offers])] })).bottom, []);
     });
 });

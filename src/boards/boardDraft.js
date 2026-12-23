@@ -79,6 +79,8 @@ function scheduleDraftFrom(schedule) {
 }
 
 const TO_DRAFT = {
+    looker: (element) => ({ name: element.name, url: element.url }),
+    statuspage: (element) => ({ components: element.components.map((component) => ({ ...component })) }),
     // Nye objekter, så skjemaet aldri endrer tavla det ble lastet fra.
     status: (element) => ({
         title: element.title,
@@ -199,6 +201,8 @@ export function scheduleFromDraft(schedule) {
 }
 
 const FROM_DRAFT = {
+    looker: (element) => ({ name: trimmed(element.name), url: trimmed(element.url) }),
+    statuspage: (element) => ({ components: element.components }),
     status: (element) => ({
         title: trimmed(element.title),
         checks: element.checks.map((check) => ({
@@ -306,6 +310,8 @@ export function newCheck() {
 }
 
 const EMPTY = {
+    looker: () => ({ name: '', url: '' }),
+    statuspage: () => ({ components: [] }),
     // Én tom rad, så det er synlig hva som skal fylles inn.
     status: () => ({ title: '', checks: [newCheck()] }),
     welcome: () => ({
@@ -400,6 +406,15 @@ export function elementSummary(element, { now = new Date() } = {}) {
         return trimmed(element.year) === '' ? 'Julekalender' : `Julekalender ${trimmed(element.year)}`;
     case 'status':
         return element.checks.length === 1 ? '1 tjeneste' : `${element.checks.length} tjenester`;
+    case 'looker':
+        return trimmed(element.name) || 'Uten navn';
+    case 'statuspage':
+        if (element.components.length === 0) {
+            return 'Ingen tjenester valgt';
+        }
+        return element.components.length === 1
+            ? element.components[0].name
+            : `${element.components.length} tjenester`;
     default:
         return '';
     }

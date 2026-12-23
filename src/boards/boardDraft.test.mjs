@@ -379,8 +379,8 @@ describe('addElement', () => {
 
 describe('availableTypes', () => {
     it('tilbyr typene som kan stå i feltet', () => {
-        assert.deepEqual(availableTypes(tomDraft(), 'middle'), ['text', 'weather', 'floorplan', 'departures', 'advent']);
-        assert.deepEqual(availableTypes(tomDraft(), 'bottom'), ['weather']);
+        assert.deepEqual(availableTypes(tomDraft(), 'middle'), ['text', 'weather', 'floorplan', 'departures', 'advent', 'looker']);
+        assert.deepEqual(availableTypes(tomDraft(), 'bottom'), ['weather', 'statuspage']);
     });
 
     // Været bor ett sted: står det i bunnstripa, skal det ikke kunne legges
@@ -563,5 +563,49 @@ describe('driftsstatus i draften', () => {
         const card = (count) => elementSummary({ type: 'status', checks: Array.from({ length: count }, newCheck) });
         assert.equal(card(1), '1 tjeneste');
         assert.equal(card(3), '3 tjenester');
+    });
+});
+
+describe('Looker-sider og driftsmeldinger i draften', () => {
+    const EMBED = 'https://datastudio.google.com/embed/reporting/e50f8ab6-81a7-454f-b945-cfc143fc37c1/page/TlJ0C';
+    const board = () => normalizeBoardConfig('x', {
+        name: 'Tavla',
+        placeName: 'Bergen',
+        screen: {
+            middle: [
+                { id: 'l1', type: 'looker', name: 'Datakvalitet', url: EMBED },
+                { id: 'l2', type: 'looker', name: 'Trafikk', url: EMBED.replace('TlJ0C', 'p_ab12') },
+            ],
+            bottom: [{ id: 'dm', type: 'statuspage', components: [{ id: 'cxc9xw40tmtr', name: 'Offers API' }] }],
+        },
+    });
+
+    it('går rundturen uten tap', () => {
+        assert.equal(board().screen.middle.length, 2);
+        assert.equal(board().screen.bottom.length, 1);
+        assert.deepEqual(configFrom(draftFrom(board())), board());
+    });
+
+    it('lagrer adressen slik tavla bruker den', () => {
+        const draft = updateElement(draftFrom(board()), 'middle', 'l1', {
+            url: ' https://lookerstudio.google.com/reporting/e50f8ab6-81a7-454f-b945-cfc143fc37c1/page/TlJ0C/edit ',
+        });
+        assert.equal(configFrom(draft).screen.middle[0].url, EMBED);
+    });
+
+    it('lager tomme elementer', () => {
+        const draft = addElement(addElement(tomDraft(), 'middle', 'looker', { id: 'l' }), 'bottom', 'statuspage', { id: 's' });
+        assert.deepEqual([element(draft, 'middle', 'l').name, element(draft, 'middle', 'l').url], ['', '']);
+        assert.deepEqual(element(draft, 'bottom', 's').components, []);
+        assert.equal(availableTypes(draft, 'middle').includes('looker'), true);
+    });
+
+    it('sier det viktigste på kortet', () => {
+        assert.equal(elementSummary({ type: 'looker', name: ' Trafikk ' }), 'Trafikk');
+        assert.equal(elementSummary({ type: 'looker', name: '' }), 'Uten navn');
+        const components = [{ id: 'aaaa', name: 'Offers API' }, { id: 'bbbb', name: 'Order API' }];
+        assert.equal(elementSummary({ type: 'statuspage', components: [] }), 'Ingen tjenester valgt');
+        assert.equal(elementSummary({ type: 'statuspage', components: components.slice(0, 1) }), 'Offers API');
+        assert.equal(elementSummary({ type: 'statuspage', components }), '2 tjenester');
     });
 });

@@ -393,6 +393,12 @@ describe('boards', () => {
             await assertFails(lagre('bbbbbbbb'));
         });
 
+        // Kjenner driftsstatusen, men ikke Looker-sider og driftsmeldinger.
+        it('avviser en fane fra del 2 på en tavle lagret av del 3', async () => {
+            await lagretMed('3-aaaaaaaa');
+            await assertFails(lagre('2-bbbbbbbb'));
+        });
+
         it('godtar samme versjon', async () => {
             await lagretMed('2-aaaaaaaa');
             await assertSucceeds(lagre('2-bbbbbbbb'));
