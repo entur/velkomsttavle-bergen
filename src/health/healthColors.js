@@ -1,5 +1,6 @@
 /**
- * Fargene på merket som viser tilstanden til en helsesjekk.
+ * Fargene på merket som viser tilstanden til en helsesjekk eller en
+ * driftsmelding (`maintenance`).
  *
  * Uten JSX, så kontrasten kan måles med `node --test`. Fargene er de samme på
  * alle flatene: rødt på dyp rød og grønt på mint kan ikke få nok kontrast
@@ -24,6 +25,8 @@ export function healthColors(state) {
         case 'unreachable':
         case 'unknown':
             return WARNING;
+        case 'maintenance':
+            return { fill: semantic.fill.information.deep, symbol: WHITE };
         default:
             return CHECKING;
     }

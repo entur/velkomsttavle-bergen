@@ -7,7 +7,9 @@ import AdventResults from '../AdventResults';
 import StopPlaceField from '../StopPlaceField';
 import WeatherFields from '../WeatherFields';
 import ScheduleField from './ScheduleField';
+import LookerFields from './fields/LookerFields';
 import StatusFields from './fields/StatusFields';
+import StatuspageFields from './fields/StatuspageFields';
 import TextFields from './fields/TextFields';
 import WelcomeFields from './fields/WelcomeFields';
 import { MODULE_LABELS } from '../../boards/boardConfig';
@@ -51,6 +53,10 @@ function TypeFields({ boardId, adventWinner, onAdventDraw, element, errors, onCh
     switch (element.type) {
     case 'status':
         return <StatusFields element={element} errors={errors} onChange={onChange} />;
+    case 'looker':
+        return <LookerFields element={element} errors={errors} onChange={onChange} />;
+    case 'statuspage':
+        return <StatuspageFields element={element} errors={errors} onChange={onChange} />;
     case 'welcome':
         return <WelcomeFields element={element} errors={errors} onChange={onChange} />;
     case 'text':

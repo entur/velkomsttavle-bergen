@@ -120,10 +120,8 @@ export const MIDDLE_TYPES = ['greeting', 'openingHours'];
 export const CAROUSEL_TYPES = ['weather', 'floorplan', 'departures', 'advent'];
 
 /**
- * Bunnstripa rendrer typene eksplisitt i `BottomBand.jsx`, ikke ved å iterere
- * over en registry. En ny type må derfor også legges inn der.
- *
- * Bare vær foreløpig. Plantegningen hører ikke hjemme her: kartet trenger
+ * Bare vær: det er det eneste skjermer med gammel kode kan vise i bunnen.
+ * Driftsmeldingene finnes bare i `ELEMENT_TYPES`. Plantegningen hører ikke hjemme her: kartet trenger
  * høyde, og etikettene blir ubrukelige på 16vh.
  */
 export const BOTTOM_TYPES = ['weather'];

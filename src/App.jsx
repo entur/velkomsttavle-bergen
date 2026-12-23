@@ -6,6 +6,7 @@ import BottomBand from './components/BottomBand';
 import ErrorBoundary from './components/ErrorBoundary';
 import TopField from './components/TopField';
 import TextSlide from './components/TextSlide';
+import LookerSlide from './components/LookerSlide';
 import BoardMissing from './components/BoardMissing';
 import Departures from './components/Departures';
 import AdventCalendar from './components/AdventCalendar';
@@ -13,6 +14,7 @@ import { startWeatherPolling } from './weather/metForecast';
 import { startDeparturePolling } from './departures/enturDepartures';
 import { startHealthPolling } from './health/healthPolling';
 import { healthUrlsKey } from './health/healthUrlsKey';
+import { startStatuspagePolling } from './statuspage/statuspagePolling';
 import { networkNow, startClockSync } from './time/networkClock';
 import { sceneAt } from './boards/season';
 import { greetingAt } from './boards/greeting';
@@ -34,6 +36,7 @@ function App({ boardId = DEFAULT_BOARD_ID }) {
     const [weather, setWeather] = useState(null);
     const [departures, setDepartures] = useState(null);
     const [health, setHealth] = useState(null);
+    const [statuspage, setStatuspage] = useState(null);
     const [now, setNow] = useState(() => networkNow());
 
     // Klokka på skjermen går ikke riktig, og nedtellinga i avgangsvisninga
@@ -107,6 +110,19 @@ function App({ boardId = DEFAULT_BOARD_ID }) {
         return startDeparturePolling({ stopPlaceId, onData: setDepartures });
     }, [stopPlaceId]);
 
+    // Som været: hentes så lenge elementet står på tavla, også utenom
+    // visningstiden, så stripa er klar når den vises. Hvilke tjenester som er
+    // valgt, påvirker ikke hentingen, bare hva stripa plukker ut av svaret.
+    const hasStatuspage = Boolean(screen && findElement(screen.bottom, 'statuspage'));
+
+    useEffect(() => {
+        if (!hasStatuspage) {
+            return undefined;
+        }
+        setStatuspage(null);
+        return startStatuspagePolling({ onData: setStatuspage });
+    }, [hasStatuspage]);
+
     const active = activeScreen(screen, now);
 
     // Driftsstatusen slås opp i det som vises nå, ikke i hele skjermen som
@@ -179,6 +195,17 @@ function App({ boardId = DEFAULT_BOARD_ID }) {
                 ),
             };
         }
+        if (module.type === 'looker') {
+            return {
+                id: module.id,
+                keepMounted: true,
+                render: ({ active: visible, alone }) => (
+                    <ErrorBoundary>
+                        <LookerSlide name={module.name} url={module.url} active={visible} alone={alone} />
+                    </ErrorBoundary>
+                ),
+            };
+        }
         if (module.type === 'text') {
             return {
                 id: module.id,
@@ -228,7 +255,7 @@ function App({ boardId = DEFAULT_BOARD_ID }) {
             />
             {hasMiddle && <Carousel slides={slides} palette={carouselPalette} />}
             {hasBottom && (
-                <BottomBand modules={active.bottom} palette={bottomPalette} weather={weather} />
+                <BottomBand modules={active.bottom} palette={bottomPalette} weather={weather} statuspage={statuspage} now={now} />
             )}
         </div>
     );
